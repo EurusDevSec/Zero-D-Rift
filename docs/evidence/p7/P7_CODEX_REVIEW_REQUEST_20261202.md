@@ -172,7 +172,7 @@ Không sửa file; không chạy AWS, kind hay Terraform. Review runtime chỉ b
 ### Round 3 prompt for Codex
 
 ```
-Re-review, read-only, Zero-D-Rift PR <PR> (branch hoang/drf-90-p7-codex-r2). Do not run AWS, kind or terraform.
+Re-review, read-only, Zero-D-Rift PR #123 (branch hoang/drf-90-p7-codex-r2). Do not run AWS, kind or terraform.
 Only the two round 2 MEDIUM fixes:
 1. experiments/lib/metrics_stack_check.py/.sh: can any Pod or ReplicaSet still pass M4 without a real
    controller chain (namespace, kind, name, UID) to an approved Deployment/StatefulSet/DaemonSet?
