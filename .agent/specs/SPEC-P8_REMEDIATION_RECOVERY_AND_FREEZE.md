@@ -132,7 +132,7 @@ Outcome trace: remediation and recovery are the third value group of the PoC
 | A4 | The provider checks each resource for drift on a poll interval whose default is about 10 minutes and which can be set per provider | **Source-verified 02/12** (S4): EC2 provider binary flag `--poll`, default `10m`, jitter fixed at 5 % of it; `--sync` default `1h` | installed provider `--help` in P8-T1 B; spike |
 | A5 | The P4 application can follow a database switch | **No, rechecked 02/12 in code (Codex round 1):** `serve.py` re-reads only username and password; every connect uses the host fixed from `DB_HOST` at start (`db.py` `connect`). A `DROP TABLE` raises no `OperationalError`, so nothing triggers a reconnect | P8-T3.1 changes `recovery-app` (D8) with a unit test; L2 proof with two databases; observed on EKS in P8-T3.2 |
 | A6 | The P2 network has private DB subnets and a DB subnet group that can host one more small instance | ADR-0006; SPEC-P4 §2 | network module outputs |
-| A7 | The shared-RDS shape and PostgreSQL minor pinned in P4-T1 B can be reused for the recovery instance | **Rechecked 02/12:** VERSION_MATRIX "P4 pins": PostgreSQL `17.11`, `db.t4g.micro` gp3, family `postgres17` default `rds.force_ssl=1` | orderable check before W2 |
+| A7 | The shared-RDS shape and PostgreSQL minor pinned in P4-T1 B can be reused for the recovery instance | **Rechecked 02/12:** VERSION_MATRIX "P4 pins": PostgreSQL `17.11`, `db.t4g.micro` gp3, family `postgres17` default `rds.force_ssl=1` | orderable check before window 04/12 |
 | A8 | Collectors, cost calculator and manifest writer from P7 exist; the isolation suite from P5 exists; both baseline runbooks and the profile from P7 exist | **Rechecked 02/12:** `experiments/lib/` (collect_timeline, timeline_normalize, cost_calc, export_metrics, export_redact, opencost_idle, metrics_stack_check, cost_input_recheck; 60 tests), profile `batch-cpu-small-v1` LOCKED, P5 suite on EKS. **Missing:** a writer for the full run manifest of EXPERIMENT_PLAN §8 (only the P7 `export_manifest.json` exists); P8-T4.1 adds it | repository |
 | A9 | Both G/VT quotas are approved (the pilot runs one cost pair) | **No:** GPU quota denied; ADR-0009 runs batch on CPU (`CPU_SUBSTITUTE_FOR_GPU`) | ADR-0009; the pilot uses the CPU profile |
 | A10 | R1 least privilege is still open; the Terraform role is AdministratorAccess | **Still open 02/12** (active context) | D14 |
@@ -305,10 +305,10 @@ outside Git; the evidence holds only alias, UTC time, action and outcome.
 (D5–D9), written from the spike result, accepted by the owner.
 
 - [ ] EXPERIMENT_PLAN 0.3.0, D13 items (c)–(i): drafted and approved by the owner
-      before W1.
+      before window 03/12.
 - [ ] D13 items (a)–(b) (H4 mutation, its end event, the `--poll` value): written
       from the spike and approved by the owner right after it, **before the first
-      dry trial of P8-T2 C** and before the pilot (a stop point in the W1 runbook;
+      dry trial of P8-T2 C** and before the pilot (a stop point in the window 03/12 runbook;
       without the approval P8-T2 C moves to a later window). If M2 or M3 is
       registered, the change is recorded under ver3 §15.2 and the M1 result is
       kept and reported on its own.
@@ -434,7 +434,7 @@ shared database; a snapshot or instance without the recovery prefix.
 
 - [ ] First, if the owner took the D14 proposal: R1 least privilege applied and
       the access negatives rerun, before the pilot set. If D14 is deferred, the
-      W3 window request states that the campaign role is still broad.
+      request for window 05/12 states that the campaign role is still broad.
 - [ ] Pilot set per D12, all `official=false`, `WARMUP_NOT_OFFICIAL`.
 - [ ] Isolation suite once at the pilot commit.
 - [ ] Cycle-time table: per experiment, `t0` to end, cleanup, inventory, total;
@@ -524,11 +524,11 @@ D1 and D13 (a)–(b) are approved as rules: their concrete values are written af
 | D10 | Sentinel and RPO | Writer adds a row every second; snapshot; writes continue for a fixed interval before the incident; RPO = incident time − last restored row time | Makes RPO non-zero and measurable from data, as EXPERIMENT_PLAN §6.1 defines it | Stop writes before the snapshot (RPO ≈ 0, less informative) |
 | D11 | Harness shape | Bash runners and a small Python analysis script in `experiments/`, no framework, no service | Matches the existing scripts; reproducible offline | pytest harness (ver3 §7 allows either) |
 | D12 | Pilot set | H1 × 2, H2 × 2, H4 × 3, one H5 pair, H6 × 1, suite × 1 | Every runner exercised; small enough for one window | A larger pilot |
-| D13 | Contract 0.3.0 items | (a) H4 mutation and its end event; (b) poll interval as a recorded factor; (c) the per-run cost definition of SPEC-P7 D4; (d) H5: a pair counts toward the five only if its optimized arm ran on Spot, other pairs are reported separately; (e) scale-down end restated without change: the workload Pod object is gone (in any phase), the Node object is gone and the EC2 batch instance is `terminated`; the latest of the three; (f) which trials serve several metrics (five optimized cost arms inside the 20 batch trials; manual batch baseline runs as baseline arms); (g) trial order and tenant alternation; (h) the Argo CD `t0` source; (i) whether a window starts with a declared warm-up run per blueprint, since every window is a new cluster with a cold image cache | Each is a gap or ambiguity in v0.1.0 that would otherwise be decided after seeing data. Timing: (c)–(i) approved before W1; (a)–(b) approved right after the spike, before the first P8-T2 C dry trial (P8-T1 D) | Leave v0.1.0 and decide case by case (not acceptable under ver3 §15.2) |
-| D14 | R1 least privilege | Do it in P8 as the first step of P8-T4.2, before the pilot set, then rerun the access negatives | An IAM change after the freeze would invalidate the precondition "access tests rerun after IAM changes" | At DRF-29, with the campaign on the broad role; the W3 window request and the report state it |
+| D13 | Contract 0.3.0 items | (a) H4 mutation and its end event; (b) poll interval as a recorded factor; (c) the per-run cost definition of SPEC-P7 D4; (d) H5: a pair counts toward the five only if its optimized arm ran on Spot, other pairs are reported separately; (e) scale-down end restated without change: the workload Pod object is gone (in any phase), the Node object is gone and the EC2 batch instance is `terminated`; the latest of the three; (f) which trials serve several metrics (five optimized cost arms inside the 20 batch trials; manual batch baseline runs as baseline arms); (g) trial order and tenant alternation; (h) the Argo CD `t0` source; (i) whether a window starts with a declared warm-up run per blueprint, since every window is a new cluster with a cold image cache | Each is a gap or ambiguity in v0.1.0 that would otherwise be decided after seeing data. Timing: (c)–(i) approved before window 03/12; (a)–(b) approved right after the spike, before the first P8-T2 C dry trial (P8-T1 D) | Leave v0.1.0 and decide case by case (not acceptable under ver3 §15.2) |
+| D14 | R1 least privilege | Do it in P8 as the first step of P8-T4.2, before the pilot set, then rerun the access negatives | An IAM change after the freeze would invalidate the precondition "access tests rerun after IAM changes" | At DRF-29, with the campaign on the broad role; the request for window 05/12 and the report state it |
 | D15 | Freeze tag | Annotated tag `campaign-v1` on the frozen commit, pushed by the owner's instruction | ver3 §15.2 | Commit SHA only |
 | D16 | P8 gross cap | 8 USD for all P8 windows and retries; GPU 0 (ADR-0009, quota denied) | §11 | — |
-| D17 | Schedule and windows | Three windows: **W1 03/12** P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **W2 04/12** recovery lab; **W3 05/12** pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost |
+| D17 | Schedule and windows | Three L3 windows, named like P4 and P7 (run ID `P8-L3-<date>-01`): **window 03/12** (`P8-L3-20261203-01`) P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **window 04/12** (`P8-L3-20261204-01`) recovery lab; **window 05/12** (`P8-L3-20261205-01`) pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost |
 
 ## 9.2. Traceability
 
@@ -619,9 +619,9 @@ not a bound. Unit prices from COST_PLAN §5.2 (`db.t4g.micro` 0.016 USD/h, RDS g
 
 | Window (D17) | Stack hours | Other | Estimate |
 |---|---:|---:|---:|
-| W1: P8-T0, spike, drift lab | 4.5 | — | 1.5 |
-| W2: recovery lab | 4.5 | up to 2 recovery instances × 4 h ≈ 0.15; snapshots and secrets in cents | 1.7 |
-| W3: pilot and freeze | 7 | recovery 0.10; CPU batch runs and one pair ≈ 0.10 | 2.6 |
+| window 03/12: P8-T0, spike, drift lab | 4.5 | — | 1.5 |
+| window 04/12: recovery lab | 4.5 | up to 2 recovery instances × 4 h ≈ 0.15; snapshots and secrets in cents | 1.7 |
+| window 05/12: pilot and freeze | 7 | recovery 0.10; CPU batch runs and one pair ≈ 0.10 | 2.6 |
 | **Total** | | | **5.8** |
 
 Proposed cap (D16): 8 USD, no GPU. One recovery trial costs about 0.05 USD outside

@@ -116,7 +116,7 @@ EOF
 **Phải thấy:** `0.016 Hrs`, gp3 `0.115 GB-Mo`, backup `0.095 GB-Mo`, secret `0.40`, API `0.000005`
 (0.05 USD cho 10 000 lượt). Khác thì ghi giá mới vào evidence, kèm ngày.
 
-Phần cần account, chạy **trước W2**, sau khi owner làm MFA refresh:
+Phần cần account, chạy **trước window 04/12**, sau khi owner làm MFA refresh:
 
 ```bash
 AWS_PROFILE=zdr-tf timeout 60 aws rds describe-orderable-db-instance-options --engine postgres --engine-version 17.11 --db-instance-class db.t4g.micro --region us-east-1 --query 'length(OrderableDBInstanceOptions[?StorageType==`gp3`])' </dev/null
@@ -137,4 +137,4 @@ Runbook này không tạo gì trong repo hay trên AWS, nên không có gì khá
 1. Đổi `v2.8.1` thành `v2.9.0` ở §1 (chỉ đọc). Digest ec2 có đổi không? Vì sao không được tự đổi pin
    chỉ vì có bản mới (gợi ý: S2 và ADR-0003)?
 2. Ở §3, `SecurityGroup` có `status.atProvider.ingress`. Hãy đoán trước: một rule lạ thêm từ ngoài sẽ hiện
-   trong status nhưng có bị xoá không? Ghi dự đoán, rồi so với spike W1.
+   trong status nhưng có bị xoá không? Ghi dự đoán, rồi so với spike window 03/12.

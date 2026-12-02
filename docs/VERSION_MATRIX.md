@@ -244,7 +244,7 @@ results: `docs/evidence/p8/P8-T1_PINS_20261202.md`. Supersedes the §3 `provider
 | provider-aws-ec2 | `v2.8.1` (same release as the family and S3), installed with `skipDependencyResolution: true` like S3 | index `sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c` | `SOURCE_VERIFIED`; registry method checked against the §7 family and S3 digests |
 | EC2 Security Group API | `ec2.aws.m.upbound.io/v1beta1` (namespaced): `SecurityGroup` (rules only in status), `SecurityGroupIngressRule` (one rule, has `tags`); no `deletionPolicy`, `managementPolicies` only | read from the package `package.yaml` (layer `sha256:730eb134…5ea66fe4`), 208 CRDs | `SOURCE_VERIFIED` |
 | Provider poll | `--poll` default `10m`, jitter 5 % fixed; `--sync` `1h`; set through `DeploymentRuntimeConfig` container `package-runtime` args; value approved with EXPERIMENT_PLAN 0.3.0 (a)–(b) after the spike | `zz_main.go` v2.8.1; Crossplane `runtime` v2.4.3 | `SOURCE_VERIFIED`; runtime proof: debug start line `poll-interval` |
-| Recovery RDS | same shape as §8: PostgreSQL `17.11`, `db.t4g.micro`, gp3, `postgres17` parameter family | — | price `PRICE_LIST_VERIFIED` 2026-12-02 (0.016 USD/h, gp3 0.115, backup 0.095 USD/GB-month); orderability recheck before W2 |
+| Recovery RDS | same shape as §8: PostgreSQL `17.11`, `db.t4g.micro`, gp3, `postgres17` parameter family | — | price `PRICE_LIST_VERIFIED` 2026-12-02 (0.016 USD/h, gp3 0.115, backup 0.095 USD/GB-month); orderability recheck before window 04/12 |
 | Secrets Manager | one secret for `recovery-app` | — | price `PRICE_LIST_VERIFIED` 2026-12-02: 0.40 USD per secret-month, 0.05 USD per 10 000 API requests |
 
-Runtime status moves to `RUNTIME_VERIFIED` only after the P8 kind lab (L2) or the W1 window (L3).
+Runtime status moves to `RUNTIME_VERIFIED` only after the P8 kind lab (L2) or window 03/12 (L3).

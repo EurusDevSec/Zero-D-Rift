@@ -10,7 +10,7 @@ approved_by: owner
 official_collection_started: false
 amended_at: 2026-11-25
 amendment: "0.2.0: batch path on CPU nodes per ADR-0009 (accepted 17/11); thresholds, samples and formulas unchanged"
-amendment_0_3_0: "PROPOSED 2026-12-02 (SPEC-P8 D13, §15): items (c)-(i) for owner approval before W1; items (a)-(b) after the drift spike, before the first P8-T2 C dry trial. Thresholds and samples unchanged"
+amendment_0_3_0: "PROPOSED 2026-12-02 (SPEC-P8 D13, §15): items (c)-(i) for owner approval before window 03/12; items (a)-(b) after the drift spike, before the first P8-T2 C dry trial. Thresholds and samples unchanged"
 ```
 
 ## 1. Purpose and evidence boundary
@@ -486,7 +486,7 @@ freeze record exists and the later implementation preconditions are satisfied.
 ```yaml
 amendment: 0.3.0
 source: SPEC-P8 D13 (approved as a rule by the owner 2026-12-02); P8-T1 D
-status: PROPOSED   # (c)-(i) become APPROVED when the owner approves them, before W1
+status: PROPOSED   # (c)-(i) become APPROVED when the owner approves them, before window 03/12
 official_collection_started: false
 unchanged: thresholds, minimum samples, timeouts, success rules, exclusion codes, formulas of §7 and §10
 ```
@@ -496,7 +496,7 @@ seeing data, which §12.2 and ver3 §15.2 forbid. No official trial has run, so 
 before data collection, recorded here with its reason. The label is 0.3.0 because 0.2.0 is already
 the ADR-0009 CPU amendment of 25/11.
 
-Timing: items (c)–(i) are approved by the owner **before W1** (03/12). Items (a)–(b) are written
+Timing: items (c)–(i) are approved by the owner **before window 03/12**. Items (a)–(b) are written
 from the drift spike (P8-T1 C) and approved by the owner **right after it, before the first P8-T2 C
 dry trial**; without that approval no H4 dry trial runs.
 
@@ -622,5 +622,5 @@ writer emits them; `schema_version` is raised there.
 
 | Items | Approved by | When | Evidence |
 |---|---|---|---|
-| (c)–(i) | — | pending (before W1) | — |
+| (c)–(i) | — | pending (before window 03/12) | — |
 | (a)–(b) | — | pending (after the spike, before the first P8-T2 C dry trial) | — |
