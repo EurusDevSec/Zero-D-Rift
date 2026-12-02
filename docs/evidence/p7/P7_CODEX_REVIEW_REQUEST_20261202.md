@@ -105,3 +105,96 @@ Re-review, read-only, PR #122 of Zero-D-Rift (branch hoang/drf-90-p7-scenarios).
 3. Audit P7_ACCEPTANCE_AUDIT_20261202.md after PR #122: is any scenario marked met beyond the evidence?
 Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
 ```
+
+The prompt actually sent for round 2 was this one, adjusted in chat after PR #122 merged: it names `main` `0e13e90`
+and adds the three Copilot fixes (item 3), so the idle number is recomputed by a second agent.
+
+```
+Re-review, read-only, Zero-D-Rift main at 0e13e90 (PR #122 merged). Do not run AWS, kind or terraform.
+1. Round 1 MEDIUM: does is_samples() in experiments/lib/export_redact.py close the hole in walk(), leaks()
+   and rescrub() without exempting anything that is not a Prometheus sample? Do the three new tests in
+   tests/experiments/test_export_redact.py fail on the old code (130ec04)?
+2. New in PR #122 (not yet reviewed): cost_calc.py window NOT_COMPUTED, opencost_idle.py, the
+   includeIdle=true export change, timeline_normalize.py inputs (hash, collected_at), collect_timeline.sh,
+   metrics_stack_check.py/.sh, and experiments/runs/P7-L3-20261202-01/window/ and derived/.
+   False PASS, a number presented as the bill, or an identifier in committed output?
+3. Copilot fixes in PR #122: opencost_idle.node_usd integrates each sample until the next one
+   (n samples = n-1 steps; last sample held to window end only if end - last < step), so idle
+   is 0.38464 USD, not 0.38742. Recompute it from the committed export. metrics_stack_check M4 now
+   requires every Pod to be owned by an approved Deployment/StatefulSet/DaemonSet (no standalone
+   Pod, no Job); M5 includes initContainers. Any bypass?
+4. Audit docs/evidence/p7/P7_ACCEPTANCE_AUDIT_20261202.md at 0e13e90: is any scenario marked met
+   beyond the evidence? Run: python -I -m unittest discover -s tests/experiments -v (expect 43 OK).
+Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
+```
+
+### Round 2 (2026-12-02, Codex on `main` `0e13e90`), verbatim as pasted by the owner
+
+REQUEST CHANGES — reviewer: Codex.
+SHA: `0e13e90d30b0d34eaa365df840867b04f3b36d9a`.
+Finding MEDIUM vòng 1 đã đóng. Có 2 MEDIUM trong code mới, không làm sai các số P7 đã commit.
+
+1. MEDIUM — [metrics_stack_check.py (line 53)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/metrics_stack_check.py:53): M4 suy ra ownership từ tên ReplicaSet.
+Thêm ReplicaSet độc lập `prometheus-server-extra` và Pod của nó vào fixture stack hợp lệ: M1–M6 đều PASS, dù ReplicaSet không thuộc Deployment được duyệt.
+Sửa tối thiểu: đọc thêm ReplicaSet trong [wrapper:24 (line 24)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/metrics_stack_check.sh:24), kiểm chuỗi controller thực bằng namespace/kind/name/UID: Pod → ReplicaSet → Deployment được duyệt; StatefulSet/DaemonSet cũng phải trỏ tới object thực.
+Test nghiệm thu: chuỗi Deployment hợp lệ PASS; ReplicaSet độc lập có tên giống workload được duyệt phải FAIL M4.
+2. MEDIUM — [opencost_idle.py (line 74)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/opencost_idle.py:74): thiếu `totalCost` bị thay bằng 0.
+Với node series hợp lệ nhưng allocation `{"data":[{"tenant-a":{}}]}`, CLI trả rc=0, `allocated_usd=0`, `idle_share=1.00000`. Dữ liệu thiếu bị biến thành kết quả idle 100%.
+Sửa tối thiểu: bắt buộc mỗi allocation row có `totalCost`; thiếu thì `Refused`, rc=4. Giữ `totalCost: 0` hợp lệ.
+Test nghiệm thu: thiếu trường phải rc=4; số 0 khai báo rõ vẫn được chấp nhận; export thật vẫn cho 0,38464 USD.
+
+Các phần còn lại:
+
+* Redaction: Closed. `walk()`, `leaks()`, `rescrub()` xử lý đúng các nhãn `value`/`values` đã gây lỗi; mẫu số được giữ nguyên. Ba test mới trên code cũ: 2 FAIL, 1 ERROR do thiếu `is_samples()`.
+* 43 test OK. Thêm 18 fixture redaction đều đúng; rescrub bản sao export không đổi các bản ghi JSONL.
+* Chi phí khớp: node `0,6036049108` − allocation `0,21896` = idle `0,38464 USD`. Window `1,435160 USD`; hạng mục thiếu là `NOT_COMPUTED`, Bills vẫn `PENDING`.
+* M5 kiểm initContainers đúng. Hash và thời điểm thu thập khớp fixture; `includeIdle=true` đã thêm nhưng chưa xác nhận runtime.
+* Audit: không thấy claim đạt vượt evidence hiện có; không thấy số computed/OpenCost được gọi là hóa đơn. Quét dữ liệu đã commit không tìm thấy identifier riêng thuộc các loại yêu cầu.
+
+Không sửa file; không chạy AWS, kind hay Terraform. Review runtime chỉ bằng fixture cục bộ.
+
+### Claude's response to round 2
+
+- MEDIUM 1: `metrics_stack_check.sh` now also reads `replicasets`. M4 follows the real controller chain: an
+  index by (namespace, kind, UID), and a controller reference counts only when it points to an object in that
+  index with the same name (`parent()`). Pod → ReplicaSet → approved Deployment (`deployment_of()`), or
+  Pod → approved StatefulSet/DaemonSet. Every ReplicaSet must itself belong to an approved Deployment, so a
+  look-alike ReplicaSet fails even before it has a Pod. Two new tests (both fail on `0e13e90`): the
+  `prometheus-server-extra` case, with and without its Pod; and references to objects that do not exist (wrong
+  Deployment UID, wrong ReplicaSet UID, a DaemonSet that is gone, a Pod in another namespace). The valid
+  Deployment chain still passes.
+- MEDIUM 2: `opencost_idle.py` reads every row through `total_cost()`: a missing, `null`, string, boolean or
+  non-finite `totalCost` (the `__idle__` row included) is `Refused`, rc 4; an explicit `0` is accepted. Three new
+  tests: the refusals (fail on `0e13e90`), the explicit 0, and the committed P7 export, which still gives node
+  0,60360, allocated 0,21896, idle 0,38464 USD. `derived/opencost_idle.json` regenerated: byte-identical.
+- 48 tests OK.
+
+### Round 3 prompt for Codex
+
+```
+Re-review, read-only, Zero-D-Rift PR #123 (branch hoang/drf-90-p7-codex-r2). Do not run AWS, kind or terraform.
+Only the two round 2 MEDIUM fixes:
+1. experiments/lib/metrics_stack_check.py/.sh: can any Pod or ReplicaSet still pass M4 without a real
+   controller chain (namespace, kind, name, UID) to an approved Deployment/StatefulSet/DaemonSet?
+2. experiments/lib/opencost_idle.py: can a missing or invalid totalCost still become a number? Is an
+   explicit 0 accepted, and does the committed P7 export still give idle 0,38464 USD?
+Run: python -I -m unittest discover -s tests/experiments -v (expect 48 OK).
+Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
+```
+
+### Round 3 (2026-12-02, Codex on PR #123 `5c8c5f9`), verbatim as pasted by the owner
+
+APPROVE — PR #123 tại `5c8c5f9f56bd96345477b16420a8dc239284d23e`.
+
+* M4 — Closed. Kiểm controller thực theo namespace/kind/name/UID; từ chối ReplicaSet độc lập, reference sai hoặc thiếu controller chain. Wrapper đã đọc thêm ReplicaSet. [metrics_stack_check.py (line 37)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/metrics_stack_check.py:37), [metrics_stack_check.sh (line 24)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/metrics_stack_check.sh:24).
+* Idle — Closed. Thiếu `totalCost`, sai kiểu hoặc NaN/Infinity đều bị từ chối với rc=4; số `0` khai báo rõ được chấp nhận. Export P7 vẫn cho idle 0,38464 USD. [opencost_idle.py (line 47)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/opencost_idle.py:47).
+
+Findings: Không có finding mới trong hai bản sửa.
+Kiểm tra: `python -I -m unittest discover -s tests/experiments -v` → 48 OK. Thêm 18 ca âm M4 và 13 ca dữ liệu chi phí lỗi đều bị chặn đúng.
+Chỉ kiểm cục bộ; không sửa file, không chạy AWS, kind hay Terraform.
+
+### Closing note (Claude)
+
+Round 3 reviewed `5c8c5f9`. The only commits after it on this PR change evidence text (this record and the audit),
+not code. Every finding of rounds 1–2 is closed. Not reviewed by Codex: anything run on a live cluster (M1–M6 and
+`includeIdle=true` run at the next EKS window), and the Bills reconciliation of 03/12.

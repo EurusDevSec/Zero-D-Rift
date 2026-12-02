@@ -21,7 +21,7 @@ done
 pyp() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 for ns in prometheus-system opencost; do
-  timeout 60 kubectl --context "$CTX" -n "$ns" get pvc,serviceaccounts,pods,deployments,statefulsets,daemonsets \
+  timeout 60 kubectl --context "$CTX" -n "$ns" get pvc,serviceaccounts,pods,replicasets,deployments,statefulsets,daemonsets \
     -o json </dev/null > "$T/$ns.json" || die "READ_FAILED kubectl get in $ns"
 done
 python -I "$(pyp "$HERE/metrics_stack_check.py")" "$(pyp "$T/prometheus-system.json")" "$(pyp "$T/opencost.json")"

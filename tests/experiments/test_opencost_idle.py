@@ -68,6 +68,26 @@ class IdleTest(unittest.TestCase):
         self.assertEqual((out["allocated_usd"], out["idle_usd"], out["opencost_idle_row_usd"]),
                          ("0.05000", "0.07000", "0.07000"))
 
+    def test_row_without_total_cost_is_refused_not_zero(self):
+        # Codex round 2: {"data":[{"tenant-a":{}}]} gave rc=0 and idle_share 1.00000.
+        for rows in ({"tenant-a": {}}, {"tenant-a": {"totalCost": None}}, {"tenant-a": {"totalCost": "0.05"}},
+                     {"tenant-a": {"totalCost": True}}, {"tenant-a": {"totalCost": float("nan")}},
+                     {"tenant-a": {"totalCost": 0.05}, "__idle__": {}}):
+            d = tempfile.mkdtemp()
+            build(d, [samples(T0, T0 + 3600, "0.12")], {"data": [rows]}, T0 + 3600)
+            self.assertEqual(oi.main([d]), 4, rows)
+
+    def test_explicit_zero_cost_is_accepted(self):
+        d = tempfile.mkdtemp()
+        build(d, [samples(T0, T0 + 3600, "0.12")], {"data": [{"tenant-a": {"totalCost": 0}}]}, T0 + 3600)
+        out = oi.idle(d)
+        self.assertEqual((out["allocated_usd"], out["idle_usd"], out["idle_share"]), ("0.00000", "0.12000", "1.00000"))
+
+    def test_committed_p7_export_still_gives_the_audited_idle(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+        out = oi.idle(os.path.join(root, "experiments", "runs", "P7-L3-20261202-01", "export"))
+        self.assertEqual((out["node_cost_usd"], out["allocated_usd"], out["idle_usd"]), ("0.60360", "0.21896", "0.38464"))
+
     def test_missing_input_is_refused_not_zero(self):
         d = tempfile.mkdtemp()
         build(d, [], [{}], T0 + 60)

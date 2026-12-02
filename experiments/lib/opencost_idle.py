@@ -44,6 +44,18 @@ def node_usd(vals, step, end):
     return usd
 
 
+def total_cost(name, row):
+    """totalCost of one allocation row. A missing, non-numeric or non-finite value is refused, never read
+    as 0 (Codex round 2): an absent cost would otherwise become idle. An explicit 0 is a valid cost."""
+    v = row.get("totalCost") if isinstance(row, dict) else None
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise Refused(f"allocation row {name!r} has no numeric totalCost")
+    d = Decimal(str(v))
+    if not d.is_finite():
+        raise Refused(f"allocation row {name!r} has a non-finite totalCost")
+    return d
+
+
 def idle(export_dir):
     man_p = os.path.join(export_dir, "export_manifest.json")
     series_p = os.path.join(export_dir, "prometheus", "opencost_node_hourly_cost.jsonl")
@@ -71,14 +83,17 @@ def idle(export_dir):
     if not sets or not nodes:
         raise Refused("no allocation set or no node cost series")
     rows = sets[0]
-    allocated = sum((Decimal(str(r.get("totalCost", 0))) for k, r in rows.items() if k != "__idle__"), Decimal(0))
+    if not isinstance(rows, dict) or not rows:
+        raise Refused("first allocation set is empty")
+    costs = {k: total_cost(k, r) for k, r in rows.items()}
+    allocated = sum((c for k, c in costs.items() if k != "__idle__"), Decimal(0))
     idle_usd = node - allocated
-    row = rows.get("__idle__")
+    row = costs.get("__idle__")
     return {"run_id": man.get("run_id"), "synthetic": bool(man.get("synthetic")), "window": man["window"],
             "nodes": nodes, "node_cost_usd": r5(node), "allocated_usd": r5(allocated),
             "idle_usd": r5(idle_usd), "idle_share": r5(idle_usd / node) if node else None,
             # exports with includeIdle=true carry OpenCost's own idle row: kept apart, for comparison
-            "opencost_idle_row_usd": r5(Decimal(str(row.get("totalCost", 0)))) if row else None,
+            "opencost_idle_row_usd": r5(row) if row is not None else None,
             "source": "OpenCost node price series and namespace allocation from the export; "
                       "allocation view at public On-Demand prices, not the bill"}
 
