@@ -47,3 +47,34 @@ New manifest fields in §15.9: `h5_pair_kind`, `cost_attribution`, `t0_lower_bou
 `argocd_deploy_started_at_utc`; `t0_source` values changed. The amendment stays `PROPOSED` until the
 owner approves (c)–(i). Codex has not reviewed these fixes. Per the owner's rule, they go to the
 end-of-phase batch review unless the owner asks for round 2.
+
+## Round 2 (2026-12-02, Codex on `ccad072`), verbatim as pasted by the owner
+
+The owner asked for this round after round 1 ("Cho Codex xem lại").
+
+REQUEST CHANGES — PR #126 tại `ccad072af2fc7c57fc785f4f71e28970304ffbe4`. Còn hai điểm MEDIUM về mốc đo Argo CD và cách khớp chi phí baseline.
+
+1. MEDIUM — (h) `reconciledAt` chưa chứng minh mốc Argo CD thấy commit lần đầu, và cận 5 giây đang áp sai. Với lần so sánh revision mới, Argo CD v3.5.7 ghi `reconciledAt` và `sync.revision` trong cùng bản cập nhật status. Nhưng timestamp được lấy trước khi so sánh, còn status được ghi sau. Ví dụ controller đã thấy commit ở giây 2, status được ghi ở giây 12, và lần đọc ở giây 10 vẫn thấy revision cũ. Giây 10 vì vậy chỉ là cận dưới của lúc revision xuất hiện trên API, không phải lúc controller thấy commit. Dùng giờ push làm `t0` cho ca không thấy commit cũng lệch §6. Sửa tối thiểu: khóa mốc quan sát qua API như một phép đo gần đúng, ghi hai lần đọc và chỉ áp cận 5 giây cho độ trễ polling API. Nếu hết hạn tính từ push mà các lần đọc vẫn thành công nhưng chưa thấy commit, giữ `FAILED_TIMEOUT` trong mẫu H3 bằng ngoại lệ rõ ở §4.1/§6/§11, để trống `t0` đo latency và lưu giờ push riêng. Thiếu history đơn thuần chỉ làm mất dữ liệu đối chiếu. [EXPERIMENT_PLAN:640 (line 640)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:640) · [Argo CD lấy timestamp trước khi so sánh](https://github.com/argoproj/argo-cd/blob/v3.5.7/controller/appcontroller.go#L1842-L1895) · [Argo CD ghi status](https://github.com/argoproj/argo-cd/blob/v3.5.7/controller/appcontroller.go#L1935-L1979)
+2. MEDIUM — (c) Danh sách EC2 ghi `batch` cho cả hai arm, nhưng collector phân biệt `batch` và `baseline`. Đọc đúng câu hiện tại thì baseline có một instance theo `RunId`, còn danh sách EC2 có thể rỗng vì lọc sai role. Sửa tối thiểu: chỉ rõ `batch` cho optimized và `baseline` cho manual. So hai tập instance ID trước khi tạo alias. Phía optimized giữ tất cả ID đã ghi trong arm, kể cả node bị thay hoặc NodeClaim đã bị xóa. Nếu thiếu bằng chứng cho một node, giữ `UNATTRIBUTED`. Với cách đó, quy tắc so hai tập đủ để xử lý nhiều node. [EXPERIMENT_PLAN:525 (line 525)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:525) · [timeline_normalize.py (line 51)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/timeline_normalize.py:51) · [BASELINE_BATCH_MANUAL:246 (line 246)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/runbooks/BASELINE_BATCH_MANUAL.md:246)
+3. LOW — (d)/(f)/(g) Đã khóa cách chọn cặp dự phòng theo freeze record. Không còn đường chọn theo tỉ lệ chi phí, và cặp dự phòng chỉ phục vụ H5. Còn một trường hợp câu chữ: freeze có thể đăng ký ít hơn ba cặp dự phòng, nhưng `INCONCLUSIVE` lại gắn với việc đã chạy cặp 8. Sửa thành hết các cặp trong freeze record mà chưa đủ năm cặp Spot hợp lệ. [EXPERIMENT_PLAN:569 (line 569)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:569) · [EXPERIMENT_PLAN:588 (line 588)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:588)
+4. LOW — §15.9 thiếu trường cho alias đã yêu cầu ở (c). `capacity_type`, `h5_pair_class`, `h5_pair_kind` và `cost_attribution` khớp. Bổ sung danh sách alias theo arm hoặc tham chiếu rõ đến danh sách trong evidence. Đồng bộ các trường timestamp với cách sửa (h), gồm giờ push riêng và các mốc đọc status. [EXPERIMENT_PLAN:538 (line 538)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:538) · [EXPERIMENT_PLAN:682 (line 682)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:682)
+
+Đã đóng: (e) lấy mốc muộn nhất của Pod, Node và EC2. ADR-0010 phương án B yêu cầu xóa VPC lab và xác nhận cả VPC lẫn default SG đã biến mất. ADR-0011 tách đúng việc dọn tài nguyên của trial khỏi việc Terraform xóa DB nguồn cuối window. [EXPERIMENT_PLAN:592 (line 592)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:592) · [ADR-0010:77 (line 77)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/adr/ADR-0010_P8_SECURITY_GROUP_DRIFT_MECHANISM.md:77) · [ADR-0011:80 (line 80)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/adr/ADR-0011_P8_RECOVERY_DATABASE_AND_WORKFLOW.md:80)
+
+### Claude's response to round 2
+
+Claude checked both MEDIUM points before editing. In `controller/appcontroller.go` at v3.5.7,
+`now := metav1.Now()` is taken at line 1958, `CompareAppState` runs at line 2013 and
+`persistAppStatus` at line 2318. In `timeline_normalize.py`, `role_of` returns `baseline` for the tag
+`zero-drift.io/role=baseline` and `batch` for `karpenter.sh/nodepool`. Both findings hold. Round 1's
+(h) fix was wrong: Claude read `reconciledAt` as the comparison time without checking where `now` is
+set.
+
+| Finding | Change |
+|---|---|
+| MEDIUM (h) | §15.7: `t0` = time of the first API read showing the commit (`argocd_api_read`), the stand-in SPEC-P8 P8-T4.1 already names. The previous read is recorded too. The 5 s bound covers only the API polling delay; the controller-to-status delay is stated as unobservable. Not observed within the timeout from the push: included `FAILED_TIMEOUT`, `t0_source=none`, push time stored separately. Pointer notes added in §4.1 and §11.1 (§6 already points to §15). Missing history alone only loses the cross-check. `reconciledAt` is a cross-check. |
+| MEDIUM (c) | §15.2: EC2 role `batch` for optimized, `baseline` for manual; instance-ID sets compared before aliasing; the optimized list keeps every ID recorded in the arm, including replaced nodes and deleted NodeClaims; a node missing from one list gives `UNATTRIBUTED`. |
+| LOW (d) | §15.3: stop point and `INCONCLUSIVE` refer to the last reserve pair in the freeze record, not to "pair 8". |
+| LOW §15.9 | Added `arm_instance_aliases`, `request_pushed_at_utc`, `argocd_first_seen_read_utc`, `argocd_previous_read_utc`, `argocd_reconciled_at_utc`; `t0_source` is `argocd_api_read` or `none`; `t0_lower_bound_utc` removed. |
+
+Evidence P8-T1 pins, S9c, now records lines 1958, 2013 and 2318. Codex has not reviewed these fixes.
