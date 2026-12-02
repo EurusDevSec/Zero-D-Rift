@@ -1,12 +1,14 @@
 """SPEC-P7 scenario 1 on a live cluster: the metrics stack is pinned and bounded.
 
-Reads `kubectl get pvc,serviceaccounts,pods,deployments,statefulsets,daemonsets -o json` of the
+Reads `kubectl get pvc,serviceaccounts,pods,replicasets,deployments,statefulsets,daemonsets -o json` of the
 namespaces prometheus-system and opencost (one file each, made by metrics_stack_check.sh) and checks:
   M1 no PersistentVolumeClaim                         (no persistent volume, SPEC-P7 D1)
   M2 no ServiceAccount with an IRSA role annotation   (no AWS identity, D3)
   M3 no Pod with AWS credential variables (IRSA or Pod Identity injection)  (D3)
   M4 only approved workloads: no Alertmanager, no Pushgateway, nothing outside the D1/D2 list,
-     and every Pod owned by one of them (no standalone Pod, no Job)
+     and every Pod owned by one of them through the real controller chain, matched by namespace, kind,
+     name and UID: Pod -> ReplicaSet -> Deployment, or Pod -> StatefulSet/DaemonSet (no standalone Pod,
+     no Job, no standalone ReplicaSet with a look-alike name)
   M5 every container and init container image pinned by digest
   M6 every Pod Running or Succeeded
 Prints one PASS/FAIL line per check; exit 0 when all pass, 1 when one fails, 2 on unreadable input.
@@ -22,6 +24,31 @@ ALLOWED = re.compile(r"^(prometheus-server|prometheus-kube-state-metrics|prometh
 FORBIDDEN = re.compile(r"alertmanager|pushgateway|grafana|loki|kubecost|dcgm", re.I)
 AWS_ENV = {"AWS_ROLE_ARN", "AWS_WEB_IDENTITY_TOKEN_FILE", "AWS_CONTAINER_CREDENTIALS_FULL_URI",
            "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE", "AWS_ACCESS_KEY_ID"}
+
+
+def meta(o):
+    return (o or {}).get("metadata", {}) or {}
+
+
+def approved(name):
+    return bool(ALLOWED.match(name)) and not FORBIDDEN.search(name)
+
+
+def parent(o, index):
+    """The object the controller reference of `o` points to, if it exists in the same namespace with
+    that kind, name and UID; else None."""
+    refs = [r for r in meta(o).get("ownerReferences") or [] if r.get("controller") is True]
+    if len(refs) != 1:
+        return None
+    r = refs[0]
+    p = index.get((meta(o).get("namespace", ""), r.get("kind"), r.get("uid")))
+    return p if p is not None and meta(p).get("name") == r.get("name") else None
+
+
+def deployment_of(rs, index):
+    """True when the ReplicaSet is controlled by a real, approved Deployment."""
+    d = parent(rs, index)
+    return bool(d) and d.get("kind") == "Deployment" and approved(meta(d).get("name", ""))
 
 
 def check(items):
@@ -43,16 +70,24 @@ def check(items):
     res.append(("M3", "no Pod with AWS credential variables", cred == 0, f"containers_with_aws_env={cred}"))
     workloads = [w.get("metadata", {}).get("name", "") for k in ("Deployment", "StatefulSet", "DaemonSet")
                  for w in by_kind.get(k, [])]
-    bad = [w for w in workloads if FORBIDDEN.search(w) or not ALLOWED.match(w)]
-    # Every Pod must belong to an approved workload: a standalone Pod, a Job's Pod or any other
-    # owner fails (Copilot on #122). A Deployment's Pod is owned by ReplicaSet "<deployment>-<hash>".
+    bad = [w for w in workloads if not approved(w)]
+    # Ownership follows the real controller chain, by namespace, kind, name and UID (Codex round 2):
+    # Pod -> ReplicaSet -> approved Deployment, or Pod -> approved StatefulSet/DaemonSet. A name that
+    # only looks like an approved workload (a standalone ReplicaSet "prometheus-server-extra"), a
+    # reference to an object that is not in the namespace, a standalone Pod or a Job's Pod fails.
+    index = {(meta(o).get("namespace", ""), o.get("kind"), meta(o).get("uid")): o
+             for o in items if meta(o).get("uid")}
+    for rs in by_kind.get("ReplicaSet", []):
+        if not deployment_of(rs, index):
+            bad.append("replicaset-owner")
     for p in pods:
-        refs = [r for r in p.get("metadata", {}).get("ownerReferences", []) or [] if r.get("controller", True)]
-        owner = refs[0] if refs else {}
-        kind, name = owner.get("kind"), owner.get("name", "")
+        owner = parent(p, index)
+        kind = owner.get("kind") if owner else None
         if kind == "ReplicaSet":
-            name = name.rsplit("-", 1)[0]
-        if kind not in ("ReplicaSet", "StatefulSet", "DaemonSet") or not ALLOWED.match(name) or FORBIDDEN.search(name):
+            ok = deployment_of(owner, index)
+        else:
+            ok = kind in ("StatefulSet", "DaemonSet") and approved(meta(owner).get("name", ""))
+        if not ok:
             bad.append(f"pod-owner:{kind or 'none'}")
     res.append(("M4", "only approved workloads", bool(workloads) and not bad,
                 f"workloads={len(workloads)} unexpected={sorted(bad)}"))
