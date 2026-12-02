@@ -66,3 +66,40 @@ Re-review, read-only, Zero-D-Rift PR #125 (branch hoang/drf-23-p8-spec), file
 5. Any new contradiction between §0–§13 introduced by this revision; anything in ver3 reduced.
 Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
 ```
+
+## Round 2 (2026-12-02, Codex on PR #125 `e61e070`), verbatim as pasted by the owner
+
+REQUEST CHANGES — PR #125 tại `e61e07002556e681415e9c851280558d49f076c5`. Còn một điểm chặn duyệt về mốc kết thúc RTO. Hai lỗi HIGH vòng 1 đã được xử lý ở mức SPEC.
+Findings
+
+* MEDIUM — D8 chốt RTO trước khi checksum PASS. D8 gọi lúc app trả nonce là end event, trong khi T3.1 chạy verifier sau đó. Nếu app trả nonce ở giây 20 và checksum PASS ở giây 35, contract yêu cầu RTO là 35 giây. Sửa tối thiểu: gọi nonce là mốc xác nhận reconnect. Chốt RTO ở mốc muộn nhất khi app khỏe, app đọc đúng nonce và checksum PASS. Checksum FAIL thì trial FAIL dù app đã trả nonce. [SPEC-P8:513 (line 513)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:513) · [SPEC-P8:364 (line 364)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:364) · [EXPERIMENT_PLAN:216 (line 216)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:216)
+* LOW — §4 và D5 mô tả khác nhau về DB nguồn sau mỗi trial. §4 yêu cầu xóa hoặc đưa DB nguồn vào retain allowlist, còn D5 giữ DB nguồn do Terraform quản lý để reset giữa hai trial. Đồng bộ §4 với D5: reset source giữa các trial, dọn snapshot và DB restored sau mỗi trial, xóa source khi teardown window. [SPEC-P8:222 (line 222)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:222) · [SPEC-P8:510 (line 510)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:510)
+
+Các điểm đã đóng
+
+* D8 — Chuyển DB. App đọc lại secret định kỳ, bỏ kết nối khi host đổi và phải tự đọc nonce từ kết nối đang dùng khi DB cũ vẫn còn chạy. Verifier PASS riêng lẻ không đủ để trial PASS. Ghi `SECRET_RELOAD_SECONDS` cùng RTO là phù hợp. [SPEC-P8:375 (line 375)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:375)
+* D6 — Bảo vệ shared DB. Endpoint đến từ instance vừa kiểm tra, login chỉ có trên recovery DB và identity được kiểm trên chính kết nối sẽ chạy DDL. Ca âm L2 đủ ở mức SPEC: sai endpoint hoặc secret phải dừng trước `DROP` và DB bên kia giữ nguyên. [SPEC-P8:366 (line 366)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:366)
+* D13(e) và H4. Scale-down giữ đủ ba điều kiện Pod, Node và EC2. Mutation và `--poll` được duyệt trước dry trial đầu tiên, quy tắc chọn loại latency khỏi quyết định, và M2/M3 được ghi rõ là thay đổi theo §15.2 với M1 báo riêng. [SPEC-P8:282 (line 282)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:282) · [SPEC-P8:304 (line 304)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:304) · [SPEC-P8:518 (line 518)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:518) · [SPEC-P8:530 (line 530)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:530)
+* Restore và D14. Parameter group được truyền rõ, D9 yêu cầu kiểm cấu hình trước switch, và nếu owner chọn thu hẹp quyền thì access negatives chạy trước pilot. Số mẫu chính thức, ngưỡng H6 4/5, teardown và cổng học vẫn được giữ. [SPEC-P8:356 (line 356)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:356) · [SPEC-P8:428 (line 428)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:428) · [SPEC-P8:487 (line 487)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:487)
+
+Review chỉ đọc tài liệu và diff. Không chạy AWS, kind hay Terraform.
+
+### Claude's response to round 2
+
+| Finding | Change in SPEC-P8 |
+|---|---|
+| MEDIUM RTO end | The nonce is now the **reconnect confirmation**. RTO ends at the latest of three events: app healthy, nonce reported, checksum PASS. A checksum FAIL fails the trial even after the nonce. This is applied in D8, the `recover.sh` line of P8-T3.1 and scenario "A controlled incident is recovered". It matches EXPERIMENT_PLAN §6 H6 ("App health, reconnect and sentinel checksum all pass"). |
+| LOW §4 vs D5 | The scenario "Recovery leaves nothing behind" is split. After each trial, the snapshot, the restored instance and temporary secrets are removed, the secret is switched back and the source schema is reset. At window teardown, Terraform destroys the source with its module. Anything kept is on the retain allowlist with an expiry. |
+
+### Round 3 prompt for Codex
+
+```
+Re-review, read-only, Zero-D-Rift PR #125 (branch hoang/drf-23-p8-spec), only the round 2 fixes in
+.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md (record:
+docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md). Do not run AWS, kind or terraform.
+1. Can RTO still end before checksum PASS, or can a trial pass with a checksum FAIL (D8, P8-T3.1, §4)?
+2. Is the source instance lifecycle now the same in §4, D5, D6 and P8-T3.1 (reset per trial,
+   destroyed by Terraform at teardown)?
+3. Any new contradiction introduced by this revision.
+Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
+```

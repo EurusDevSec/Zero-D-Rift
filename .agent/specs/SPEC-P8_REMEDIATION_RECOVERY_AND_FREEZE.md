@@ -20,7 +20,7 @@ Candidate of 02/12/2026. Started from the Fable draft of 16/11 (branch
 `claude/specs-p5-p9-draft-ecc762`) and rechecked against `main` `a0885d7`: §2 now
 records what P4–P7 actually proved, §9.1 adds D17 (schedule and windows), §5 adds
 P8-T0 (the P7 carry-over), §11 uses the measured P7 window cost. Codex round 1 (REQUEST CHANGES, 2 HIGH,
-4 MEDIUM) is answered in this revision (§9.3). It becomes the active contract only
+4 MEDIUM) and round 2 (1 MEDIUM, 1 LOW) are answered in this revision (§9.3). It becomes the active contract only
 after the second agent approves it and the owner decides §9.1. Nothing in ver3 is
 reduced.
 
@@ -211,7 +211,9 @@ Scenario: A controlled incident is recovered
   And while the old instance still accepts connections, the application itself
       reports the nonce that exists only on the restored instance
   And the restored sentinel rows match the recorded checksum
-  And RTO and RPO are computed from the registered events
+  And RTO ends at the latest of: application healthy, application reporting the
+      nonce, checksum PASS; RPO is computed from the registered events
+  And a checksum FAIL fails the trial even if the application reported the nonce
   And the shared database is unchanged
 
 Scenario: A failed recovery is a result
@@ -220,9 +222,12 @@ Scenario: A failed recovery is a result
   And cleanup still runs
 
 Scenario: Recovery leaves nothing behind
-  When the trial ends
-  Then the damaged instance, the trial snapshot and temporary secrets are removed
-        or are on the retain allowlist with an expiry
+  When a trial ends
+  Then the trial snapshot, the restored instance and temporary secrets are removed
+  And the secret points back to the source, whose schema is reset for the next trial (D5)
+  When the window ends
+  Then the Terraform-owned source instance is destroyed by Terraform with its module
+  And anything kept is on the retain allowlist with an expiry
   And inventory matches
 
 Scenario: The harness produces a complete, reproducible bundle
@@ -362,7 +367,9 @@ part C; no H4 dry trial before items (a)–(b) are approved.
       group, parameter group, backup retention 0, no deletion protection) →
       write the trial nonce into `recovery_marker` on the restored instance →
       approval prompt → switch the secret's host → wait until the application
-      reports the nonce → verifier → write RTO, RPO and the event list.
+      reports the nonce (reconnect confirmed) → verifier → RTO end = the latest
+      of application healthy, nonce reported and checksum PASS; a checksum FAIL
+      fails the trial → write RTO, RPO and the event list.
 - [ ] Target binding for the SQL incident: the endpoint comes only from the
       describe result of the instance whose name and tag were just checked,
       never from input or a secret; the connection uses the recovery-only SQL
@@ -510,7 +517,7 @@ RTO/RPO. If a precondition is missing, the freeze moves; P9 does not start
 | D5 | Recovery database owner | Terraform owns the source instance, its security group and the roles; the workflow never deletes the source. The recovery workflow owns each trial's snapshot and restored instance and removes them, then switches the secret back. Between trials the source is reset by the writer recreating its schema (Terraform `-replace` if the source is in doubt). No Crossplane | A restore creates a new instance each trial; putting that in Terraform state means an apply per trial | Terraform per trial with a snapshot variable; or `provider-aws-rds` |
 | D6 | Incident | Logical destruction: drop the sentinel and application tables on the source instance, acknowledged by SQL. The DDL runs only on a connection made with the recovery-only SQL login to the endpoint of the checked instance, after the identity row matches on that same connection. The damaged source is reset, not deleted (D5) | Exact `t0`; no waiting for an instance deletion; the common real-world case | Delete the instance without a final snapshot |
 | D7 | Automation level | One script, two human approvals (before the incident, before the endpoint switch). Reported as "operator-approved runbook automation" | ver3 §5.3 and §12.1 keep a human approval | Remove the prompts after five clean dry runs (owner decides, with an ADR) |
-| D8 | Application and switch | The P4 application as `recovery-app` in its own namespace with its own role and one secret. The workflow changes only the host in that secret. `recovery-app` reads host and port from the secret on each re-read, re-reads every `SECRET_RELOAD_SECONDS` without waiting for an error, and drops its connection when the host changes. The end event is the app's own health response reporting the restored instance's nonce while the old instance is still up. The reload interval is recorded next to every RTO | ADR-0008 secret flow; no DNS component; P4 fixes the host at start and `DROP TABLE` closes no connection (A5) | A Route 53 record or ExternalDNS (new component) |
+| D8 | Application and switch | The P4 application as `recovery-app` in its own namespace with its own role and one secret. The workflow changes only the host in that secret. `recovery-app` reads host and port from the secret on each re-read, re-reads every `SECRET_RELOAD_SECONDS` without waiting for an error, and drops its connection when the host changes. The app's own health response reporting the restored instance's nonce, while the old instance is still up, is the **reconnect confirmation**, not the end event. RTO ends at the latest of: app healthy, nonce reported, checksum PASS (EXPERIMENT_PLAN §6 H6). A checksum FAIL fails the trial even after the nonce. The reload interval is recorded next to every RTO | ADR-0008 secret flow; no DNS component; P4 fixes the host at start and `DROP TABLE` closes no connection (A5) | A Route 53 record or ExternalDNS (new component) |
 | D9 | Recovery instance shape | Same as the shared instance of SPEC-P4 D2: PostgreSQL 17 pinned minor, `db.t4g.micro`, Single-AZ, 20 GB gp3, encrypted, private, no automated backup, no deletion protection; restore passes the same storage type and the source's DB parameter group, and the restored instance is checked against this list before the switch | Priced; no post-restore backup delay; a storage change slows a restore | — |
 | D10 | Sentinel and RPO | Writer adds a row every second; snapshot; writes continue for a fixed interval before the incident; RPO = incident time − last restored row time | Makes RPO non-zero and measurable from data, as EXPERIMENT_PLAN §6.1 defines it | Stop writes before the snapshot (RPO ≈ 0, less informative) |
 | D11 | Harness shape | Bash runners and a small Python analysis script in `experiments/`, no framework, no service | Matches the existing scripts; reproducible offline | pytest harness (ver3 §7 allows either) |
@@ -544,9 +551,11 @@ RTO/RPO. If a precondition is missing, the freeze moves; P9 does not start
 
 Codex round 1 on `a539343` (02/12): REQUEST CHANGES, 2 HIGH (application switch,
 SQL target guard) and 4 MEDIUM (scale-down end, H4 lock time, restore parameters
-and source reset, D14 order) plus LOWs. Recorded verbatim with the response in
-`docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md`; this revision answers every
-finding. Round 2 is pending; the owner decides §9.1 after approval.
+and source reset, D14 order) plus LOWs. Round 2 on `e61e070`: both HIGH and all
+round 1 MEDIUM closed; REQUEST CHANGES for 1 MEDIUM (RTO end before checksum) and
+1 LOW (§4 cleanup vs D5). Both are answered in this revision. Recorded verbatim
+with the responses in `docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md`. Round 3
+is pending; the owner decides §9.1 after approval.
 
 # 10. Why the H4 mutation may need to change
 
