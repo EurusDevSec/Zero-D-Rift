@@ -83,10 +83,11 @@ có tính interaction.
 ## 3. Node join, nhãn, taint, danh tính
 
 ```bash
-until kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q .; do sleep 10; done; kubectl wait node -l zero-drift.io/role=baseline --for=condition=Ready --timeout=900s && kubectl get nodes -l zero-drift.io/role=baseline -L zero-drift.io/pool,node.kubernetes.io/instance-type -o custom-columns=READY:.status.conditions[-1].type,TAINT:.spec.taints[*].key,TYPE:.metadata.labels.node\\.kubernetes\\.io/instance-type
+DL=$(( $(date -u +%s) + 900 )); until kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || (( $(date -u +%s) >= DL )); do sleep 10; done; kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || echo "NO NODE after 900 s: stop rule"; kubectl wait node -l zero-drift.io/role=baseline --for=condition=Ready --timeout=900s && kubectl get nodes -l zero-drift.io/role=baseline -L zero-drift.io/pool,node.kubernetes.io/instance-type -o custom-columns=READY:.status.conditions[-1].type,TAINT:.spec.taints[*].key,TYPE:.metadata.labels.node\\.kubernetes\\.io/instance-type
 ```
 
-`kubectl wait` có selector thoát ngay khi chưa node nào khớp, nên vòng `until` đợi node đăng ký trước (window 02/12).
+`kubectl wait` có selector thoát ngay khi chưa node nào khớp, nên vòng `until` đợi node đăng ký trước (window 02/12),
+tối đa 900 s. Thấy `NO NODE after 900 s` thì làm "Dọn khẩn" ở cuối runbook, không chờ thêm.
 **Phải thấy:** `Ready`, taint `zero-drift.io/batch`, `m5.large`. Danh tính workload: ServiceAccount `batch-train`
 (tenant) và `batch-submit` (`zdr-platform`) đã được `window.sh annotate` gắn role, giống nền tảng:
 
@@ -179,10 +180,11 @@ EOF
 
 Marker "process thực sự bắt đầu" là object `TRAINING_STARTED` trong S3, giống P6. Lệnh chờ dừng ở điều kiện **đầu tiên**
 (`SuccessCriteriaMet`/`Complete` hoặc `FailureTarget`/`Failed`); `--for=condition=complete` treo mãi nếu Job hỏng (window 02/12).
+Lệnh in `job OK (…)` hoặc `job NOT OK (…)`; hết giờ chờ cũng ra `NOT OK`. Chỉ sang bước 5 khi thấy `job OK`.
 `FAIL_PROFILE` chỉ nhận `normal` hoặc `fail-always`:
 
 ```bash
-kubectl -n $T wait job/batch-$REQ-1 --for=jsonpath='{.status.conditions[0].type}' --timeout=2700s; kubectl -n $T get job batch-$REQ-1 -o jsonpath='{.status.conditions[0].type}{"\n"}'; date -u +%T
+kubectl -n $T wait job/batch-$REQ-1 --for=jsonpath='{.status.conditions[0].type}' --timeout=2700s; c=$(kubectl -n $T get job batch-$REQ-1 -o jsonpath='{.status.conditions[0].type}'); date -u +%T; if [[ "$c" == SuccessCriteriaMet || "$c" == Complete ]]; then echo "job OK ($c)"; else echo "job NOT OK (${c:-no condition}): stop, do not go to step 5"; fi
 ```
 
 ## 5. Kiểm kết quả (cùng tiêu chí B04 của P6)
