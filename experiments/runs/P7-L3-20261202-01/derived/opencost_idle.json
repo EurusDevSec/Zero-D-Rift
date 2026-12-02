@@ -1,0 +1,16 @@
+{
+ "allocated_usd": "0.21896",
+ "idle_share": "0.63891",
+ "idle_usd": "0.38742",
+ "node_cost_usd": "0.60638",
+ "nodes": 4,
+ "opencost_idle_row_usd": null,
+ "run_id": "P7-L3-20261202-01",
+ "source": "OpenCost node price series and namespace allocation from the export; allocation view at public On-Demand prices, not the bill",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-02T08:49:28Z",
+  "start_utc": "2026-12-02T06:10:50Z",
+  "step_s": 30
+ }
+}

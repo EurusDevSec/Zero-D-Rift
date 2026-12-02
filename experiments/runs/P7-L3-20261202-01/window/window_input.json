@@ -1,0 +1,189 @@
+{
+ "schema_version": "1.0",
+ "window_id": "P7-L3-20261202-01",
+ "synthetic": false,
+ "official": false,
+ "hours_are_upper_bounds": true,
+ "not_included": [
+  "CloudWatch Logs ingestion and storage (usage-based; Bills)",
+  "Secrets Manager (pro-rated per secret-month; Bills)",
+  "data transfer, S3 requests (Bills)"
+ ],
+ "fixed": [
+  {
+   "name": "EKS control plane",
+   "category": "cluster_fixed",
+   "quantity": "1",
+   "hours": "4.231666667",
+   "usd_per_unit_hour": "0.10",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "price_source": "COST_PLAN 5.2"
+  },
+  {
+   "name": "system nodes m6i.large On-Demand",
+   "category": "cluster_fixed",
+   "quantity": "2",
+   "hours": "4.032222222",
+   "usd_per_unit_hour": "0.096",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "price_source": "COST_PLAN 5.2 (Price API 25/11)"
+  },
+  {
+   "name": "system node root volumes gp3 (GB)",
+   "category": "cluster_fixed",
+   "quantity": "40",
+   "hours": "4.032222222",
+   "usd_per_unit_hour": "0.0001075268817",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "price_source": "COST_PLAN 5.2; 2 x 20 GB, AMI default (size not set in Terraform), UNVERIFIED"
+  },
+  {
+   "name": "RDS db.t4g.micro",
+   "category": "data_storage",
+   "quantity": "1",
+   "hours": "4.231666667",
+   "usd_per_unit_hour": "0.016",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "price_source": "COST_PLAN 5.2"
+  },
+  {
+   "name": "RDS gp3 storage (GB)",
+   "category": "data_storage",
+   "quantity": "20",
+   "hours": "4.231666667",
+   "usd_per_unit_hour": "0.0001545698925",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "price_source": "COST_PLAN 5.2; allocated_storage = 20"
+  },
+  {
+   "name": "public IPv4, system nodes",
+   "category": "network",
+   "quantity": "2",
+   "hours": "4.032222222",
+   "usd_per_unit_hour": "0.005",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "price_source": "COST_PLAN 5.2"
+  },
+  {
+   "name": "public IPv4, smoke batch node",
+   "category": "network",
+   "quantity": "1",
+   "hours": "0.118333333",
+   "usd_per_unit_hour": "0.005",
+   "hours_source": "426 billed s (smoke cost_input)",
+   "price_source": "COST_PLAN 5.2"
+  },
+  {
+   "name": "public IPv4, baseline node",
+   "category": "network",
+   "quantity": "1",
+   "hours": "0.906111111",
+   "usd_per_unit_hour": "0.005",
+   "hours_source": "3262 billed s (baseline cost_input)",
+   "price_source": "COST_PLAN 5.2"
+  }
+ ],
+ "runs": [
+  {
+   "arm": "optimized",
+   "instances": [
+    {
+     "alias": "batch-1",
+     "capacity_type": "spot",
+     "instance_type": "m5.large",
+     "launch_utc": "2026-12-02T06:47:22Z",
+     "termination_utc": "2026-12-02T06:54:28Z",
+     "volume_gb": "20",
+     "zone": "us-east-1a"
+    }
+   ],
+   "pair_id": "",
+   "prices": {
+    "ebs_gp3_usd_per_gb_month": "0.08",
+    "on_demand": {
+     "m5.large": {
+      "source": "AWS Price List (get-products)",
+      "usd_per_hour": "0.0960000000"
+     }
+    },
+    "spot": [
+     {
+      "from_utc": "2026-12-01T06:00:00Z",
+      "instance_type": "m5.large",
+      "usd_per_hour": "0.043200",
+      "zone": "us-east-1a"
+     },
+     {
+      "from_utc": "2026-12-01T11:00:00Z",
+      "instance_type": "m5.large",
+      "usd_per_hour": "0.043200",
+      "zone": "us-east-1a"
+     },
+     {
+      "from_utc": "2026-12-01T15:00:00Z",
+      "instance_type": "m5.large",
+      "usd_per_hour": "0.043100",
+      "zone": "us-east-1a"
+     },
+     {
+      "from_utc": "2026-12-01T22:00:00Z",
+      "instance_type": "m5.large",
+      "usd_per_hour": "0.042700",
+      "zone": "us-east-1a"
+     },
+     {
+      "from_utc": "2026-12-02T06:00:00Z",
+      "instance_type": "m5.large",
+      "usd_per_hour": "0.042600",
+      "zone": "us-east-1a"
+     }
+    ]
+   },
+   "run_id": "P7-L3-20261202-01-smoke",
+   "schema_version": "1.0",
+   "synthetic": false,
+   "window": {
+    "end_utc": "2026-12-02T06:56:03Z",
+    "start_utc": "2026-12-02T06:45:41Z"
+   }
+  },
+  {
+   "arm": "baseline",
+   "instances": [
+    {
+     "alias": "baseline-1",
+     "capacity_type": "on-demand",
+     "instance_type": "m5.large",
+     "launch_utc": "2026-12-02T07:48:49Z",
+     "termination_utc": "2026-12-02T08:43:11Z",
+     "volume_gb": "20",
+     "zone": "us-east-1b"
+    }
+   ],
+   "pair_id": "",
+   "prices": {
+    "ebs_gp3_usd_per_gb_month": "0.08",
+    "on_demand": {
+     "m5.large": {
+      "source": "AWS Price List (get-products)",
+      "usd_per_hour": "0.0960000000"
+     }
+    },
+    "spot": []
+   },
+   "run_id": "BL-BATCH-20261202T074141Z",
+   "schema_version": "1.0",
+   "synthetic": false,
+   "window": {
+    "end_utc": "2026-12-02T08:43:42Z",
+    "start_utc": "2026-12-02T07:41:55Z"
+   }
+  }
+ ],
+ "billed_variable_compute": {
+  "status": "PENDING"
+ },
+ "billed_total": {
+  "status": "PENDING"
+ }
+}

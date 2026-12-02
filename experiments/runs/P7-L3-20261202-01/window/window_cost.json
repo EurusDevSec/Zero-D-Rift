@@ -1,0 +1,113 @@
+{
+ "by_category_usd": {
+  "cluster_fixed": "1.214696",
+  "data_storage": "0.080788",
+  "logging": "NOT_COMPUTED",
+  "network": "0.045444",
+  "other": "NOT_COMPUTED",
+  "variable_compute": "0.094231"
+ },
+ "computed_total_usd": "1.435160",
+ "fixed_lines": [
+  {
+   "category": "cluster_fixed",
+   "hours": "4.231666667",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "name": "EKS control plane",
+   "price_source": "COST_PLAN 5.2",
+   "quantity": "1",
+   "usd": "0.423167",
+   "usd_per_unit_hour": "0.10"
+  },
+  {
+   "category": "cluster_fixed",
+   "hours": "4.032222222",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "name": "system nodes m6i.large On-Demand",
+   "price_source": "COST_PLAN 5.2 (Price API 25/11)",
+   "quantity": "2",
+   "usd": "0.774187",
+   "usd_per_unit_hour": "0.096"
+  },
+  {
+   "category": "cluster_fixed",
+   "hours": "4.032222222",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "name": "system node root volumes gp3 (GB)",
+   "price_source": "COST_PLAN 5.2; 2 x 20 GB, AMI default (size not set in Terraform), UNVERIFIED",
+   "quantity": "40",
+   "usd": "0.017343",
+   "usd_per_unit_hour": "0.0001075268817"
+  },
+  {
+   "category": "data_storage",
+   "hours": "4.231666667",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "name": "RDS db.t4g.micro",
+   "price_source": "COST_PLAN 5.2",
+   "quantity": "1",
+   "usd": "0.067707",
+   "usd_per_unit_hour": "0.016"
+  },
+  {
+   "category": "data_storage",
+   "hours": "4.231666667",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "name": "RDS gp3 storage (GB)",
+   "price_source": "COST_PLAN 5.2; allocated_storage = 20",
+   "quantity": "20",
+   "usd": "0.013082",
+   "usd_per_unit_hour": "0.0001545698925"
+  },
+  {
+   "category": "network",
+   "hours": "4.032222222",
+   "hours_source": "Terraform apply/destroy logs (upper bound)",
+   "name": "public IPv4, system nodes",
+   "price_source": "COST_PLAN 5.2",
+   "quantity": "2",
+   "usd": "0.040322",
+   "usd_per_unit_hour": "0.005"
+  },
+  {
+   "category": "network",
+   "hours": "0.118333333",
+   "hours_source": "426 billed s (smoke cost_input)",
+   "name": "public IPv4, smoke batch node",
+   "price_source": "COST_PLAN 5.2",
+   "quantity": "1",
+   "usd": "0.000592",
+   "usd_per_unit_hour": "0.005"
+  },
+  {
+   "category": "network",
+   "hours": "0.906111111",
+   "hours_source": "3262 billed s (baseline cost_input)",
+   "name": "public IPv4, baseline node",
+   "price_source": "COST_PLAN 5.2",
+   "quantity": "1",
+   "usd": "0.004531",
+   "usd_per_unit_hour": "0.005"
+  }
+ ],
+ "not_computed_categories": [
+  "logging",
+  "other"
+ ],
+ "note": "fixed costs stay visible; Pods at zero is not cost at zero (ver3 8.4)",
+ "reconciliation_total": {
+  "billed_usd": null,
+  "computed_usd": "1.435160",
+  "note": "billing not read yet; never treated as 0",
+  "status": "PENDING"
+ },
+ "reconciliation_variable_compute": {
+  "billed_usd": null,
+  "computed_usd": "0.094231",
+  "note": "billing not read yet; never treated as 0",
+  "status": "PENDING"
+ },
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window_id": "P7-L3-20261202-01"
+}

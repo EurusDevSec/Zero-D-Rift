@@ -1,0 +1,79 @@
+"""Idle cost from an export made by export_metrics.sh (SPEC-P7 scenario 2).
+
+OpenCost idle = node cost - allocated cost over the same window. Node cost comes from the
+exported `opencost_node_hourly_cost` series (price x step for each sample); allocated cost from
+`opencost/allocation_namespace.json` (totalCost of every namespace). Both are OpenCost's own
+numbers at public On-Demand prices: an allocation view, not the bill (SPEC-P7 D3).
+
+Used for exports taken before `includeIdle=true` was added to export_metrics.sh.
+
+CLI: python -I opencost_idle.py EXPORT_DIR   -> JSON on stdout; exit 4 when an input is missing
+"""
+import json
+import os
+import sys
+from decimal import Decimal, ROUND_HALF_UP
+
+
+class Refused(Exception):
+    pass
+
+
+def r5(x):
+    return str(Decimal(x).quantize(Decimal("0.00001"), rounding=ROUND_HALF_UP))
+
+
+def idle(export_dir):
+    man_p = os.path.join(export_dir, "export_manifest.json")
+    series_p = os.path.join(export_dir, "prometheus", "opencost_node_hourly_cost.jsonl")
+    alloc_p = os.path.join(export_dir, "opencost", "allocation_namespace.json")
+    for p in (man_p, series_p, alloc_p):
+        if not os.path.isfile(p):
+            raise Refused(f"missing {os.path.relpath(p, export_dir)}")
+    with open(man_p, encoding="utf-8") as f:
+        man = json.load(f)
+    step = Decimal(str(man["window"]["step_s"]))
+    node, nodes = Decimal(0), 0
+    with open(series_p, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            vals = json.loads(line)["values"]
+            if not vals:
+                continue
+            nodes += 1
+            node += sum(Decimal(p) for _, p in vals) * step / Decimal(3600)
+    with open(alloc_p, encoding="utf-8") as f:
+        sets = json.load(f)
+    sets = sets.get("data", sets) if isinstance(sets, dict) else sets
+    if not sets or not nodes:
+        raise Refused("no allocation set or no node cost series")
+    rows = sets[0]
+    allocated = sum((Decimal(str(r.get("totalCost", 0))) for k, r in rows.items() if k != "__idle__"), Decimal(0))
+    idle_usd = node - allocated
+    row = rows.get("__idle__")
+    return {"run_id": man.get("run_id"), "synthetic": bool(man.get("synthetic")), "window": man["window"],
+            "nodes": nodes, "node_cost_usd": r5(node), "allocated_usd": r5(allocated),
+            "idle_usd": r5(idle_usd), "idle_share": r5(idle_usd / node) if node else None,
+            # exports with includeIdle=true carry OpenCost's own idle row: kept apart, for comparison
+            "opencost_idle_row_usd": r5(Decimal(str(row.get("totalCost", 0)))) if row else None,
+            "source": "OpenCost node price series and namespace allocation from the export; "
+                      "allocation view at public On-Demand prices, not the bill"}
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if len(argv) != 1:
+        print(__doc__.split("CLI:")[1], file=sys.stderr)
+        return 2
+    try:
+        out = idle(argv[0])
+    except Refused as e:
+        print(f"opencost_idle: REFUSED: {e}", file=sys.stderr)
+        return 4
+    print(json.dumps(out, indent=1, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

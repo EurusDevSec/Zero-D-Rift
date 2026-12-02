@@ -109,6 +109,11 @@ trước `terraform destroy`, làm mới nếu phiên còn dưới 30 phút.
    (timeout 900 kubectl -n prometheus-system port-forward svc/prometheus-server 19090:80 >/dev/null 2>&1 &); sleep 5; pq(){ curl -s -G 'http://127.0.0.1:19090/api/v1/query' --data-urlencode "query=$1"; echo; }
    ```
    Rồi chạy ba truy vấn của §3 (`up{job="opencost"}`, `sum(node_total_hourly_cost)`, CPU theo namespace) bằng `pq` này. Bảng allocation dùng forward OpenCost như bước I.
+   Kiểm metrics stack trên EKS (SPEC-P7 kịch bản 1; thêm sau audit 02/12): không PVC, không danh tính AWS, chỉ workload đã duyệt, image theo digest.
+   ```bash
+   bash experiments/lib/metrics_stack_check.sh --context "$CTX" | tee "$HOME/zdr-p7/metrics-stack-check-$RUN_ID.txt"
+   ```
+   **Phải thấy:** sáu dòng `PASS M1`…`M6` và `RESULT: PASS`. Ghi luôn kết quả probe của hai sandbox `docs-qa` ở bước 2 vào evidence.
    Không in context:
    ```bash
    export CTX="$(kubectl config current-context)"; K="kubectl --context $CTX"; echo ctx-set

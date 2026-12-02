@@ -102,6 +102,21 @@ class Normalize(unittest.TestCase):
         self.assertEqual([e["event_type"] for e in k8s], ["k8s_nodeclaim_launched"])  # 00:35 and 03:30 dropped
         self.assertIn("2026-11-29T00:30:00Z", [e["event_at_utc"] for e in evs if e["event_type"] == "ec2_launch"])
 
+    def test_cost_input_records_raw_hashes_and_collection_time(self):
+        import hashlib
+        raw, out = tempfile.mkdtemp(), tempfile.mkdtemp()
+        write_raw(raw, BASE)
+        rc = tn.main(["--raw", raw, "--out", out, "--start", "2026-11-29T01:00:00Z", "--end", "2026-11-29T03:00:00Z",
+                      "--run-id", "SYN-1", "--synthetic", "--collected-at", "2026-11-29T03:05:00Z"])
+        self.assertEqual(rc, 0)
+        with open(os.path.join(out, "cost", "cost_input.json")) as f:
+            inputs = json.load(f)["inputs"]
+        self.assertEqual(inputs["collected_at_utc"], "2026-11-29T03:05:00Z")
+        self.assertEqual(sorted(inputs["raw_sha256"]), sorted(tn.RAW_INPUTS))
+        with open(os.path.join(raw, "instances.json"), "rb") as f:
+            self.assertEqual(inputs["raw_sha256"]["instances.json"], hashlib.sha256(f.read()).hexdigest())
+        self.assertEqual(set(inputs["sources"]), set(tn.RAW_INPUTS))
+
     def test_pipeline_into_cost_calc(self):
         rc, out = self.run_main(BASE)
         with open(os.path.join(out, "cost", "cost_input.json")) as f:
