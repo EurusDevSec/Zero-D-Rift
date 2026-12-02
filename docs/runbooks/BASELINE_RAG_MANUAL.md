@@ -40,7 +40,7 @@ cd /r/_Projects/Eurus_Workspace/Zero-D-Rift && export AWS_PROFILE=zdr-tf AWS_REG
 ```
 
 ```bash
-cfg(){ kubectl -n zdr-platform get cm platform-config -o jsonpath="{.data.$1}"; }; DBH=$(cfg dbHost); DBP=$(cfg dbPort); RID=$(cfg runId); EXP=$(cfg expiresAt); ROLEP=$(cfg tenantRoleArnPrefix); [[ -n "$DBH$DBP$RID$EXP$ROLEP" ]] && echo "platform-config OK"
+cfg(){ kubectl -n zdr-platform get cm platform-config -o jsonpath="{.data.$1}"; }; DBH=$(cfg dbHost); DBP=$(cfg dbPort); RID=$(cfg runId); EXP=$(cfg expiresAt); ROLEP=$(cfg tenantRoleArnPrefix); [[ -n "$DBH" && -n "$DBP" && -n "$RID" && -n "$EXP" && -n "$ROLEP" ]] && export RUN_ID="$RID" EXPIRES_AT="$EXP" && echo "platform-config OK"
 ```
 
 ## 1. Preflight (mốc bắt đầu)
@@ -57,8 +57,11 @@ Namespace, quota, RBAC, NetworkPolicy và Kyverno là phần **onboarding tenant
 request không tạo chúng, nên baseline cũng không tạo (D8). Bước này là 1 interaction:
 
 ```bash
-kubectl get ns $T -o name; kubectl -n $T get resourcequota,limitrange,networkpolicy,rolebinding --no-headers | wc -l; kubectl get clusterpolicy --no-headers | wc -l
+kubectl get ns $T -o name; kubectl -n $T get resourcequota,limitrange,networkpolicy,rolebinding --no-headers | wc -l; kubectl get validatingpolicies.policies.kyverno.io --no-headers | wc -l
 ```
+
+**Phải thấy:** tên namespace, số object nền khác `0`, và `3` policy. Kyverno ở đây dùng `ValidatingPolicy`
+(`policies.kyverno.io`), không dùng `ClusterPolicy`; window 02/12 đếm `clusterpolicy` ra `0` dù policy có đủ.
 
 ## 3. Bucket S3 trong prefix của tenant
 
@@ -201,5 +204,6 @@ aws s3 rm "s3://$B" --recursive --quiet; aws s3api delete-bucket --bucket "$B" &
 - `head-bucket` trả `404`.
 
 **RUN_ID cho cleanup (đã sửa 02/12):** `window.sh` (P4) nhận `RUN_ID` từ `P4-L3-*` tới `P7-L3-*` (`need_run_vars`,
-test `infra/p4-window/tests/cleanup_guard.sh`). Lệnh cleanup dùng `RUN_ID` và `EXPIRES_AT` của **window** (đã `export` ở
-bước dựng của `P7_L3_WINDOW.md`), không dùng `$RUN` (`BL-RAG-…`) của baseline.
+test `infra/p4-window/tests/cleanup_guard.sh`). Lệnh cleanup dùng `RUN_ID` và `EXPIRES_AT` của **window**, không dùng
+`$RUN` (`BL-RAG-…`) của baseline. Bước 0 `export` hai biến này từ `platform-config` (window 02/12: shell của owner không có
+chúng, cleanup lần 1 dừng ở `need_run_vars`).
