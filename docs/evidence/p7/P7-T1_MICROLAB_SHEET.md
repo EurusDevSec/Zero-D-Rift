@@ -3,7 +3,7 @@ evidence_id: P7-T1-MICROLAB
 phase: P7
 task: P7-T1 (DRF-82), owner micro-lab, 15 minutes
 inputs: SYNTHETIC (same as tests/experiments/test_cost_calc.py MicroLabPair)
-status: SKIPPED_BY_OWNER_20261202 (not done; Claude does not fill in the answers). Replaced by the hand calculation on the real smoke run, P7-T1_HAND_PAIR_20261202.md (owner, 02/12, match)
+status: SKIPPED_BY_OWNER_20261202 (not done; Claude does not fill in the answers; two arms and saving ratio still open). Supplemented, not replaced, by P7-T1_HAND_PAIR_20261202.md (owner, 02/12): one real smoke run by hand, match, which covers only the SPEC-P7 §8 real-run condition
 ---
 
 # Micro-lab P7-T1: tính tay một cặp H5
@@ -69,3 +69,6 @@ Hệ quả, ghi rõ để audit P7 không đếm sai:
 - Điều kiện SPEC-P7 §8 "the cost of one real run has been computed by the calculator **and by the owner by hand**" **chưa đạt**.
 - Trạng thái học về phép tính chi phí **không** được nâng.
 - Có thể làm bù bất cứ lúc nào trước buổi bảo vệ. Cách làm bù gọn hơn: tính tay một run thật của window P7, theo từng bước có ví dụ mẫu.
+
+Cập nhật 02/12 (sau window): owner đã tính tay run smoke thật và khớp (`P7-T1_HAND_PAIR_20261202.md`), nên điều kiện §8
+ở trên nay **đạt**. Bài micro-lab này (hai arm, saving ratio) vẫn **chưa làm**; trạng thái học vẫn chưa được nâng.
