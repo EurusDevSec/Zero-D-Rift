@@ -10,6 +10,7 @@
 # recovery hint.
 # Cases "after-forbidden" and "after-timeout" (Codex re-review 22/11): NotFound
 # before the Job, then the read after it fails. Cleanup must not report success.
+# Cases with RID (P7-T5): P4 to P7 L3 run ids pass the variable check; P8 or L2 ids stop before any call.
 # Run from the repository root: bash infra/p4-window/tests/cleanup_guard.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -48,7 +49,7 @@ chmod +x "$STUB/kubectl"
 fail=0
 check() { # case, expect_apply (yes/no), expect_exit (0/nonzero, optional), message for nonzero
   local log="$STUB/log.$1" err rc; : > "$log"
-  err="$(CASE=$1 STUB_LOG="$log" PATH="$STUB:$PATH" LAB=1 RUN_ID=P4-L3-20261121-01 EXPIRES_AT=2026-11-21T13:15:00Z \
+  err="$(CASE=$1 STUB_LOG="$log" PATH="$STUB:$PATH" LAB=1 RUN_ID="${RID:-P4-L3-20261121-01}" EXPIRES_AT=2026-11-21T13:15:00Z \
     timeout 30 bash "$WINDOW" cleanup tenant-b retry </dev/null 2>&1)"; rc=$?
   local applied=no; grep -q '^apply' "$log" && applied=yes
   if [[ "$applied" == "$2" ]]; then echo "PASS  $1: cleanup Job applied=$applied"; else echo "FAIL  $1: cleanup Job applied=$applied, expected $2"; fail=1; fi
@@ -70,4 +71,8 @@ check notfound yes 0
 check reappear yes nonzero
 check after-forbidden yes nonzero 'cannot confirm request tenant-b/retry is still gone'
 check after-timeout yes nonzero 'cannot confirm request tenant-b/retry is still gone'
+# Run-id prefix (SPEC-P7 P7-T5): the P7 window reuses cleanup for the RAG baseline.
+RID=P7-L3-20261203-01 check notfound yes 0
+RID=P8-L3-20261203-01 check notfound no nonzero 'export RUN_ID'
+RID=P7-L2-20261203-01 check notfound no nonzero 'export RUN_ID'
 [[ $fail -eq 0 ]] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }

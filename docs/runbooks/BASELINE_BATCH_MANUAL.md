@@ -32,10 +32,10 @@ cd /r/_Projects/Eurus_Workspace/Zero-D-Rift && export AWS_PROFILE=zdr-tf AWS_REG
 RUN=BL-BATCH-$(date -u +%Y%m%dT%H%M%SZ); REQ=manual-1; BKT=zero-drift-batch-$T-$REQ; echo "$RUN $BKT"
 ```
 
-Hàng đợi lấy từ `platform-config` (giữ trong biến, không in):
+Hàng đợi lấy từ ConfigMap `batch-config` (P6 `window.sh batch-config` tạo; `platform-config` của P4 không có key này). Giữ trong biến, không in:
 
 ```bash
-QURL=$(kubectl -n zdr-platform get cm platform-config -o jsonpath='{.data.queueUrl}'); [[ -n "$QURL" ]] && echo "queue OK"
+QURL=$(kubectl -n zdr-platform get cm batch-config -o jsonpath='{.data.queueUrl}'); [[ -n "$QURL" ]] && echo "queue OK"
 ```
 
 ## 1. Preflight (mốc bắt đầu)

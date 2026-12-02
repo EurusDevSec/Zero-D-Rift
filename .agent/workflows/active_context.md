@@ -2,7 +2,7 @@
 project: Zero D-Rift
 status: P7_SPEC_APPROVED
 active_phase: P7 (P6 closed 28/11)
-active_task: P7 local T2-T4 done 28/11 (PR #110); T1 owner micro-lab, T5 in the 29/11 joint window
+active_task: P7-T5.1 standalone L3 window (DRF-89), request in docs/runbooks/P7_L3_WINDOW.md, waiting for owner approval
 active_feature: cost and utilization instrumentation, manual baselines (SPEC-P7)
 active_spec: .agent/specs/SPEC-P7_COST_OBSERVABILITY_AND_BASELINE.md
 current_learning: .agent/learning/CURRENT_STATUS.md
@@ -117,6 +117,14 @@ PR #110 (branch `hoang/drf-21-p7-contract`): Prometheus 30.0.1 and OpenCost 2.5.
 SYNTHETIC tests in CI. D8a approved by the owner 28/11 (RAG baseline runs the image's
 own bootstrap by hand). Open for the owner: T1 micro-lab (hand pair), merge PR #110. Before 29/11: P8 SPEC, joint window request,
 `window.sh` run-id prefix for the joint window. No AWS today.
+02/12: the 29/11 window did not run (owner away). PR #110 merged at `3b56937`; DRF-83, 85–88 Done.
+Owner keeps full scope (P8, P9 not cut) and chose a **standalone P7 window** now instead of waiting
+for P8. Owner skipped the T1 micro-lab (`SKIPPED_BY_OWNER_20261202`): SPEC-P7 §8 hand-computation
+condition open, learning status not raised. Window prep: `window.sh` P4 accepts P4–P7, P6
+`window.sh` and `batch-suite.sh` accept P6–P7 run ids; batch baseline reads the queue from
+`batch-config`; request `docs/runbooks/P7_L3_WINDOW.md` (≈ 2,5 USD, proposed cap 3,5 USD
+replacing D12, needs owner approval). Next: owner approves RunId, start time and cap; Claude
+drafts PR W1/W2 (tenant-a batch on/off), T−30 gate. P8 SPEC still pending after the window.
 
 ## Context expansion
 
