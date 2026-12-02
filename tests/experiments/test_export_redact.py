@@ -61,6 +61,33 @@ class RedactTest(unittest.TestCase):
         self.assertEqual([k for _, k, _ in er.leaks({"x": "kind-node-a"}, literals=["kind-node-a"])],
                          ["cluster-literal"])
 
+    def test_resource_ids_are_scrubbed_but_ami_stays(self):
+        rec = {"metric": {"eks_amazonaws_com_sourceLaunchTemplateId": "lt-0123456789abcdef0",
+                          "eks_amazonaws_com_nodegroup_image": "ami-0123456789abcdef0",
+                          "note": "sg-0aaaaaaaaaaaaaaaa in vpc-0bbbbbbbbbbbbbbbb"}}  # SYNTHETIC
+        out = self.r.walk(rec)["metric"]
+        self.assertEqual(out["eks_amazonaws_com_sourceLaunchTemplateId"], "<redacted>")
+        self.assertEqual(out["eks_amazonaws_com_nodegroup_image"], "ami-0123456789abcdef0")
+        self.assertNotIn("sg-0", out["note"])
+        self.assertEqual({k for _, k, _ in er.leaks(rec)}, {"aws-resource-id"})
+        self.assertEqual(list(er.leaks(out)), [])
+
+    def test_rescrub_rewrites_an_old_export_in_place(self):
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "prometheus"))
+        with open(os.path.join(d, "prometheus", "q.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps({"metric": {"node": "node-abcd1234", "x": "lt-0123456789abcdef0"},
+                                "values": [[1, "123456789012"]]}) + "\n")
+        dump({"redaction": {"patterns": ["ipv4"]}, "run_id": "SYN"}, os.path.join(d, "export_manifest.json"))
+        self.assertEqual(er.main(["--rescrub", d]), 0)
+        with open(os.path.join(d, "prometheus", "q.jsonl"), encoding="utf-8") as f:
+            rec = json.loads(f.read())
+        self.assertEqual(rec["metric"], {"node": "node-abcd1234", "x": "<redacted>"})  # pseudonym kept
+        self.assertEqual(rec["values"], [[1, "123456789012"]])  # samples untouched
+        man = er._load(os.path.join(d, "export_manifest.json"))
+        self.assertIn("aws-resource-id", man["redaction"]["patterns"])
+        self.assertIn("rescrubbed_at_utc", man["redaction"])
+
     def test_eks_label_names_are_not_leaks(self):
         self.assertEqual(list(er.leaks({"label_eks_amazonaws_com_capacity_type": "SPOT"})), [])
 
