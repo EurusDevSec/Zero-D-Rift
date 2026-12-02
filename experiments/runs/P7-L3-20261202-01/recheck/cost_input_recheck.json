@@ -1,0 +1,108 @@
+{
+ "collected_at_utc": "2026-12-02T12:47:40Z",
+ "raw_sha256": {
+  "collected_at.txt": "9b31214374fa83ec268438a6127daa5ce53605f0c2af572a13cc6ad8786b458d",
+  "ct.CreateFleet.json": "92d1c403d1aa9cd1bb9362104dd6e4653b4f3a915876140c4398929e39179613",
+  "ct.CreateLaunchTemplate.json": "ea14230fcdf279225208251c2706acd464e1a9eef86d8c180397c0400f42542c",
+  "ct.RunInstances.json": "340c8e229d3d26e73358e13bf5a1401cc2db996cf6047132ba91b67bec394b8f",
+  "ct.TerminateInstances.json": "7a1fe9525ef59e2c01b7b487d17cb817cdb7403a537c78f2b02b53dff0ccff3d",
+  "ebs.gp3.json": "c178f3072fed508c4da619638c798b98c8f99731fd5f7da66aa13d4df32f01d4",
+  "instances.json": "933a2f6138a1c82589807ab8a77d2ebb930948eb0f472f564d0cfb491f7a2d34",
+  "od.m5.large.json": "44bc9a32cf0c010e87445a359c751262c0ed5935f29798a02d5681f18fa0016c",
+  "spot.m5.large.us-east-1a.json": "03fa2eb8461ec2a572dc920fc834c399d2cdc7cc897a98af264b938160f3abb4"
+ },
+ "result": "MATCH",
+ "runs": [
+  {
+   "checks": [
+    {
+     "detail": {
+      "capacity_type": "spot",
+      "found_again": 1,
+      "instance_type": "m5.large",
+      "launch_utc": "2026-12-02T06:47:22Z",
+      "termination_utc": "2026-12-02T06:54:28Z",
+      "volume_gb": "20",
+      "zone": "us-east-1a"
+     },
+     "match": true,
+     "what": "instance batch-1"
+    },
+    {
+     "detail": {
+      "committed": "0.0960000000",
+      "found_again": "0.0960000000"
+     },
+     "match": true,
+     "what": "on-demand m5.large"
+    },
+    {
+     "detail": {
+      "committed": "0.08",
+      "found_again": "0.0800000000"
+     },
+     "match": true,
+     "what": "ebs gp3 price"
+    },
+    {
+     "detail": {
+      "committed_records": 5,
+      "found_again": 5
+     },
+     "match": true,
+     "what": "spot history"
+    }
+   ],
+   "cost_input": "experiments/runs/P7-L3-20261202-01/smoke/cost/cost_input.json",
+   "cost_input_sha256": "73fce7673425023fd6897ca2e0907a71404b21cc1070d62cfb2028f216e51007",
+   "result": "MATCH",
+   "run_id": "P7-L3-20261202-01-smoke"
+  },
+  {
+   "checks": [
+    {
+     "detail": {
+      "capacity_type": "on-demand",
+      "found_again": 1,
+      "instance_type": "m5.large",
+      "launch_utc": "2026-12-02T07:48:49Z",
+      "termination_utc": "2026-12-02T08:43:11Z",
+      "volume_gb": "20",
+      "zone": "us-east-1b"
+     },
+     "match": true,
+     "what": "instance baseline-1"
+    },
+    {
+     "detail": {
+      "committed": "0.0960000000",
+      "found_again": "0.0960000000"
+     },
+     "match": true,
+     "what": "on-demand m5.large"
+    },
+    {
+     "detail": {
+      "committed": "0.08",
+      "found_again": "0.0800000000"
+     },
+     "match": true,
+     "what": "ebs gp3 price"
+    }
+   ],
+   "cost_input": "experiments/runs/P7-L3-20261202-01/baseline-batch/cost/cost_input.json",
+   "cost_input_sha256": "3b707c415cad66bf156d0d4ce9dcd82e3844213e7dffca1f6b08fbfffaf0482a",
+   "result": "MATCH",
+   "run_id": "BL-BATCH-20261202T074141Z"
+  }
+ ],
+ "sources": {
+  "ct.CreateLaunchTemplate.json": "CloudTrail LookupEvents CreateLaunchTemplate",
+  "ct.RunInstances.json": "CloudTrail LookupEvents RunInstances",
+  "ct.TerminateInstances.json": "CloudTrail LookupEvents TerminateInstances",
+  "ebs.gp3.json": "AWS Price List (get-products), gp3 storage",
+  "od.*.json": "AWS Price List (get-products)",
+  "other files": "read in the same session, hashed, not used by a check",
+  "spot.*.json": "EC2 DescribeSpotPriceHistory"
+ }
+}
