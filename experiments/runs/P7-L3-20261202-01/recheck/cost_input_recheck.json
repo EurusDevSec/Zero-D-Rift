@@ -17,6 +17,7 @@
    "checks": [
     {
      "detail": {
+      "already_matched": 0,
       "capacity_type": "spot",
       "found_again": 1,
       "instance_type": "m5.large",
@@ -62,6 +63,7 @@
    "checks": [
     {
      "detail": {
+      "already_matched": 0,
       "capacity_type": "on-demand",
       "found_again": 1,
       "instance_type": "m5.large",

@@ -14,6 +14,7 @@ import cost_input_recheck as cr  # noqa: E402
 
 # All identifiers below are SYNTHETIC.
 SPOT_ID, OD_ID, LT_ID = "i-0aaaaaaaaaaaaaaa1", "i-0aaaaaaaaaaaaaaa2", "lt-0aaaaaaaaaaaaaaa3"
+BASE_TAGS = {"zero-drift.io/role": "baseline"}
 
 
 def ct(name, time, rq=None, rs=None, error=None):
@@ -23,17 +24,28 @@ def ct(name, time, rq=None, rs=None, error=None):
     return {"CloudTrailEvent": json.dumps(c)}
 
 
-def run_event(time, iid, lifecycle, zone, tags, bdm=None, lt=None):
-    rq = {"tagSpecificationSet": {"items": [{"resourceType": "instance",
-                                             "tags": [{"key": k, "value": v} for k, v in tags.items()]}]}}
+def run_event(time, iid, lifecycle, zone, tags, bdm=None, lt=None, volume_tags=None):
+    """bdm: root GB, or a list of (device, GB) mappings."""
+    spec = [{"resourceType": "instance", "tags": [{"key": k, "value": v} for k, v in tags.items()]}]
+    if volume_tags:
+        spec.append({"resourceType": "volume", "tags": [{"key": k, "value": v} for k, v in volume_tags.items()]})
+    rq = {"tagSpecificationSet": {"items": spec}}
     if bdm:
-        rq["blockDeviceMapping"] = {"items": [{"ebs": {"volumeSize": bdm, "volumeType": "gp3"}}]}
+        maps = [("/dev/xvda", bdm)] if isinstance(bdm, int) else bdm
+        rq["blockDeviceMapping"] = {"items": [{"deviceName": d, "ebs": {"volumeSize": gb, "volumeType": "gp3"}}
+                                              for d, gb in maps]}
     if lt:
         rq["launchTemplate"] = {"launchTemplateId": lt}
-    item = {"instanceId": iid, "instanceType": "m5.large", "placement": {"availabilityZone": zone}}
+    item = {"instanceId": iid, "instanceType": "m5.large", "placement": {"availabilityZone": zone},
+            "rootDeviceName": "/dev/xvda"}
     if lifecycle:
         item["instanceLifecycle"] = lifecycle
     return ct("RunInstances", time, rq, {"instancesSet": {"items": [item]}})
+
+
+def base_event(**kw):
+    args = {"tags": BASE_TAGS, "bdm": 20} | kw
+    return run_event("2026-01-01T02:00:00Z", OD_ID, None, "us-east-1b", **args)
 
 
 def od_products(usd, unit="Hrs", usagetype=None):
@@ -46,18 +58,21 @@ SPOT = [{"InstanceType": "m5.large", "AvailabilityZone": "us-east-1a", "Timestam
          "SpotPrice": "0.043200"}]
 
 
-def raw_dir():
+def raw_dir(base=None, terminate_base=True):
+    """base replaces the baseline RunInstances event."""
     d = tempfile.mkdtemp()
+    ends = [ct("TerminateInstances", "2026-01-01T01:07:00Z", {}, {"instancesSet": {"items": [{"instanceId": SPOT_ID}]}})]
+    if terminate_base:
+        ends.append(ct("TerminateInstances", "2026-01-01T03:00:00Z", {},
+                       {"instancesSet": {"items": [{"instanceId": OD_ID}]}}))
     files = {
         "collected_at.txt": "2026-01-01T12:00:00Z\n",
         "ct.RunInstances.json": {"Events": [
             run_event("2026-01-01T01:00:00Z", SPOT_ID, "spot", "us-east-1a", {"karpenter.sh/nodepool": "batch-spot"},
                       lt=LT_ID),
-            run_event("2026-01-01T02:00:00Z", OD_ID, None, "us-east-1b", {"zero-drift.io/role": "baseline"}, bdm=20),
+            base or base_event(),
             ct("RunInstances", "2026-01-01T01:30:00Z", {}, None, error="Client.DryRunOperation")]},
-        "ct.TerminateInstances.json": {"Events": [
-            ct("TerminateInstances", "2026-01-01T01:07:00Z", {}, {"instancesSet": {"items": [{"instanceId": SPOT_ID}]}}),
-            ct("TerminateInstances", "2026-01-01T03:00:00Z", {}, {"instancesSet": {"items": [{"instanceId": OD_ID}]}})]},
+        "ct.TerminateInstances.json": {"Events": ends},
         "ct.CreateLaunchTemplate.json": {"Events": [ct(
             "CreateLaunchTemplate", "2026-01-01T00:59:57Z",
             {"CreateLaunchTemplateRequest": {"LaunchTemplateData": {"BlockDeviceMapping": {
@@ -87,13 +102,24 @@ SMOKE = cost_input("batch-1", "spot", "us-east-1a", "2026-01-01T01:00:00Z", "202
 BASE = cost_input("baseline-1", "on-demand", "us-east-1b", "2026-01-01T02:00:00Z", "2026-01-01T03:00:00Z", spot=False)
 
 
+def edit(doc, change):
+    doc = copy.deepcopy(doc)
+    change(doc)
+    return doc
+
+
 class Recheck(unittest.TestCase):
     def setUp(self):
-        self.raw, self.out = raw_dir(), tempfile.mkdtemp()
+        self.raws, self.out = [], tempfile.mkdtemp()
+        self.raw = self.new_raw()
 
     def tearDown(self):
-        shutil.rmtree(self.raw, ignore_errors=True)
-        shutil.rmtree(self.out, ignore_errors=True)
+        for d in self.raws + [self.out]:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def new_raw(self, **kw):
+        self.raws.append(raw_dir(**kw))
+        return self.raws[-1]
 
     def write(self, doc, name):
         p = os.path.join(self.out, name)
@@ -114,36 +140,72 @@ class Recheck(unittest.TestCase):
         self.assertNotIn(LT_ID, json.dumps(out))
 
     def test_any_difference_is_a_mismatch(self):
-        cases = []
-        for key, value in (("termination_utc", "2026-01-01T01:08:00Z"), ("zone", "us-east-1b"),
-                           ("volume_gb", "30"), ("capacity_type", "on-demand")):
-            doc = copy.deepcopy(SMOKE)
-            doc["instances"][0][key] = value
-            cases.append(doc)
-        doc = copy.deepcopy(SMOKE)
-        doc["prices"]["spot"][0]["usd_per_hour"] = "0.040000"
-        cases.append(doc)
-        doc = copy.deepcopy(SMOKE)
-        doc["prices"]["on_demand"]["m5.large"]["usd_per_hour"] = "0.1"
-        cases.append(doc)
-        doc = copy.deepcopy(SMOKE)
-        doc["prices"]["ebs_gp3_usd_per_gb_month"] = "0.1"
-        cases.append(doc)
-        doc = copy.deepcopy(SMOKE)
-        doc["prices"]["spot"] = []  # a Spot run with no Spot price is not a match
-        cases.append(doc)
-        doc = copy.deepcopy(BASE)
-        doc["instances"][0]["alias"] = "batch-1"  # role differs from the tags
-        cases.append(doc)
+        cases = [edit(SMOKE, lambda d, k=k, v=v: d["instances"][0].update({k: v}))
+                 for k, v in (("termination_utc", "2026-01-01T01:08:00Z"), ("volume_gb", "30"),
+                              ("capacity_type", "on-demand"))]
+        cases += [edit(SMOKE, lambda d: d["prices"]["spot"][0].update(usd_per_hour="0.040000")),
+                  edit(SMOKE, lambda d: d["prices"]["on_demand"]["m5.large"].update(usd_per_hour="0.1")),
+                  edit(SMOKE, lambda d: d["prices"].update(ebs_gp3_usd_per_gb_month="0.1")),
+                  edit(BASE, lambda d: d["instances"][0].update(alias="batch-1"))]  # role differs from the tags
         for doc in cases:
             self.assertEqual(self.run_main(doc), 1, doc["instances"][0])
 
-    def test_missing_input_is_refused(self):
+    def test_missing_raw_input_is_refused(self):
         os.remove(os.path.join(self.raw, "collected_at.txt"))
         self.assertEqual(self.run_main(SMOKE), 4)
-        self.raw = raw_dir()
+        for body in ("", "yesterday\n"):  # Codex on #124: an empty collection time was accepted
+            self.raw = self.new_raw()
+            with open(os.path.join(self.raw, "collected_at.txt"), "w", encoding="utf-8") as f:
+                f.write(body)
+            self.assertEqual(self.run_main(SMOKE), 4, repr(body))
+        self.raw = self.new_raw()
         os.remove(os.path.join(self.raw, "ct.TerminateInstances.json"))
         self.assertEqual(self.run_main(SMOKE), 4)
+
+    def test_incomplete_committed_input_is_refused_not_matched(self):
+        # Codex on #124: missing or empty instances, a missing On-Demand price and a missing termination gave rc=0.
+        cases = [
+            edit(BASE, lambda d: d.pop("instances")),
+            edit(BASE, lambda d: d.update(instances=[])),
+            edit(BASE, lambda d: d["prices"].update(on_demand={})),
+            edit(BASE, lambda d: d["instances"][0].update(termination_utc=None)),
+            edit(BASE, lambda d: d["instances"][0].update(launch_utc="2026-01-01 02:00")),
+            edit(BASE, lambda d: d["instances"][0].update(termination_utc="2026-01-01T01:00:00Z")),
+            edit(BASE, lambda d: d["instances"][0].pop("zone")),
+            edit(BASE, lambda d: d["instances"][0].pop("volume_gb")),
+            edit(BASE, lambda d: d["instances"][0].update(alias="node-1")),
+            edit(BASE, lambda d: d["prices"].pop("ebs_gp3_usd_per_gb_month")),
+            edit(BASE, lambda d: d["instances"].append(dict(d["instances"][0]))),  # duplicate alias
+            edit(SMOKE, lambda d: d["prices"].update(spot=[])),
+            edit(SMOKE, lambda d: d["instances"][0].update(zone="us-east-1b")),  # no Spot price for that zone
+        ]
+        for doc in cases:
+            self.assertEqual(self.run_main(doc), 4, doc.get("instances"))
+
+    def test_an_instance_found_again_matches_once(self):
+        # Codex on #124: the same instance under two aliases, in one run or across two runs.
+        twin = edit(BASE, lambda d: d["instances"].append(dict(d["instances"][0], alias="baseline-2")))
+        self.assertEqual(self.run_main(twin), 1)
+        self.assertEqual(self.run_main(BASE, BASE), 1)
+
+    def test_an_instance_never_terminated_does_not_match(self):
+        self.raw = self.new_raw(terminate_base=False)
+        self.assertEqual(self.run_main(BASE), 1)
+
+    def test_role_comes_from_instance_tags_not_volume_tags(self):
+        # Codex on #124: instance tagged batch, its volume tagged baseline, committed as baseline.
+        self.raw = self.new_raw(base=base_event(tags={"karpenter.sh/nodepool": "batch-od"}, volume_tags=BASE_TAGS))
+        self.assertEqual(self.run_main(BASE), 1)
+
+    def test_only_the_root_volume_counts(self):
+        # Codex on #124: root 10 GB + data 10 GB must not pass as a 20 GB root; nor a 20 GB root plus a data
+        # volume; nor a volume that is not the root device.
+        for maps in ([("/dev/xvda", 10), ("/dev/xvdb", 10)], [("/dev/xvda", 20), ("/dev/xvdb", 10)],
+                     [("/dev/xvdb", 20)]):
+            self.raw = self.new_raw(base=base_event(bdm=maps))
+            self.assertEqual(self.run_main(BASE), 1, maps)
+        self.raw = self.new_raw(base=base_event(bdm=[("/dev/xvda", 20)]))
+        self.assertEqual(self.run_main(BASE), 0)
 
 
 if __name__ == "__main__":

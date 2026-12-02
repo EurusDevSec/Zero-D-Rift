@@ -198,3 +198,67 @@ Chỉ kiểm cục bộ; không sửa file, không chạy AWS, kind hay Terrafor
 Round 3 reviewed `5c8c5f9`. The only commits after it on this PR change evidence text (this record and the audit),
 not code. Every finding of rounds 1–2 is closed. Not reviewed by Codex: anything run on a live cluster (M1–M6 and
 `includeIdle=true` run at the next EKS window), and the Bills reconciliation of 03/12.
+
+## Scenario 3 re-check (PR #124)
+
+### Prompt for Codex
+
+```
+Review, read-only, Zero-D-Rift PR #124 (branch hoang/drf-90-p7-scenario3, head 9610c00). Do not run AWS, kind or terraform.
+1. experiments/lib/cost_input_recheck.py: can a committed cost_input.json pass (MATCH) when an instance,
+   a termination time, a volume, a role or a price differs from the re-read AWS data? Can a missing
+   input become MATCH instead of exit 4?
+2. Is anything in experiments/runs/P7-L3-20261202-01/recheck/cost_input_recheck.json an identifier
+   (instance, launch template, account, ARN, IP)?
+3. Audit and P7-T5.2 evidence: is scenario 3 marked met beyond what the recheck proves (limits stated)?
+Run: python -I -m unittest discover -s tests/experiments -v (expect 51 OK).
+Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
+```
+
+### Round 1 (2026-12-02, Codex on PR #124 `9610c00`), verbatim as pasted by the owner
+
+REQUEST CHANGES — reviewer: Codex.
+SHA: `9610c0078a0493b580f1ccb95610327684982c0d`.
+Ba finding MEDIUM trong checker:
+
+1. [cost_input_recheck.py (line 172)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:172) — Input thiếu hoặc instance bị đếm lặp vẫn MATCH.
+Đã tái hiện rc=0 khi `instances` thiếu/rỗng, baseline thiếu giá On-Demand, termination hai phía đều `None`, hoặc cùng một instance xuất hiện dưới hai alias khác nhau. `collected_at.txt` rỗng cũng được chấp nhận.
+Sửa tối thiểu: kiểm input bắt buộc trước khi so: instance không rỗng, đủ trường, timestamp hợp lệ, đủ giá cần dùng; thiếu dữ liệu → rc=4. Mỗi instance nguồn chỉ được ghép một lần.
+Test: các ca trên phải bị từ chối; dữ liệu đầy đủ khớp vẫn rc=0, giá trị khác vẫn rc=1.
+2. [cost_input_recheck.py (line 103)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:103) — Tag volume có thể ghi đè role instance.
+Helper gộp tag của mọi `resourceType`. Fixture instance mang tag `batch`, volume mang tag `baseline`, committed ghi `baseline` → vẫn MATCH.
+Sửa tối thiểu: suy ra role từ tag của instance, không trộn tag volume.
+Test: trường hợp trên phải MISMATCH; hai run thật vẫn MATCH.
+3. [cost_input_recheck.py (line 60)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:60) — Cộng mọi volume gp3 có thể che sai kích thước root.
+Root 10 GB cộng data volume 10 GB vẫn MATCH với committed root 20 GB, trong khi cost contract chỉ tính root volume.
+Sửa tối thiểu: chọn đúng root mapping; hoặc từ chối cấu hình nhiều mapping ngoài phạm vi P7. Không cộng gộp để đối chiếu root.
+Test: root 10 + data 10 không được MATCH với root 20; root 20 hợp lệ vẫn MATCH.
+
+Evidence hiện tại: Không tìm thấy identifier riêng trong JSON đã commit. Đã kiểm cục bộ 9/9 hash file thô khớp, hash hai `cost_input.json` khớp và chạy lại tái tạo đúng toàn bộ checks đã commit. Vì vậy, chưa thấy claim kịch bản 3 vượt bằng chứng của hai run thực tế; giới hạn “thu lại, không chứng minh byte gốc” đã nêu rõ.
+Kiểm tra: 51 test OK; các finding trên được tái hiện bằng fixture bổ sung. Không sửa file, không chạy AWS, kind hay Terraform.
+
+### Claude's response
+
+- MEDIUM 1: `validate()` runs on every committed input before any comparison: instances present and non-empty,
+  unique aliases that name a role, type, zone, Spot/On-Demand, RFC3339 launch and termination with termination
+  after launch, `volume_gb`, the On-Demand price of every type, a Spot price for every Spot instance's type and
+  zone, the gp3 price when a volume is counted. Anything missing is exit 4. `collected_at.txt` must hold an RFC3339
+  time. An instance found again is matched once only, across all runs of the call (a second alias is a mismatch).
+- MEDIUM 2: the role comes from the `tagSpecificationSet` entry with `resourceType` `instance` only.
+- MEDIUM 3: the volume is the mapping on the instance's `rootDeviceName`, never a sum; any other EBS volume makes
+  the instance a mismatch (it would be a cost the contract does not count).
+- 5 new tests, all fail on `9610c00`; 56 tests OK. The two real runs still MATCH; the committed output only gains
+  `already_matched: 0` per instance.
+
+### Round 2 prompt for Codex
+
+```
+Re-review, read-only, Zero-D-Rift PR #124 (branch hoang/drf-90-p7-scenario3). Do not run AWS, kind or terraform.
+Only the three round 1 MEDIUM fixes in experiments/lib/cost_input_recheck.py:
+1. Can a missing, empty or invalid committed input still reach MATCH instead of exit 4? Can one instance
+   found again still match two committed instances?
+2. Can a tag on anything other than the instance set the role?
+3. Can a non-root or extra EBS volume pass as the root volume size?
+Run: python -I -m unittest discover -s tests/experiments -v (expect 56 OK).
+Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
+```

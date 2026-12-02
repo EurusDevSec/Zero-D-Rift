@@ -10,8 +10,11 @@ again, read only, from sources AWS still keeps, and every raw file is hashed:
   ebs.gp3.json                                       AWS Price List get-products, gp3 storage in the region
   collected_at.txt                                   UTC time the reads started
 
-Every instance and every price in cost_input.json must be found again, equal. Prints JSON with the raw file
-hashes and one verdict per check; no instance ids, no account values. Exit 0 MATCH, 1 MISMATCH, 4 missing input.
+The committed input must be complete first (instances, valid times, every price the cost needs), else exit 4.
+Every instance and every price in cost_input.json must then be found again, equal: the role comes from the
+instance's own tags, the volume is the root device only (any other EBS volume is a mismatch), and an instance
+found again matches one committed instance only. Prints JSON with the raw file hashes and one verdict per
+check; no instance ids, no account values. Exit 0 MATCH, 1 MISMATCH, 4 missing or incomplete input.
 
 CLI: python -I cost_input_recheck.py RAW_DIR COST_INPUT [COST_INPUT ...]
 """
@@ -20,6 +23,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import sys
 from decimal import Decimal
 
@@ -57,14 +61,26 @@ def role(tags):
     return "other"
 
 
-def gp3_gb(mappings):
-    """Size of the gp3 volumes in a block device mapping, in either CloudTrail spelling; None if none."""
-    total = None
+def ebs_mappings(mappings):
+    """(device name, volume type, GB) of every EBS mapping, in either CloudTrail spelling."""
+    out = []
     for m in mappings or []:
-        ebs = m.get("ebs") or m.get("Ebs") or {}
-        if (ebs.get("volumeType") or ebs.get("VolumeType")) == "gp3":
-            total = (total or 0) + int(ebs.get("volumeSize") or ebs.get("VolumeSize") or 0)
-    return total
+        ebs = m.get("ebs") or m.get("Ebs")
+        if ebs:
+            out.append((m.get("deviceName") or m.get("DeviceName"), ebs.get("volumeType") or ebs.get("VolumeType"),
+                        ebs.get("volumeSize") or ebs.get("VolumeSize")))
+    return out
+
+
+def root_gp3(mappings, root_device):
+    """(root gp3 GB as a string or None, number of other EBS volumes). The cost contract counts only the root
+    volume (Codex on #124): the root is chosen by device name, never by adding volumes up, and any other EBS
+    volume is reported so that it cannot pass as part of the root."""
+    root = [m for m in mappings if m[0] == root_device]
+    others = len(mappings) - len(root)
+    if len(root) != 1 or root[0][1] != "gp3" or not isinstance(root[0][2], int):
+        return None, others
+    return str(root[0][2]), others
 
 
 def launch_template_volumes(raw):
@@ -81,7 +97,7 @@ def launch_template_volumes(raw):
         bdm = bdm if isinstance(bdm, list) else [bdm] if bdm else []
         for k in ("launchTemplateId", "launchTemplateName"):
             if lt.get(k):
-                out[lt[k]] = gp3_gb(bdm)
+                out[lt[k]] = ebs_mappings(bdm)
     return out
 
 
@@ -100,21 +116,23 @@ def instances(raw):
         if c.get("errorCode"):
             continue
         rq = c.get("requestParameters") or {}
+        # role from the tags of the instance only, never from tags meant for its volumes (Codex on #124)
         tags = {t["key"]: t["value"] for s in (rq.get("tagSpecificationSet") or {}).get("items", [])
-                for t in s.get("tags", [])}
-        gb = gp3_gb((rq.get("blockDeviceMapping") or {}).get("items"))
-        if gb is None:
+                if s.get("resourceType") == "instance" for t in s.get("tags", [])}
+        maps = ebs_mappings((rq.get("blockDeviceMapping") or {}).get("items"))
+        if not maps:
             ref = rq.get("launchTemplate") or {}
-            gb = lt_gb.get(ref.get("launchTemplateId")) or lt_gb.get(ref.get("launchTemplateName"))
+            maps = lt_gb.get(ref.get("launchTemplateId")) or lt_gb.get(ref.get("launchTemplateName")) or []
         for it in ((c.get("responseElements") or {}).get("instancesSet") or {}).get("items", []):
             lt = it.get("launchTime")
             launch = (dt.datetime.fromtimestamp(lt / 1000, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                       if isinstance(lt, (int, float)) else utc(lt or c["eventTime"]))
+            gb, others = root_gp3(maps, it.get("rootDeviceName"))
             out.append({"role": role(tags), "instance_type": it.get("instanceType"),
                         "capacity_type": "spot" if it.get("instanceLifecycle") == "spot" else "on-demand",
                         "zone": (it.get("placement") or {}).get("availabilityZone"),
                         "launch_utc": launch, "termination_utc": ended.get(it["instanceId"]),
-                        "volume_gb": str(gb) if gb is not None else None})
+                        "volume_gb": gb, "other_ebs_volumes": others})
     return out
 
 
@@ -148,6 +166,48 @@ def prices(raw):
 KEYS = ("instance_type", "capacity_type", "zone", "launch_utc", "termination_utc", "volume_gb")
 
 
+RFC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+ALIAS = re.compile(r"^(batch|baseline|system)-[1-9][0-9]*$")
+
+
+def when(value, what):
+    if not isinstance(value, str) or not RFC.match(value):
+        raise Refused(f"{what}: not an RFC3339 UTC time")
+    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def validate(ci, name):
+    """Everything the cost needs must be in the committed input before comparing: a missing or empty input
+    is refused (exit 4), never compared into a MATCH (Codex on #124)."""
+    xs = ci.get("instances")
+    if not isinstance(xs, list) or not xs:
+        raise Refused(f"{name}: no instances")
+    aliases = [x.get("alias") for x in xs]
+    if len(set(aliases)) != len(aliases):
+        raise Refused(f"{name}: duplicate alias")
+    pr = ci.get("prices") or {}
+    for x in xs:
+        a = x.get("alias")
+        if not isinstance(a, str) or not ALIAS.match(a):
+            raise Refused(f"{name}: alias {a!r} does not name a role")
+        for k in ("instance_type", "zone"):
+            if not isinstance(x.get(k), str) or not x[k]:
+                raise Refused(f"{name}: {a} has no {k}")
+        if x.get("capacity_type") not in ("spot", "on-demand"):
+            raise Refused(f"{name}: {a} capacity_type is not spot or on-demand")
+        if when(x.get("termination_utc"), f"{name}: {a} termination") <= when(x.get("launch_utc"), f"{name}: {a} launch"):
+            raise Refused(f"{name}: {a} ends before it starts")
+        if not isinstance(x.get("volume_gb"), str) or not x["volume_gb"].isdigit():
+            raise Refused(f"{name}: {a} has no volume_gb")
+        if not ((pr.get("on_demand") or {}).get(x["instance_type"]) or {}).get("usd_per_hour"):
+            raise Refused(f"{name}: no On-Demand price for {x['instance_type']}")
+        if x["capacity_type"] == "spot" and not [h for h in pr.get("spot") or []
+                                                 if (h.get("instance_type"), h.get("zone")) == (x["instance_type"], x["zone"])]:
+            raise Refused(f"{name}: {a} is Spot and has no Spot price")
+        if int(x["volume_gb"]) > 0 and pr.get("ebs_gp3_usd_per_gb_month") in (None, ""):
+            raise Refused(f"{name}: no gp3 price")
+
+
 def shown(path):
     """Path as it is shown in the output: relative to the working directory when it can be."""
     try:
@@ -162,19 +222,29 @@ def recheck(raw, cost_inputs):
         raise Refused("missing collected_at.txt")
     with open(os.path.join(raw, "collected_at.txt"), encoding="utf-8") as f:
         collected_at = f.read().strip()
+    when(collected_at, "collected_at.txt")
     found = instances(raw)
     spot, od, gp3 = prices(raw)
-    runs, ok = [], True
+    docs = []
     for path in cost_inputs:
         with open(path, encoding="utf-8") as f:
             ci = json.load(f)
+        validate(ci, shown(path))
+        docs.append((path, ci))
+    used = set()  # an instance found again matches one committed instance only, across all runs
+    runs, ok = [], True
+    for path, ci in docs:
         checks = []
-        for x in ci.get("instances", []):
+        for x in ci["instances"]:
             # the alias carries the role (batch-1, baseline-1): the instance found again must have that role
-            same = [y for y in found if all(y[k] == x.get(k) for k in KEYS)
-                    and y["role"] == str(x.get("alias", "")).rsplit("-", 1)[0]]
-            checks.append({"what": f"instance {x.get('alias')}", "match": len(same) == 1,
-                           "detail": {k: x.get(k) for k in KEYS} | {"found_again": len(same)}})
+            same = [i for i, y in enumerate(found) if all(y[k] == x.get(k) for k in KEYS)
+                    and y["role"] == x["alias"].rsplit("-", 1)[0] and y["other_ebs_volumes"] == 0]
+            free = [i for i in same if i not in used]
+            if free:
+                used.add(free[0])
+            checks.append({"what": f"instance {x['alias']}", "match": bool(free),
+                           "detail": {k: x.get(k) for k in KEYS} | {"found_again": len(same),
+                                                                    "already_matched": len(same) - len(free)}})
         for itype, p in ci.get("prices", {}).get("on_demand", {}).items():
             checks.append({"what": f"on-demand {itype}", "match": od.get(itype) == p.get("usd_per_hour"),
                            "detail": {"committed": p.get("usd_per_hour"), "found_again": od.get(itype)}})
