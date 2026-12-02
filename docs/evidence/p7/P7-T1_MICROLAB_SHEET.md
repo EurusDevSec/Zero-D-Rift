@@ -3,7 +3,7 @@ evidence_id: P7-T1-MICROLAB
 phase: P7
 task: P7-T1 (DRF-82), owner micro-lab, 15 minutes
 inputs: SYNTHETIC (same as tests/experiments/test_cost_calc.py MicroLabPair)
-status: SKIPPED_BY_OWNER_20261202 (not done; Claude does not fill in the answers)
+status: SKIPPED_BY_OWNER_20261202 (not done; Claude does not fill in the answers). Replaced by the hand calculation on the real smoke run, P7-T1_HAND_PAIR_20261202.md (owner, 02/12, match)
 ---
 
 # Micro-lab P7-T1: tính tay một cặp H5
