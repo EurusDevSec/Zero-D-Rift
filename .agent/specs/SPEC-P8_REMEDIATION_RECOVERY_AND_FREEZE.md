@@ -304,8 +304,8 @@ outside Git; the evidence holds only alias, UTC time, action and outcome.
 **D. ADRs and contract 0.3.0 (1.5 h)** — drift mechanism (D1–D4) and recovery
 (D5–D9), written from the spike result, accepted by the owner.
 
-- [ ] EXPERIMENT_PLAN 0.3.0, D13 items (c)–(i): drafted and approved by the owner
-      before window 03/12.
+- [x] EXPERIMENT_PLAN 0.3.0, D13 items (c)–(i): drafted and approved by the owner
+      before window 03/12. Approved 02/12 about 15:15Z (EXPERIMENT_PLAN §15.10, PR #126).
 - [ ] D13 items (a)–(b) (H4 mutation, its end event, the `--poll` value): written
       from the spike and approved by the owner right after it, **before the first
       dry trial of P8-T2 C** and before the pilot (a stop point in the window 03/12 runbook;

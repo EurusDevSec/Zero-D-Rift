@@ -2,7 +2,7 @@
 
 ```yaml
 document_status: APPROVED_CONTRACT
-contract_version: 0.2.0
+contract_version: 0.3.0
 phase: P1
 created_at: 2026-09-29
 approved_at: 2026-09-29
@@ -10,7 +10,7 @@ approved_by: owner
 official_collection_started: false
 amended_at: 2026-11-25
 amendment: "0.2.0: batch path on CPU nodes per ADR-0009 (accepted 17/11); thresholds, samples and formulas unchanged"
-amendment_0_3_0: "PROPOSED 2026-12-02 (SPEC-P8 D13, §15): items (c)-(i) for owner approval before window 03/12; items (a)-(b) after the drift spike, before the first P8-T2 C dry trial. Thresholds and samples unchanged"
+amendment_0_3_0: "2026-12-02 (SPEC-P8 D13, §15): items (c)-(i) APPROVED by the owner 2026-12-02 about 15:15Z (§15.10); items (a)-(b) PENDING_SPIKE, approved after the drift spike, before the first P8-T2 C dry trial. Thresholds and samples unchanged"
 ```
 
 ## 1. Purpose and evidence boundary
@@ -492,7 +492,7 @@ freeze record exists and the later implementation preconditions are satisfied.
 ```yaml
 amendment: 0.3.0
 source: SPEC-P8 D13 (approved as a rule by the owner 2026-12-02); P8-T1 D
-status: PROPOSED   # (c)-(i) become APPROVED when the owner approves them, before window 03/12
+status: PARTIALLY_APPROVED   # (c)-(i) APPROVED 2026-12-02; (a)-(b) PENDING_SPIKE
 official_collection_started: false
 unchanged: thresholds, minimum samples, timeouts, success rules, exclusion codes, formulas of §7 and §10
 ```
@@ -717,5 +717,5 @@ writer emits them; `schema_version` is raised there.
 
 | Items | Approved by | When | Evidence |
 |---|---|---|---|
-| (c)–(i) | — | pending (before window 03/12) | — |
+| (c)–(i) | owner | 2026-12-02, about 15:15Z, before window 03/12 | Owner reply "Duyệt (c)–(i)": the reply button offered by Claude, answering "Bạn duyệt amendment 0.3.0 mục (c)–(i), gồm tối đa 3 cặp dự phòng?". Text approved: PR #126 at `3f9d652`, after Codex review rounds 1–3 (round 3 APPROVE at `68830c0`), `docs/evidence/p8/P8-T1_CODEX_REVIEW_20261202.md` |
 | (a)–(b) | — | pending (after the spike, before the first P8-T2 C dry trial) | — |
