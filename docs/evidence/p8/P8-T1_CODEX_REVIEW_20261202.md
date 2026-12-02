@@ -78,3 +78,25 @@ set.
 | LOW §15.9 | Added `arm_instance_aliases`, `request_pushed_at_utc`, `argocd_first_seen_read_utc`, `argocd_previous_read_utc`, `argocd_reconciled_at_utc`; `t0_source` is `argocd_api_read` or `none`; `t0_lower_bound_utc` removed. |
 
 Evidence P8-T1 pins, S9c, now records lines 1958, 2013 and 2318. Codex has not reviewed these fixes.
+
+## Round 3 (2026-12-02, Codex on `68830c0`), verbatim as pasted by the owner
+
+The owner asked for this round after round 2 ("Codex vòng 3").
+
+**APPROVE** — PR #126 tại `68830c0a15eacc5e30db9fa830d624fbb893698b`. Cả bốn finding vòng 2 đã đóng. Có một ghi chú LOW không chặn duyệt.
+
+| Bản sửa | Kết quả |
+|---|---|
+| **(h) Mốc `t0`** | Lần đọc đầu thấy đúng commit là mốc đo gần đúng. Cận 5 giây chỉ áp cho polling API. Nếu đọc API thành công nhưng hết hạn vẫn chưa thấy commit, `FAILED_TIMEOUT` ở lại mẫu H3, `t0` để trống và giờ push lưu riêng. Quy tắc này nhất quán với §4.1, §6, §10 và §11. [EXPERIMENT_PLAN:662](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:662) |
+| **(c) Gán chi phí** | `batch` cho optimized và `baseline` cho manual khớp `role_of()`. Hai tập instance ID được so trước khi đặt alias, giữ cả node bị thay. Thiếu ID ở một tập thì `UNATTRIBUTED`. [EXPERIMENT_PLAN:537](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:537) · [timeline_normalize.py:51](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/timeline_normalize.py:51) |
+| **(d) Điểm dừng H5** | Dừng khi đủ năm cặp Spot hợp lệ. Nếu chạy hết các cặp đã đăng ký trong freeze record mà vẫn thiếu, kết quả là `INCONCLUSIVE`, kể cả khi đăng ký ít hơn ba cặp dự phòng. [EXPERIMENT_PLAN:588](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:588) · [EXPERIMENT_PLAN:602](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:602) |
+| **§15.9 Manifest** | Có `arm_instance_aliases`, giờ push, hai mốc đọc API và các timestamp đối chiếu. `t0_source` khớp hai trường hợp `argocd_api_read` và `none`. [EXPERIMENT_PLAN:705](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:705) |
+
+**LOW — Tên chỉ số đối chiếu.** `deployStartedAt − t0` có thể âm nếu sync bắt đầu trước lần runner đọc thấy revision. Đổi tên “sync wait” thành “chênh lệch giữa lúc bắt đầu sync và lần đọc đầu” và giữ nguyên dấu. Việc này không ảnh hưởng đến tiêu chí PASS. [EXPERIMENT_PLAN:681](R:/_Projects/Eurus_Workspace/Zero-D-Rift/docs/experiments/EXPERIMENT_PLAN.md:681)
+
+### Claude's response to round 3
+
+The LOW note is fixed in §15.7. "Sync wait" is now "the difference between the sync start and the
+first read" (`deployStartedAt − t0`), its sign is kept, and the text says it can be negative and is
+not used in any PASS rule. No other change. Codex approved `68830c0`; this one-sentence wording fix
+came after that approval, and Codex has not seen it.

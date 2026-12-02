@@ -680,8 +680,10 @@ Two times from Argo CD are not `t0`, for reasons found in the v3.5.7 source:
   failure: it only means the cross-check below has no data.
 - **Cross-check, not `t0`.** The runner records `reconciledAt` from the first read that shows the
   commit, and for a successful sync `deployStartedAt` of the history entry for the commit (or
-  `status.operationState.startedAt`). The report shows the sync wait (`deployStartedAt − t0`) per
-  trial.
+  `status.operationState.startedAt`). For each trial the report shows the **difference
+  between the sync start and the first read** (`deployStartedAt − t0`), with its sign kept. It can be
+  negative when the sync starts before the runner's read sees the revision. It is not used in any
+  PASS rule.
 - **Refresh, a fixed runner step.** In every official trial, right after the push, the runner
   records the push time and requests one normal refresh of the Application. It does this the same way
   every time, as part of the frozen runner. A trial then does not wait up to 3 minutes for the Git
