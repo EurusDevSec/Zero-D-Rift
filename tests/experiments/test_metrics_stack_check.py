@@ -12,9 +12,14 @@ import metrics_stack_check as mc  # noqa: E402
 IMG = "quay.io/example/x@sha256:" + "a" * 64  # SYNTHETIC
 
 
-def pod(name, image=IMG, env=None, phase="Running"):
-    return {"kind": "Pod", "metadata": {"name": name},
-            "spec": {"containers": [{"name": "c", "image": image, "env": env or []}]}, "status": {"phase": phase}}
+def pod(name, image=IMG, env=None, phase="Running", owner=("ReplicaSet", "opencost-5d8f7c9b6"), init_image=None):
+    meta = {"name": name}
+    if owner:
+        meta["ownerReferences"] = [{"kind": owner[0], "name": owner[1], "controller": True}]
+    spec = {"containers": [{"name": "c", "image": image, "env": env or []}]}
+    if init_image:
+        spec["initContainers"] = [{"name": "i", "image": init_image}]
+    return {"kind": "Pod", "metadata": meta, "spec": spec, "status": {"phase": phase}}
 
 
 GOOD = [
@@ -23,7 +28,9 @@ GOOD = [
     {"kind": "DaemonSet", "metadata": {"name": "prometheus-prometheus-node-exporter"}},
     {"kind": "Deployment", "metadata": {"name": "opencost"}},
     {"kind": "ServiceAccount", "metadata": {"name": "opencost", "annotations": {"x": "y"}}},
-    pod("prometheus-server-0"), pod("opencost-0"),
+    pod("prometheus-server-abc", owner=("ReplicaSet", "prometheus-server-7c9d8f6b5")),
+    pod("node-exporter-x", owner=("DaemonSet", "prometheus-prometheus-node-exporter")),
+    pod("opencost-abc", init_image=IMG),
 ]
 
 
@@ -42,13 +49,19 @@ class MetricsStackCheck(unittest.TestCase):
                 "eks.amazonaws.com/role-arn": "arn:aws:iam::123456789012:role/x"}}}],  # SYNTHETIC
             "M3": [pod("p", env=[{"name": "AWS_CONTAINER_CREDENTIALS_FULL_URI", "value": "http://x"}])],
             "M4": [{"kind": "StatefulSet", "metadata": {"name": "prometheus-alertmanager"}}],
-            "M5": [pod("q", image="quay.io/example/x:v1")],
+            "M5": [pod("q", init_image="quay.io/example/init:v1")],  # unpinned init container (Copilot on #122)
             "M6": [pod("r", phase="Pending")],
         }
         for cid, extra in cases.items():
             r = result(copy.deepcopy(GOOD) + extra)
             self.assertFalse(r[cid], cid)
             self.assertTrue(all(v for k, v in r.items() if k != cid), cid)
+
+    def test_pod_outside_an_approved_workload_fails_m4(self):
+        # Copilot on #122: a standalone Pod or a Job's Pod must not pass M4.
+        for owner in (None, ("Job", "debug-1"), ("ReplicaSet", "grafana-7c9d8f6b5"), ("StatefulSet", "prometheus-alertmanager")):
+            r = result(copy.deepcopy(GOOD) + [pod("p", owner=owner)])
+            self.assertFalse(r["M4"], owner)
 
     def test_empty_namespace_is_not_a_pass(self):
         r = result([])

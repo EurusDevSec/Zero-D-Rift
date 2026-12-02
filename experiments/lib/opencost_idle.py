@@ -1,7 +1,7 @@
 """Idle cost from an export made by export_metrics.sh (SPEC-P7 scenario 2).
 
 OpenCost idle = node cost - allocated cost over the same window. Node cost comes from the
-exported `opencost_node_hourly_cost` series (price x step for each sample); allocated cost from
+exported `opencost_node_hourly_cost` series (price x time until the next sample, see node_usd); allocated cost from
 `opencost/allocation_namespace.json` (totalCost of every namespace). Both are OpenCost's own
 numbers at public On-Demand prices: an allocation view, not the bill (SPEC-P7 D3).
 
@@ -9,6 +9,7 @@ Used for exports taken before `includeIdle=true` was added to export_metrics.sh.
 
 CLI: python -I opencost_idle.py EXPORT_DIR   -> JSON on stdout; exit 4 when an input is missing
 """
+import datetime as dt
 import json
 import os
 import sys
@@ -23,6 +24,26 @@ def r5(x):
     return str(Decimal(x).quantize(Decimal("0.00001"), rounding=ROUND_HALF_UP))
 
 
+def epoch(utc):
+    return Decimal(int(dt.datetime.fromisoformat(utc.replace("Z", "+00:00")).timestamp()))
+
+
+def node_usd(vals, step, end):
+    """Integrate one node's hourly price over the time it was observed. Each sample holds until
+    the next sample (query_range returns both boundary samples, so n samples span n-1 steps).
+    The last sample holds until the window end only when the node was still there at the end
+    (end - last < step); a node that left earlier is not extended past its last sample."""
+    ts = [Decimal(str(t)) for t, _ in vals]
+    usd = Decimal(0)
+    for i, (_, price) in enumerate(vals):
+        if i + 1 < len(vals):
+            dur = min(ts[i + 1], end) - ts[i]
+        else:
+            dur = end - ts[i] if Decimal(0) <= end - ts[i] < step else Decimal(0)
+        usd += Decimal(price) * max(dur, Decimal(0)) / Decimal(3600)
+    return usd
+
+
 def idle(export_dir):
     man_p = os.path.join(export_dir, "export_manifest.json")
     series_p = os.path.join(export_dir, "prometheus", "opencost_node_hourly_cost.jsonl")
@@ -33,6 +54,7 @@ def idle(export_dir):
     with open(man_p, encoding="utf-8") as f:
         man = json.load(f)
     step = Decimal(str(man["window"]["step_s"]))
+    end = epoch(man["window"]["end_utc"])
     node, nodes = Decimal(0), 0
     with open(series_p, encoding="utf-8") as f:
         for line in f:
@@ -42,7 +64,7 @@ def idle(export_dir):
             if not vals:
                 continue
             nodes += 1
-            node += sum(Decimal(p) for _, p in vals) * step / Decimal(3600)
+            node += node_usd(vals, step, end)
     with open(alloc_p, encoding="utf-8") as f:
         sets = json.load(f)
     sets = sets.get("data", sets) if isinstance(sets, dict) else sets
