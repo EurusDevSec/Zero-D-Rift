@@ -10,6 +10,7 @@ approved_by: owner
 official_collection_started: false
 amended_at: 2026-11-25
 amendment: "0.2.0: batch path on CPU nodes per ADR-0009 (accepted 17/11); thresholds, samples and formulas unchanged"
+amendment_0_3_0: "PROPOSED 2026-12-02 (SPEC-P8 D13, §15): items (c)-(i) for owner approval before W1; items (a)-(b) after the drift spike, before the first P8-T2 C dry trial. Thresholds and samples unchanged"
 ```
 
 ## 1. Purpose and evidence boundary
@@ -200,6 +201,9 @@ observed On-Demand usage; EKS/RDS/network fixed cost báo riêng.
 
 ## 6. Event, timeout and acceptance contract
 
+> Amendment 0.3.0 (§15) fixes the H1/H2 `t0` source (h), restates the node scale-down end (e)
+> and, after the spike, the H4 mutation and end event (a). Where §15 is more precise, §15 governs.
+
 Tất cả raw timestamps dùng RFC 3339 UTC. Polling interval mặc định là 5 giây và
 tạo measurement uncertainty tối đa một poll interval; API/event timestamp được
 ưu tiên khi có.
@@ -232,6 +236,9 @@ và không được loại khỏi success-rate denominator.
   của record cuối cùng có trong restored snapshot.
 
 ## 7. Matched-pair cost contract
+
+> Amendment 0.3.0 (§15) adds the per-run cost definition (c), the Spot rule for counting a pair (d)
+> and the pair-to-trial mapping (f, g).
 
 Mỗi H5 pair khóa cùng:
 
@@ -473,3 +480,147 @@ success or exclusion rules after seeing results would bias the dataset.
 Task 6 functional and learning gates are complete. Contract v0.1.0 is approved.
 Approval is not a campaign freeze: no official trial may start until a campaign
 freeze record exists and the later implementation preconditions are satisfied.
+
+## 15. Amendment 0.3.0 (SPEC-P8 D13)
+
+```yaml
+amendment: 0.3.0
+source: SPEC-P8 D13 (approved as a rule by the owner 2026-12-02); P8-T1 D
+status: PROPOSED   # (c)-(i) become APPROVED when the owner approves them, before W1
+official_collection_started: false
+unchanged: thresholds, minimum samples, timeouts, success rules, exclusion codes, formulas of §7 and §10
+```
+
+Why now: each item below is a gap or an ambiguity in 0.2.0 that would otherwise be decided after
+seeing data, which §12.2 and ver3 §15.2 forbid. No official trial has run, so this is a change made
+before data collection, recorded here with its reason. The label is 0.3.0 because 0.2.0 is already
+the ADR-0009 CPU amendment of 25/11.
+
+Timing: items (c)–(i) are approved by the owner **before W1** (03/12). Items (a)–(b) are written
+from the drift spike (P8-T1 C) and approved by the owner **right after it, before the first P8-T2 C
+dry trial**; without that approval no H4 dry trial runs.
+
+### 15.1. Items (a)–(b): H4 mutation, end event, poll interval (PENDING_SPIKE)
+
+- **(a)** The registered H4 mutation and its end event. Selection rule, fixed before the spike
+  (SPEC-P8 P8-T1 C): the mutation is chosen by reconcile ownership only (is it corrected, is the
+  correction clean, does it loop), never by how fast it was corrected. If the registered mutation is
+  not the §6 "injected rule" (M1), the change is also recorded under ver3 §15.2 and the M1 result is
+  kept and reported on its own as a limitation. Text: *written after the spike*.
+- **(b)** The provider `--poll` value, recorded in every H4 run manifest
+  (`provider_poll_interval_s`) and printed next to every H4 number in the report. Text: *written
+  after the spike* (SPEC-P8 D2 proposes 60 s).
+
+### 15.2. Item (c): per-run cost
+
+Variable compute of one run is computed by `experiments/lib/cost_calc.py` under
+`docs/finops/COST_MEASUREMENT.md` (SPEC-P7 D4, D5):
+
+```text
+per instance  = Σ over price segments (billed seconds in segment / 3600 × USD per hour)
+              + root volume GB × billed seconds × (USD per GB-month / seconds in that month)
+billed seconds = max(60, ceil(termination − launch))
+per run       = Σ over every batch EC2 instance attributed to the run (tag RunId)
+```
+
+- On-Demand price: AWS Price List, recorded in the run manifest. Spot price: Spot price history for
+  the instance type and AZ of the run, integrated as a step function over the run, never averaged.
+- Launch and termination: EC2 times of that instance. A missing termination time, price or Spot
+  history refuses the computation (exit 4); it is never estimated.
+- Both H5 arms use this same formula. The baseline arm's instance runs from its manual launch to its
+  termination after the 1,800 s idle window (§5.3).
+- Reconciliation per window, not per run: computed variable compute against billed, tolerance the
+  larger of 5 % and 0.02 USD; outside it, a registered cause (COST_MEASUREMENT §6). A per-run number is
+  never adjusted to fit the bill. Billing not yet read is `PENDING`, never zero (§10 rule 9).
+- OpenCost is allocation evidence only; it never replaces this number in H5.
+
+### 15.3. Item (d): which H5 pairs count
+
+- A pair counts toward the five pairs of the **primary** H5 ratio only if every batch instance of its
+  optimized arm ran with capacity type `spot` (from the EC2 instance, recorded as
+  `capacity_type`).
+- A pair whose optimized arm fell back to On-Demand is a valid observation, not an exclusion: it is
+  kept with `h5_pair_class=ON_DEMAND_FALLBACK`, shown in its own row of the cost table with its own
+  ratio, and one more pair is run to reach five Spot pairs.
+- Guard against bias: the report always shows, next to the primary ratio, the ratio over **all**
+  pairs run (Spot and fallback) and the fallback count. If the two ratios lead to different PASS/FAIL
+  readings, the H5 conclusion says so in words.
+- A capacity failure that prevents the optimized arm from completing remains an included failure
+  (§11.1), not a fallback.
+
+### 15.4. Item (e): node scale-down end, restated without change
+
+- `t0`: the Job's `Complete` condition time, or the locked queue-zero event (§6).
+- End: the **latest** of three observations: the workload Pod object is gone (in any phase, not only
+  `Succeeded`); the Node object is gone; the EC2 batch instance is in state `terminated`.
+- The EC2 state is polled at 5 s (§6); the end time is the first poll that sees `terminated`,
+  with the poll interval as its uncertainty.
+- Timeout 1,800 s, unchanged. This restates §6 in measurable terms; it adds no new condition.
+
+### 15.5. Item (f): trials that serve several metrics
+
+| Trial | Also serves | Declared where |
+|---|---|---|
+| each H1 trial | H3 (RAG reliability) | run plan |
+| each H2 trial | H3 (batch reliability), node scale-down | run plan |
+| each H4 trial | drift detection time and drift remediation time | run plan |
+| five pre-declared H2 trials | optimized arm of the five H5 pairs; they keep the H5 timeouts (workload 2,700 s, idle and teardown 1,800 s) and the next trial waits for their cost window to close | freeze record: trial numbers |
+| the five manual batch baseline runs (§5.3) | baseline arm of the five H5 pairs, and manual interaction counts | freeze record: pair mapping |
+
+The mapping, including which H2 trial number pairs with which baseline run, is in the freeze record
+before the first official trial and is never changed after a cost is seen (§7). Extra pairs needed by
+item (d) use H2-profile runs appended to the plan, mapped the same way before they run.
+
+### 15.6. Item (g): trial order and tenant alternation
+
+- Official trials run one at a time (§4.1).
+- RAG and batch requests alternate tenants by trial number: odd → `tenant-a`, even → `tenant-b`
+  (10 and 10 of each 20). The tenant is recorded as `tenant_alias`.
+- H5 pair `k`: odd `k` runs baseline then optimized, even `k` runs optimized then baseline, both arms
+  in the same window (§7 "khi khả thi").
+- H4 and H6 have one lab target each; no tenant.
+- The run plan in the freeze record lists the run IDs of each window in order, by experiment block.
+  The order is set from the pilot cycle times and never changed because of a result. A failed trial
+  is followed by the next planned trial. A replacement for an excluded trial (§11.2) is appended at
+  the end of the plan and takes the tenant of its own trial number.
+
+### 15.7. Item (h): the Argo CD `t0` for H1, H2 and H3
+
+- `t0` = `deployStartedAt` of the first entry of `status.history` of the Application that syncs
+  `gitops/requests` (`zdr-requests`) whose `revision` equals the request commit. It is an API
+  timestamp with one-second precision that stays readable after the trial (Argo CD v3.5.7,
+  VERSION_MATRIX §12, S9).
+- Cross-check: the runner also polls `status.reconciledAt` and `status.sync.revision` at 5 s and
+  records the first poll that shows the commit. Fallback when no history entry exists:
+  `status.operationState.startedAt` if that operation's revision is the commit; otherwise the start
+  evidence is missing and the trial is `EVIDENCE_PIPELINE_FAILURE` (§11.2), not a guessed `t0`.
+- After pushing the commit, the runner records the push time and requests a normal refresh of the
+  Application, so a trial does not wait up to 3 minutes for the Git poll (S9). This changes cycle time,
+  not the measured interval, because `t0` is when Argo CD acts on the revision. The refresh counts in
+  `automated_actions_count`.
+
+### 15.8. Item (i): warm-up per window
+
+- Every window is a new cluster with cold image caches. Each window therefore starts, once the
+  platform is healthy and before its first official trial, with **one declared warm-up run per
+  blueprint it will measure** (RAG, batch): `official=false`, `WARMUP_NOT_OFFICIAL`, its own run ID in
+  the run plan. It is never promoted to official (§4.1).
+- A batch trial still gets a new node with a cold cache each time; that is part of the real H2 path
+  and the warm-up does not change it.
+- No warm-up for H4 and H6: no image is pulled on their measured path.
+- Every manifest records `window_id` and `window_trial_position`, so a first-in-window effect can be
+  shown in the report instead of argued.
+
+### 15.9. Manifest fields added (§8)
+
+`provider_poll_interval_s` (H4), `secret_reload_seconds` (H6, SPEC-P8 D8), `capacity_type` per
+instance and `h5_pair_class` (H5), `tenant_alias` (already in Environment), `t0_source`
+(`argocd_history` | `argocd_operation`), `window_id`, `window_trial_position`. The P8-T4.1 manifest
+writer emits them; `schema_version` is raised there.
+
+### 15.10. Approval record
+
+| Items | Approved by | When | Evidence |
+|---|---|---|---|
+| (c)–(i) | — | pending (before W1) | — |
+| (a)–(b) | — | pending (after the spike, before the first P8-T2 C dry trial) | — |
