@@ -115,7 +115,8 @@ for i in "${!NAMES[@]}"; do
 done
 AMETA="[]"
 for agg in namespace controller pod; do
-  oc_get "/allocation/compute?window=$(enc "$START,$END")&aggregate=$agg&accumulate=true" > "$RAW/alloc_$agg.json" \
+  # includeIdle=true adds the __idle__ row (node cost not allocated to any Pod), SPEC-P7 scenario 2.
+  oc_get "/allocation/compute?window=$(enc "$START,$END")&aggregate=$agg&accumulate=true&includeIdle=true" > "$RAW/alloc_$agg.json" \
     || die "OpenCost allocation $agg failed"
   AMETA=$(python -I -c 'import json,sys; a=json.loads(sys.argv[1]); a.append({"aggregate":sys.argv[2],"raw":"alloc_"+sys.argv[2]+".json"}); print(json.dumps(a))' "$AMETA" "$agg")
 done

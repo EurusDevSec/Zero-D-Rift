@@ -15,6 +15,7 @@ Nothing is written if an instance id, IP, ARN or account id survives.
 """
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -24,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from export_redact import leaks  # noqa: E402
 
 SCHEMA = "1.0"
+RAW_INPUTS = ("instances.json", "k8s_events.json", "spot_history.json", "on_demand.json")
 REASON_TS = re.compile(r"\((\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) GMT\)")
 
 
@@ -78,7 +80,7 @@ def on_demand_price(products):
     return None
 
 
-def build(raw, start, end, run_id, arm, pair_id, roles, volume_gb, gp3_price, synthetic):
+def build(raw, start, end, run_id, arm, pair_id, roles, volume_gb, gp3_price, synthetic, collected_at=None):
     w0, w1 = dt.datetime.fromisoformat(start.replace("Z", "+00:00")), dt.datetime.fromisoformat(end.replace("Z", "+00:00"))
     found = []
     for res in (_load(os.path.join(raw, "instances.json"), {}) or {}).get("Reservations", []):
@@ -137,9 +139,22 @@ def build(raw, start, end, run_id, arm, pair_id, roles, volume_gb, gp3_price, sy
     prices["spot"].sort(key=lambda h: (h["instance_type"], h["zone"], h["from_utc"]))
     selected = [{k: x[k] for k in ("alias", "instance_type", "capacity_type", "zone", "launch_utc",
                                     "termination_utc", "volume_gb")} for x in found if x["role"] in roles]
+    # SPEC-P7 scenario 3: every input has a source, a timestamp and a hash. The raw files hold
+    # instance ids and are deleted by the collector, so only their sha256 is kept.
+    raw_sha = {}
+    for name in RAW_INPUTS:
+        p = os.path.join(raw, name)
+        if os.path.isfile(p):
+            with open(p, "rb") as f:
+                raw_sha[name] = hashlib.sha256(f.read()).hexdigest()
     cost_input = {"schema_version": SCHEMA, "run_id": run_id, "pair_id": pair_id, "arm": arm,
                   "synthetic": synthetic, "window": {"start_utc": start, "end_utc": end},
-                  "instances": selected, "prices": prices}
+                  "instances": selected, "prices": prices,
+                  "inputs": {"collected_at_utc": collected_at, "raw_sha256": raw_sha,
+                             "sources": {"instances.json": "EC2 DescribeInstances (tag Project)",
+                                         "k8s_events.json": "kubectl get events -A",
+                                         "spot_history.json": "EC2 DescribeSpotPriceHistory",
+                                         "on_demand.json": "AWS Price List get-products"}}}
     files = {
         "timeline/events.jsonl": "".join(json.dumps(e, sort_keys=True, separators=(",", ":")) + "\n" for e in events),
         "timeline/instances.json": json.dumps({"schema_version": SCHEMA, "run_id": run_id, "synthetic": synthetic,
@@ -164,10 +179,11 @@ def main(argv=None):
     ap.add_argument("--baseline-volume-gb", default="20")
     ap.add_argument("--gp3-usd-per-gb-month", default="0.08")
     ap.add_argument("--synthetic", action="store_true")
+    ap.add_argument("--collected-at", default=None, help="UTC time the collector started its AWS reads")
     a = ap.parse_args(argv)
     files, ids, found = build(a.raw, a.start, a.end, a.run_id, a.arm, a.pair_id, set(a.roles.split(",")),
                               {"batch": a.batch_volume_gb, "baseline": a.baseline_volume_gb},
-                              a.gp3_usd_per_gb_month, a.synthetic)
+                              a.gp3_usd_per_gb_month, a.synthetic, a.collected_at)
     bad = []
     for rel, text in files.items():
         for i in ids:

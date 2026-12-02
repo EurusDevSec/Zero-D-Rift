@@ -114,6 +114,8 @@ class Contract(unittest.TestCase):
         self.assertEqual((c["cluster_fixed"], c["data_storage"], c["network"], c["variable_compute"]),
                          ("0.584000", "0.032000", "0.020000", "0.004891"))
         self.assertEqual(w["computed_total_usd"], "0.640891")
+        self.assertEqual((c["logging"], c["other"]), ("NOT_COMPUTED", "NOT_COMPUTED"))  # never 0
+        self.assertEqual(w["not_computed_categories"], ["logging", "other"])
         self.assertEqual(w["reconciliation_total"]["status"], "PENDING")
         with self.assertRaises(cc.Refused):
             cc.window_cost({"fixed": [{"name": "x", "category": "variable_compute", "quantity": 1, "hours": 1, "usd_per_unit_hour": 1}]})

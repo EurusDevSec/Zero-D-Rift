@@ -177,8 +177,13 @@ def window_cost(doc):
         variable += run_cost(r)["_total"]
     by_cat["variable_compute"] = variable
     total = sum(by_cat.values(), Decimal(0))
+    # A category with no line was not computed: report that, never 0 (EXPERIMENT_PLAN 10 rule 9).
+    seen = {it["category"] for it in doc.get("fixed", [])} | ({"variable_compute"} if doc.get("runs") else set())
+    missing = [c for c in CATEGORIES if c not in seen]
     return {"schema_version": SCHEMA, "window_id": doc.get("window_id"), "synthetic": bool(doc.get("synthetic")),
-            "fixed_lines": lines, "by_category_usd": {c: r6(v) for c, v in by_cat.items()},
+            "fixed_lines": lines,
+            "by_category_usd": {c: (r6(v) if c in seen else "NOT_COMPUTED") for c, v in by_cat.items()},
+            "not_computed_categories": missing,
             "computed_total_usd": r6(total),
             "reconciliation_variable_compute": reconcile(variable, doc.get("billed_variable_compute")),
             "reconciliation_total": reconcile(total, doc.get("billed_total")),

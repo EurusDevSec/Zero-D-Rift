@@ -88,6 +88,26 @@ class RedactTest(unittest.TestCase):
         self.assertIn("aws-resource-id", man["redaction"]["patterns"])
         self.assertIn("rescrubbed_at_utc", man["redaction"])
 
+    def test_labels_named_value_or_values_are_scrubbed_and_scanned(self):
+        # Codex review 02/12: a label called "value"/"values" was skipped like a sample.
+        arn = f"arn:aws:iam::{ACCOUNT}:role/x"  # SYNTHETIC
+        rec = {"metric": {"value": arn, "values": "lt-0123456789abcdef0"},
+               "values": [[1795856164, ACCOUNT], [1795856194, "NaN"]], "value": [1795856164, "0.5"]}
+        kinds = {k for _, k, _ in er.leaks(rec)}
+        self.assertTrue({"arn", "aws-resource-id"} <= kinds)
+        out = self.r.walk(rec)
+        self.assertNotIn("arn:aws", json.dumps(out["metric"]))
+        self.assertNotIn("lt-0", json.dumps(out["metric"]))
+        self.assertEqual((out["values"], out["value"]), (rec["values"], rec["value"]))  # samples kept, 12 digits too
+        self.assertEqual(list(er.leaks(out)), [])
+
+    def test_only_sample_shaped_values_are_exempt(self):
+        self.assertTrue(er.is_samples("values", [[1, "123456789012"], [2.5, "+Inf"]]))
+        self.assertTrue(er.is_samples("value", [1, "0.25"]))
+        for k, v in (("value", "10.1.2.3"), ("values", ["10.1.2.3"]), ("values", [[1, "10.1.2.3"]]),
+                     ("value", {"a": 1}), ("values", [[True, "1"]]), ("other", [[1, "1"]])):
+            self.assertFalse(er.is_samples(k, v), (k, v))
+
     def test_eks_label_names_are_not_leaks(self):
         self.assertEqual(list(er.leaks({"label_eks_amazonaws_com_capacity_type": "SPOT"})), [])
 
@@ -130,6 +150,28 @@ class EndToEndTest(unittest.TestCase):
         for bad in (NODE, "10.1.2.3", "i-0abc", "us-west-2a/i-"):
             self.assertNotIn(bad, blob)
         self.assertIn('"synthetic":true', blob.replace(" ", ""))
+
+    def test_value_labels_through_export_and_rescrub(self):
+        # End to end (Codex review 02/12): export, then rescrub of an old export, then a scan.
+        arn = f"arn:aws:iam::{ACCOUNT}:role/x"  # SYNTHETIC
+        rc, written, blob = self.run_main({"value": arn, "values": "sg-0aaaaaaaaaaaaaaaa", "namespace": "tenant-a"})
+        self.assertEqual(rc, 0)
+        for bad in ("arn:aws", ACCOUNT, "sg-0a"):
+            self.assertNotIn(bad, blob)
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "prometheus"))
+        old = {"metric": {"value": arn, "values": "vpc-0bbbbbbbbbbbbbbbb"},
+               "values": [[1, "123456789012"], [31, "0.5"]]}
+        with open(os.path.join(d, "prometheus", "q.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps(old) + "\n")
+        dump({"redaction": {"patterns": []}, "run_id": "SYN"}, os.path.join(d, "export_manifest.json"))
+        self.assertEqual(er.main(["--rescrub", d]), 0)
+        with open(os.path.join(d, "prometheus", "q.jsonl"), encoding="utf-8") as f:
+            rec = json.loads(f.read())
+        self.assertNotIn("arn:aws", json.dumps(rec["metric"]))
+        self.assertNotIn("vpc-0b", json.dumps(rec["metric"]))
+        self.assertEqual(rec["values"], old["values"])  # samples untouched, 12-digit one included
+        self.assertEqual(list(er.leaks(rec)), [])
 
     def test_failed_query_stops_the_export(self):
         with tempfile.TemporaryDirectory() as raw, tempfile.TemporaryDirectory() as out:

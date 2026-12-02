@@ -16,7 +16,9 @@ committed output"):
   account ids, AWS endpoint hostnames and account-scoped resource ids (lt-,
   sg-, subnet-, vpc-, ...), then scanned again; a hit stops the export (exit 3).
 `--rescrub DIR` applies the current string rules to an export already written.
-Sample values (Prometheus "values"/"value") are numbers and are not scanned.
+Sample values (Prometheus "values"/"value") are numbers and are not scanned. Only a key
+whose value has the shape of samples ([time, "number"] pairs) is exempt: a metric label
+that happens to be called "value" or "values" is a string and is scrubbed and scanned.
 """
 import argparse
 import hashlib
@@ -38,7 +40,26 @@ PSEUDO_KEYS = {"node", "instance", "kubernetes_node", "exported_node", "exported
 DROP_KEYS = {"provider_id", "providerID", "providerid", "uid", "pod_ip", "host_ip", "internal_ip",
              "external_ip", "ip", "address", "container_id", "image_id", "id", "pod_uid",
              "system_uuid", "machine_id", "boot_id", "kernel_version", "os_image"}
-SKIP_SCAN_KEYS = {"values", "value"}
+def _is_sample(x):
+    """One Prometheus sample: [unix time, "number"] (the number is a string, may be NaN/Inf)."""
+    if not (isinstance(x, list) and len(x) == 2 and isinstance(x[0], (int, float))
+            and not isinstance(x[0], bool) and isinstance(x[1], str)):
+        return False
+    try:
+        float(x[1])
+    except ValueError:
+        return False
+    return True
+
+
+def is_samples(key, value):
+    """True only where sample values sit: "value" holds one sample, "values" a list of them.
+    Anything else under those names (a label string, a dict) is treated as data to scrub."""
+    if key == "value":
+        return _is_sample(value)
+    if key == "values":
+        return isinstance(value, list) and all(_is_sample(x) for x in value)
+    return False
 PATTERNS = [
     ("ipv4", re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")),
     ("ec2-instance", re.compile(r"\bi-[0-9a-f]{8,17}\b")),
@@ -89,7 +110,7 @@ class Redactor:
             for k, v in node.items():
                 if k in DROP_KEYS:
                     continue
-                if k in SKIP_SCAN_KEYS:
+                if is_samples(k, v):
                     out[k] = v
                 elif isinstance(v, str) and (k in PSEUDO_KEYS or PSEUDO_SUFFIX.search(str(k))):
                     out[k] = self.pseudo(v)
@@ -111,7 +132,7 @@ def leaks(node, path="$", literals=()):
                 yield (path, "cluster-literal", node)
     if isinstance(node, dict):
         for k, v in node.items():
-            if k in SKIP_SCAN_KEYS:
+            if is_samples(k, v):
                 continue
             if isinstance(k, str) and not SAFE_LABEL_NAME.match(k):
                 for kind, rx in PATTERNS:
@@ -131,7 +152,7 @@ def rescrub(node, redactor):
     """Apply the string rules again to an export that was already written (a rule was
     added after the export). Pseudonyms stay as they are; sample values are not touched."""
     if isinstance(node, dict):
-        return {(redactor.scrub(k) if isinstance(k, str) else k): (v if k in SKIP_SCAN_KEYS else rescrub(v, redactor))
+        return {(redactor.scrub(k) if isinstance(k, str) else k): (v if is_samples(k, v) else rescrub(v, redactor))
                 for k, v in node.items()}
     if isinstance(node, list):
         return [rescrub(x, redactor) for x in node]

@@ -45,6 +45,9 @@ RAW="$(mktemp -d)"; trap 'rm -rf "$RAW"' EXIT
 pyp() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
 aws_ro() { timeout 60 aws --region "$REGION" --output json "$@" </dev/null; }
 
+# When the reads started: recorded in cost_input.json with the sha256 of every raw file
+# (SPEC-P7 scenario 3), because the raw files hold instance ids and are deleted on exit.
+COLLECTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 # Instances of the project that may overlap the window, any state.
 aws_ro ec2 describe-instances --filters "Name=tag:Project,Values=Zero-D-Rift" > "$RAW/instances.json" \
   || die "describe-instances failed (MFA session expired? run the owner's refresh)"
@@ -92,5 +95,5 @@ done < "$RAW/seen.txt"
 mkdir -p "$OUT"
 EXTRA=(); [[ -n "$ARM" ]] && EXTRA+=(--arm "$ARM"); [[ -n "$PAIR" ]] && EXTRA+=(--pair-id "$PAIR")
 python -I "$(pyp "$HERE/timeline_normalize.py")" --raw "$(pyp "$RAW")" --out "$(pyp "$OUT")" \
-  --start "$START" --end "$END" --run-id "$RUN_ID" --roles "$ROLES" "${EXTRA[@]}"
+  --start "$START" --end "$END" --run-id "$RUN_ID" --roles "$ROLES" --collected-at "$COLLECTED_AT" "${EXTRA[@]}"
 echo "collect_timeline: next: python -I experiments/lib/cost_calc.py run $OUT/cost/cost_input.json"
