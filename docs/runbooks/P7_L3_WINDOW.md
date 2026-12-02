@@ -104,7 +104,11 @@ trước `terraform destroy`, làm mới nếu phiên còn dưới 30 phút.
    Baseline RAG đọc `platform-config`. **Phải thấy:** hai sandbox `docs-qa` `ACTIVE`; probe của mỗi sandbox `RESULT: PASS`.
    Ghi giờ merge-to-ready nếu đọc được: đó là lần chạy RAG của nền tảng.
 3. App `zdr-prometheus` và `zdr-opencost` `Synced Healthy`. Làm `P7_L2_KIND_METRICS.md` §3 với `K="kubectl --context $CTX"`,
-   nhưng các truy vấn `get --raw …/proxy` thay bằng port-forward như bước I (proxy treo trên EKS).
+   nhưng các truy vấn `get --raw …/proxy` thay bằng port-forward (proxy treo trên EKS). Mở forward Prometheus và định nghĩa `pq` bằng curl:
+   ```bash
+   (timeout 900 kubectl -n prometheus-system port-forward svc/prometheus-server 19090:80 >/dev/null 2>&1 &); sleep 5; pq(){ curl -s -G 'http://127.0.0.1:19090/api/v1/query' --data-urlencode "query=$1"; echo; }
+   ```
+   Rồi chạy ba truy vấn của §3 (`up{job="opencost"}`, `sum(node_total_hourly_cost)`, CPU theo namespace) bằng `pq` này. Bảng allocation dùng forward OpenCost như bước I.
    Không in context:
    ```bash
    export CTX="$(kubectl config current-context)"; K="kubectl --context $CTX"; echo ctx-set

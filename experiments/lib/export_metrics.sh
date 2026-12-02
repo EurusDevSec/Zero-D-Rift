@@ -58,7 +58,10 @@ cleanup() { local p; for p in "${PF_PIDS[@]}"; do kill "$p" 2>/dev/null || true;
 trap cleanup EXIT
 if [[ "$TRANSPORT" == port-forward ]]; then
   PP="${ZDR_PROM_PORT:-19090}" OP="${ZDR_OC_PORT:-19003}"
-  [[ "$PP" =~ ^[0-9]+$ && "$OP" =~ ^[0-9]+$ ]] || die "ZDR_PROM_PORT and ZDR_OC_PORT must be numbers"
+  for port in "$PP" "$OP"; do
+    [[ "$port" =~ ^[0-9]+$ ]] && (( port >= 1024 && port <= 65535 )) || die "ZDR_PROM_PORT and ZDR_OC_PORT must be 1024-65535"
+  done
+  [[ "$PP" != "$OP" ]] || die "ZDR_PROM_PORT and ZDR_OC_PORT must differ"
   # No --request-timeout here: on port-forward it would cut the stream.
   kubectl --context "$CTX" -n prometheus-system port-forward svc/prometheus-server "$PP:80" >/dev/null 2>&1 & PF_PIDS+=($!)
   kubectl --context "$CTX" -n opencost port-forward svc/opencost "$OP:9003" >/dev/null 2>&1 & PF_PIDS+=($!)
@@ -68,6 +71,9 @@ if [[ "$TRANSPORT" == port-forward ]]; then
     # Any HTTP answer from OpenCost means its forward is up (no health path on 9003).
     prom_get /api/v1/status/buildinfo >/dev/null 2>&1 && curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$OP/" && break; sleep 1
   done
+  # A forward that failed to bind (port taken) exits; an answer on that port would then
+  # come from another listener, so both forward processes must still be alive.
+  for pid in "${PF_PIDS[@]}"; do kill -0 "$pid" 2>/dev/null || die "a port-forward exited (port in use?)"; done
 else
   prom_get() { "${K[@]}" get --raw "$PROM$1"; }
   oc_get() { "${K[@]}" get --raw "$OC$1"; }
