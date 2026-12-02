@@ -36,7 +36,9 @@ status mirror or a second roadmap.
 ## Issue-source mapping
 
 Issue numbers below are returned Linear identities, not a new repository counter.
-Later phase issues are outcome outlines, to split/refine only at their phase gate.
+On 02/12/2026 the owner cancelled every remaining outline issue (P8–P11). A phase
+has Linear issues only once its SPEC is approved; they are created by the phase
+gate checklist below.
 
 Task codes (from P4): a phase SPEC numbers its work `P<phase>-T<task>` for a parent
 task and `P<phase>-T<task>.<n>` for a sub-task, and every Linear title starts with
@@ -78,19 +80,47 @@ lab session of up to about a day, with lettered parts inside it, not more issues
 | [DRF-74](https://linear.app/zero-door/issue/DRF-74) | P6 | P6-T2 — Workload và đường request batch; sub-tasks DRF-75 (T2.1), DRF-76 (T2.2) |
 | [DRF-77](https://linear.app/zero-door/issue/DRF-77) | P6 | P6-T3 — Terraform: batch platform và Karpenter; no sub-tasks |
 | [DRF-78](https://linear.app/zero-door/issue/DRF-78) | P6 | P6-T4 — Batch suite, window L3 và nghiệm thu P6; sub-tasks DRF-79 (T4.1), DRF-80 (T4.2), DRF-81 (T4.3) |
-| [DRF-21](https://linear.app/zero-door/issue/DRF-21/measurements-prometheusopencost-va-raw-cost-evidence) | P7 | Measurements: Prometheus/OpenCost và raw cost evidence — ver3/current experiment contract; future SPEC pending |
-| [DRF-22](https://linear.app/zero-door/issue/DRF-22/manual-baseline-runbook-va-matched-workload-profile-tai-lap) | P7 | Manual baseline: runbook và matched workload profile tái lập — ver3/current experiment contract; future SPEC pending |
-| [DRF-23](https://linear.app/zero-door/issue/DRF-23/sg-drift-reconciliation-co-timestamp-va-ownership-proof) | P8 | SG drift: reconciliation có timestamp và ownership proof — ver3/current experiment contract; future SPEC pending |
-| [DRF-24](https://linear.app/zero-door/issue/DRF-24/rds-recovery-snapshot-du-lieu-va-app-reconnect-djuoc-kiem-chung) | P8 | RDS recovery: snapshot, dữ liệu và app reconnect được kiểm chứng — ver3/current experiment contract; future SPEC pending |
-| [DRF-25](https://linear.app/zero-door/issue/DRF-25/campaign-freeze-pilot-cycle-time-va-toan-bo-preconditions-djuoc-khoa) | P8 | Campaign freeze: pilot cycle time và toàn bộ preconditions được khóa — ver3/current experiment contract; future SPEC pending |
-| [DRF-26](https://linear.app/zero-door/issue/DRF-26/official-baseline-djo-dju-run-thu-cong-va-matched-cost-arms) | P9 | Official baseline: đo đủ run thủ công và matched cost arms — ver3/current experiment contract; future SPEC pending |
-| [DRF-27](https://linear.app/zero-door/issue/DRF-27/official-campaign-dju-trial-rag-batch-drift-va-recovery) | P9 | Official campaign: đủ trial RAG, batch, drift và recovery — ver3/current experiment contract; future SPEC pending |
-| [DRF-28](https://linear.app/zero-door/issue/DRF-28/dataset-analysis-metric-tai-lap-va-versioned-billing-append) | P9 | Dataset analysis: metric tái lập và versioned billing append — ver3/current experiment contract; future SPEC pending |
-| [DRF-29](https://linear.app/zero-door/issue/DRF-29/final-acceptance-audit-scope-teardown-va-orphan-inventory) | P10 | Final acceptance: audit scope, teardown và orphan inventory — ver3/current experiment contract; future SPEC pending |
-| [DRF-30](https://linear.app/zero-door/issue/DRF-30/bao-cao-va-slide-trinh-bay-ket-qua-phuong-phap-va-gioi-han) | P10 | Báo cáo và slide: trình bày kết quả, phương pháp và giới hạn — ver3/current experiment contract; future SPEC pending |
-| [DRF-31](https://linear.app/zero-door/issue/DRF-31/defense-evidence-runbook-video-va-goi-tai-lap-offline) | P10 | Defense evidence: runbook, video và gói tái lập offline — ver3/current experiment contract; future SPEC pending |
-| [DRF-32](https://linear.app/zero-door/issue/DRF-32/release-fixes-xu-ly-defect-trong-scope-va-retest-candidate) | P11 | Release fixes: xử lý defect trong scope và retest candidate — ver3/current experiment contract; future SPEC pending |
-| [DRF-33](https://linear.app/zero-door/issue/DRF-33/defense-rehearsal-owner-giai-thich-va-demo-du-phong) | P11 | Defense rehearsal: owner giải thích và demo dự phòng — ver3/current experiment contract; future SPEC pending |
+| DRF-21, DRF-22 | P7 | Outline issues, cancelled as superseded on 28/11/2026; replaced by the P7-T tasks below (row added late, 02/12) |
+| [DRF-82](https://linear.app/zero-door/issue/DRF-82) | P7 | P7-T1 — Hợp đồng P7: SPEC, D1–D13, pin, micro-lab tính tay; no sub-tasks |
+| [DRF-83](https://linear.app/zero-door/issue/DRF-83) | P7 | P7-T2 — Metrics stack Prometheus và OpenCost; sub-tasks DRF-85 (T2.1), DRF-86 (T2.2) |
+| [DRF-87](https://linear.app/zero-door/issue/DRF-87) | P7 | P7-T3 — Hợp đồng chi phí, timeline node, máy tính chi phí, sổ chi phí; no sub-tasks |
+| [DRF-88](https://linear.app/zero-door/issue/DRF-88) | P7 | P7-T4 — Runbook baseline làm tay và profile `batch-cpu-small-v1`; no sub-tasks |
+| [DRF-84](https://linear.app/zero-door/issue/DRF-84) | P7 | P7-T5 — L3 của P7 và nghiệm thu; sub-tasks DRF-89 (T5.1), DRF-90 (T5.2) |
+| DRF-23, DRF-24, DRF-25 | P8 | Outline issues, cancelled as superseded on 02/12/2026; replaced by the P8-T tasks below (SPEC-P8 §5) |
+| [DRF-91](https://linear.app/zero-door/issue/DRF-91) | P8 | P8-T0 — Phần P7 mang sang: kịch bản 1 SPEC-P7 trên EKS; no sub-tasks |
+| [DRF-92](https://linear.app/zero-door/issue/DRF-92) | P8 | P8-T1 — Hợp đồng P8: SPEC, D1–D17, pin, drift spike, ADR, contract v0.2.0; no sub-tasks |
+| [DRF-93](https://linear.app/zero-door/issue/DRF-93) | P8 | P8-T2 — Security Group remediation; no sub-tasks |
+| [DRF-94](https://linear.app/zero-door/issue/DRF-94) | P8 | P8-T3 — RDS data recovery; sub-tasks DRF-95 (T3.1), DRF-96 (T3.2) |
+| [DRF-97](https://linear.app/zero-door/issue/DRF-97) | P8 | P8-T4 — Harness, pilot và freeze; sub-tasks DRF-98 (T4.1), DRF-99 (T4.2), DRF-100 (T4.3) |
+| [DRF-101](https://linear.app/zero-door/issue/DRF-101) | P8 | P8-T5 — Nghiệm thu P8 |
+| DRF-26..33 | P9–P11 | Outline issues, cancelled by the owner on 02/12/2026 before their gates; outcomes stay in ver3 §12 and ROADMAP; P9-T/P10-T/P11-T issues are created at each SPEC approval |
+
+## Phase gate checklist (run when the owner approves a phase SPEC)
+
+Trigger: the owner approves a phase SPEC (its status becomes `APPROVED_*`). Run
+this in the same turn, before building anything and before any other report. A
+missed split happened at P8 (02/12/2026): the SPEC was approved and the PR made
+ready, but the issues were not split until the owner noticed.
+
+1. Create one Linear issue per `P<phase>-T<n>` of the SPEC §5, parent before its
+   sub-tasks, titles starting with the code; body: result, tasks, done-when,
+   authority (same shape as P7-T3). Milestone = the phase; labels Feature, plus
+   approval-required for AWS windows; blocking relations only for real
+   prerequisites.
+2. Move the issue that holds the SPEC PR to In Review and attach the PR; every
+   other new issue starts in Backlog (Todo only when its execution authority is
+   ready).
+3. Cancel any outline issue of that phase as superseded, with a NOTE at the top
+   naming the new issues; keep the old body.
+4. Update the SPEC header `linear:` line and the mapping table below.
+5. End-of-day comment on the active issue: observed result, remaining estimate,
+   blocker and unblock action, evidence link.
+6. Status moves on the issues being worked follow the work: In Progress when it
+   starts, In Review when its PR opens, Done only after owner acceptance.
+
+Creating and cancelling issues at a gate is part of the approved phase contract;
+it does not need a second approval. Any other Linear write (dates, other teams,
+settings) still asks the owner.
 
 ## Workflow and acceptance
 

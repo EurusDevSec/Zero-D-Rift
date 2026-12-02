@@ -148,6 +148,10 @@ working targets are in canonical ver3 section 12 and Linear P2-P11.
 - Include the task's Golden Path or cross-cutting `outcome_trace` and the end-user
   benefit it enables; move work with no defensible trace outside the MVP.
 - Owner approval is required before building a materially new feature.
+- When the owner approves a phase SPEC, run the phase gate checklist of
+  `.agent/docs/LINEAR_DELIVERY.md` in the same turn, before building or
+  reporting: split the Linear issues by `P<phase>-T` code, cancel outlines,
+  move the SPEC issue to In Review, update the SPEC `linear:` line.
 
 ### Build
 
