@@ -63,6 +63,9 @@ for r in d.get("Reservations", []):
                   "spot" if i.get("InstanceLifecycle") == "spot" else "on-demand"))
 for t, z, c in sorted(seen):
     print(t, z, c)' "$(pyp "$RAW/instances.json")" > "$RAW/seen.txt"
+# Windows python writes CRLF: without this, "spot<CR>" != "spot" and no Spot history
+# is fetched (window P7-L3-20261202-01, cost_calc refused the smoke run).
+sed -i 's/\r$//' "$RAW/seen.txt"
 
 SPOT_FROM=$(date -u -d "$START - 1 day" +%Y-%m-%dT%H:%M:%SZ)
 echo '{}' > "$RAW/spot_history.json"; echo '{}' > "$RAW/on_demand.json"
