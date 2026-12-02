@@ -62,7 +62,7 @@ theo resource ownership trong ADR-0003.
 | --- | --- | --- |
 | `provider-family-aws` | Required dependency, candidate `v2.7.0` | Exact OCI reference/digest và health phải được capture khi cài ở L2. |
 | `provider-aws-s3` | Selected candidate `v2.7.0` | Golden-path/checkpoint S3 nằm trong approved scope; exact managed resources và lifecycle policy cần design/spec. |
-| `provider-aws-ec2` | Selected candidate `v2.7.0` | Security Group drift experiment cần EC2 API group; không trao quyền quản lý bootstrap VPC/EKS. |
+| `provider-aws-ec2` | Selected; pinned `v2.8.1` by digest in §12 (P8) | Security Group drift experiment cần EC2 API group; không trao quyền quản lý bootstrap VPC/EKS. |
 | `provider-aws-sqs` | Conditional, `UNVERIFIED` | Shared SQS ownership chưa được chốt; chỉ chọn nếu ownership matrix giao lifecycle cho Crossplane. |
 | `provider-aws-rds` | Not selected | ADR-0004 giữ shared RDS ngoài mỗi request; ADR-0008 (ACCEPTED) giao shared RDS cho Terraform module `shared-rds`. Recovery RDS owner vẫn chốt ở P8. |
 | `provider-aws-iam` | Not selected | ADR-0008 (ACCEPTED): mọi role workload P4 do Terraform module `rag-identity` tạo sẵn; Crossplane không có quyền IAM. |
@@ -232,3 +232,19 @@ Prometheus rows (candidate 2.5.20, `UNVERIFIED`). §7–§10 pins carry over unc
 | Prometheus images | server `v3.16.0`, config reloader `v0.95.2`, kube-state-metrics `v2.20.0`, node exporter `v1.13.1` | full digests in the evidence §2 | `RUNTIME_VERIFIED` on kind (imageID = pin) |
 | OpenCost | chart `opencost` `2.5.35` (`opencost.github.io/opencost-helm-chart`), app `1.121.5` | chart sha256 `35c5ec22…6a2836db` (equals the index) | `RUNTIME_VERIFIED` on kind 1.35.8 (L2; default prices, not AWS); EKS pending |
 | OpenCost images | `ghcr.io/opencost/opencost` and `opencost-ui`, both `1.121.5`, pinned through `tag` = `1.121.5@sha256:…` | full digests in the evidence §2 | `RUNTIME_VERIFIED` on kind (imageID = pin) |
+
+## 12. P8 pins (2026-12-02)
+
+Checked on 2026-12-02 for SPEC-P8 P8-T1 part B (DRF-92). Commands: `docs/runbooks/P8_PINS.md`;
+results: `docs/evidence/p8/P8-T1_PINS_20261202.md`. Supersedes the §3 `provider-aws-ec2` candidate
+(`v2.7.0`). §7–§11 pins carry over unchanged.
+
+| Component | Pin | Digest | Status |
+| --- | --- | --- | --- |
+| provider-aws-ec2 | `v2.8.1` (same release as the family and S3), installed with `skipDependencyResolution: true` like S3 | index `sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c` | `SOURCE_VERIFIED`; registry method checked against the §7 family and S3 digests |
+| EC2 Security Group API | `ec2.aws.m.upbound.io/v1beta1` (namespaced): `SecurityGroup` (rules only in status), `SecurityGroupIngressRule` (one rule, has `tags`); no `deletionPolicy`, `managementPolicies` only | read from the package `package.yaml` (layer `sha256:730eb134…5ea66fe4`), 208 CRDs | `SOURCE_VERIFIED` |
+| Provider poll | `--poll` default `10m`, jitter 5 % fixed; `--sync` `1h`; set through `DeploymentRuntimeConfig` container `package-runtime` args; value approved with EXPERIMENT_PLAN 0.3.0 (a)–(b) after the spike | `zz_main.go` v2.8.1; Crossplane `runtime` v2.4.3 | `SOURCE_VERIFIED`; runtime proof: debug start line `poll-interval` |
+| Recovery RDS | same shape as §8: PostgreSQL `17.11`, `db.t4g.micro`, gp3, `postgres17` parameter family | — | price `PRICE_LIST_VERIFIED` 2026-12-02 (0.016 USD/h, gp3 0.115, backup 0.095 USD/GB-month); orderability recheck before W2 |
+| Secrets Manager | one secret for `recovery-app` | — | price `PRICE_LIST_VERIFIED` 2026-12-02: 0.40 USD per secret-month, 0.05 USD per 10 000 API requests |
+
+Runtime status moves to `RUNTIME_VERIFIED` only after the P8 kind lab (L2) or the W1 window (L3).
