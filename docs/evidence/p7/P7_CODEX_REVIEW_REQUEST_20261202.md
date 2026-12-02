@@ -181,3 +181,20 @@ Only the two round 2 MEDIUM fixes:
 Run: python -I -m unittest discover -s tests/experiments -v (expect 48 OK).
 Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
 ```
+
+### Round 3 (2026-12-02, Codex on PR #123 `5c8c5f9`), verbatim as pasted by the owner
+
+APPROVE — PR #123 tại `5c8c5f9f56bd96345477b16420a8dc239284d23e`.
+
+* M4 — Closed. Kiểm controller thực theo namespace/kind/name/UID; từ chối ReplicaSet độc lập, reference sai hoặc thiếu controller chain. Wrapper đã đọc thêm ReplicaSet. [metrics_stack_check.py (line 37)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/metrics_stack_check.py:37), [metrics_stack_check.sh (line 24)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/metrics_stack_check.sh:24).
+* Idle — Closed. Thiếu `totalCost`, sai kiểu hoặc NaN/Infinity đều bị từ chối với rc=4; số `0` khai báo rõ được chấp nhận. Export P7 vẫn cho idle 0,38464 USD. [opencost_idle.py (line 47)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/opencost_idle.py:47).
+
+Findings: Không có finding mới trong hai bản sửa.
+Kiểm tra: `python -I -m unittest discover -s tests/experiments -v` → 48 OK. Thêm 18 ca âm M4 và 13 ca dữ liệu chi phí lỗi đều bị chặn đúng.
+Chỉ kiểm cục bộ; không sửa file, không chạy AWS, kind hay Terraform.
+
+### Closing note (Claude)
+
+Round 3 reviewed `5c8c5f9`. The only commits after it on this PR change evidence text (this record and the audit),
+not code. Every finding of rounds 1–2 is closed. Not reviewed by Codex: anything run on a live cluster (M1–M6 and
+`includeIdle=true` run at the next EKS window), and the Bills reconciliation of 03/12.

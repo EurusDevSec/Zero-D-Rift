@@ -3,8 +3,8 @@
 > **TL;DR** · Window `P7-L3-20261202-01` (02/12, riêng P7, không ghép P8): stack 96 tài nguyên, smoke trên Spot, 3 baseline RAG và 1 baseline batch do owner gõ, export trước teardown, inventory `CLEAN` ·
 > Kịch bản §4 trên EKS (cập nhật cuối 02/12): **6/8 đạt**, **2 một phần**: kịch bản 1 (PV/identity chưa đọc trên EKS; công cụ kiểm đã có cho window sau) và kịch bản 3 (input của window này không có hash; collector đã sửa, chờ thu lại input có hash) ·
 > Chi phí tính được: smoke **0,005295 USD**, baseline batch **0,088935 USD**; cả window **≈ 1,435 USD** (cận trên, chưa gồm log), trong đó cố định 1,34 USD gấp khoảng 14 lần phần biến đổi; Bills `PENDING` tới 03/12 ·
-> Owner tính tay run smoke khớp calculator tới 6 chữ số · Codex 2 vòng, REQUEST CHANGES cả hai, mọi finding đã sửa; vòng 3 (chỉ hai bản sửa vòng 2) chưa làm (`P7_CODEX_REVIEW_REQUEST_20261202.md`) · teach-back §7 chưa làm ·
-> **Kết luận:** P7 **chưa đạt về kỹ thuật**: còn kịch bản 1 và 3, inventory trễ, Bills và review độc lập. Teach-back có thể làm sau 09/12.
+> Owner tính tay run smoke khớp calculator tới 6 chữ số · Codex 3 vòng: vòng 1 và 2 REQUEST CHANGES, mọi finding đã sửa; vòng 3 **APPROVE** (`P7_CODEX_REVIEW_REQUEST_20261202.md`) · teach-back §7 chưa làm ·
+> **Kết luận:** P7 **chưa đạt về kỹ thuật**: còn kịch bản 1 và 3, inventory trễ và Bills (review độc lập đã xong: Codex vòng 3 APPROVE). Teach-back có thể làm sau 09/12.
 > Mục lục: 1 Quy tắc §8 · 2 Run và phiên bản · 3 Kịch bản §4 · 4 Ba nguồn chi phí · 5 Giới hạn · 6 Review độc lập ·
 > 7 Inventory trễ và billing · 8 Học và teach-back · 9 Việc còn lại
 
@@ -29,13 +29,13 @@
 | Mỗi baseline do owner chạy một lần, sheet đầy đủ | **đạt**: RAG ×3 (PASS 6/6 mỗi lần), batch ×1 (PASS) | `sheets/`, window §3 |
 | Profile đã ghi | **đạt**: `batch-cpu-small-v1` `LOCKED_20261128`, trước mọi số chi phí; baseline batch dùng đúng `m5.large` On-Demand và hold 1.800 s | `experiments/profiles/batch-cpu-small-v1.json` |
 | Teardown và inventory trễ sạch | teardown **đạt** (`RESULT: CLEAN` 09:56Z); inventory trễ **chưa** (03/12) | window §1 F, mục 7 |
-| Review độc lập ghi finding và giới hạn | **một phần**: Codex vòng 1 REQUEST CHANGES (1 MEDIUM, 1 LOW, đã sửa); vòng 2 REQUEST CHANGES (2 MEDIUM, đã sửa; không số P7 nào đổi); vòng 3 chưa làm | mục 6 |
+| Review độc lập ghi finding và giới hạn | **đạt**: Codex vòng 1 REQUEST CHANGES (1 MEDIUM, 1 LOW, đã sửa); vòng 2 REQUEST CHANGES (2 MEDIUM, đã sửa; không số P7 nào đổi); vòng 3 **APPROVE** PR #123 `5c8c5f9`, không finding mới. Finding và giới hạn ghi ở mục 5, 6 | mục 6 |
 | Owner đạt `PRACTICED` + `EXPLAINED` (phép tính chi phí, allocation OpenCost, phương pháp baseline) | **chưa**: teach-back §7 chưa làm; Claude không tự nâng | mục 8 |
 
 **Kết luận:** P7 **chưa đạt về kỹ thuật**. Còn lại:
 - **Kịch bản 3:** thu lại input của window từ nguồn AWS còn giữ (Spot price history 90 ngày, Price List, CloudTrail cho launch/termination), có hash; nếu khớp `cost_input.json` thì đạt. Cần owner làm mới MFA.
 - **Kịch bản 1:** cluster đã xoá, nên chỉ đọc lại được ở window có EKS kế tiếp (window P8), bằng `metrics_stack_check.sh` đã gắn vào runbook; hoặc owner chấp nhận bằng chứng manifest + kind làm giới hạn.
-- Inventory trễ, Bills (owner), Codex vòng 3 cho hai bản sửa vòng 2, teach-back (owner).
+- Inventory trễ, Bills (owner), teach-back (owner).
 
 ## 2. Run, revision và phiên bản
 
@@ -97,9 +97,9 @@ Yêu cầu và nguyên văn kết luận: [`P7_CODEX_REVIEW_REQUEST_20261202.md`
 |---|---|---|---|
 | 1 (02/12) | `main` `130ec04` | **REQUEST CHANGES**: 1 MEDIUM, 1 LOW. Không thấy false PASS; chi phí tính lại khớp; 19/19 hash khớp; không thấy rò rỉ trong dataset đã commit | MEDIUM: `export_redact.py` bỏ qua mọi key tên `value`/`values`, kể cả nhãn metric. Sửa: chỉ miễn khi giá trị có hình dạng mẫu số (`[thời điểm, "số"]`), trong cả `walk()`, `leaks()`, `rescrub()`; 3 test mới (fail khi bỏ bản sửa), gồm test export → rescrub. Quét lại 237 bản ghi đã commit: 0 nhãn như vậy, 0 rò rỉ. LOW: volume baseline 0,001949 (mục 4) |
 | 2 (02/12) | `main` `0e13e90` | **REQUEST CHANGES**: 2 MEDIUM, không làm sai số P7 đã commit. Redaction vòng 1: đóng. Tính lại khớp: node 0,6036049108 − allocation 0,21896 = idle 0,38464 USD; window 1,435160 USD; hạng mục thiếu là `NOT_COMPUTED`, Bills `PENDING`. Không thấy claim vượt evidence, không thấy identifier | MEDIUM 1: M4 suy ownership từ tên ReplicaSet. Sửa: đọc thêm ReplicaSet, kiểm chuỗi controller thật bằng namespace/kind/tên/UID; 2 test mới. MEDIUM 2: thiếu `totalCost` bị coi là 0 (idle 100 %). Sửa: thiếu hoặc sai kiểu thì `Refused` (rc 4), số 0 khai báo rõ vẫn nhận; 3 test mới, export thật vẫn ra 0,38464 USD. 48 test OK |
-| 3 | — | **chưa làm**: chỉ hai bản sửa vòng 2 | — |
+| 3 (02/12) | PR #123 `5c8c5f9` | **APPROVE**: M4 và idle đều closed; không finding mới; 48 test OK, thêm 18 ca âm M4 và 13 ca dữ liệu chi phí lỗi đều bị chặn | — |
 
-Codex vòng 1 đọc `main` `130ec04`, trước PR #122; vòng 2 review PR #122 trên `main` `0e13e90`. Hai bản sửa vòng 2 chưa được review độc lập.
+Codex vòng 1 đọc `main` `130ec04`, trước PR #122; vòng 2 review PR #122 trên `main` `0e13e90`. Vòng 3 review hai bản sửa vòng 2 tại `5c8c5f9`; các commit sau đó trên PR #123 chỉ đổi văn bản evidence. Codex chỉ kiểm cục bộ: phần chạy trên cluster thật (M1–M6, `includeIdle=true`) và đối chiếu Bills chưa được review.
 
 ## 7. Inventory trễ và billing
 
@@ -120,7 +120,6 @@ Codex vòng 1 đọc `main` `130ec04`, trước PR #122; vòng 2 review PR #122 
 
 | Việc | Ai | Khi nào |
 |---|---|---|
-| Codex vòng 3: hai bản sửa vòng 2 (prompt trong file request) | owner dán, Codex review, Claude sửa | 02–03/12 |
 | Inventory trễ | Claude (owner làm mới MFA) | 03/12 |
 | Bills, trạng thái cost allocation tag (chỉ đọc) | owner | 03/12 |
 | Dòng P7 trong ledger, đối chiếu D5, cập nhật mục 1, 3, 7 | Claude | 03/12 sau Bills |
