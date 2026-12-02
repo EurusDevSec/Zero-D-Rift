@@ -1,0 +1,41 @@
+# P8 drift lab (SPEC-P8 P8-T2 A, D2, D3, ADR-0010, DRF-93). provider-aws-ec2
+# v2.8.1 by digest (VERSION_MATRIX §12). Installed only in a P8 drift window,
+# through the Application in infra/p8-window/drift-lab-apps.yaml.tmpl, never by
+# the root app: this directory is not under gitops/platform/apps.
+# skipDependencyResolution: digest pins have no semver; provider-family-aws is
+# already installed by zdr-providers (wave 1).
+#
+# --poll: 1m is the SPEC-P8 D2 proposal, used for the spike (P8-T1 C). The value
+# for H4 is approved with EXPERIMENT_PLAN 0.3.0 item (b) after the spike; a
+# change goes through Git like any other. --debug makes the provider log the
+# "Starting ... poll-interval" line, the runtime proof of the value in force.
+# The IRSA role ARN is added by the Application's kustomize patch at window time
+# (it holds the account ID, so it never goes into this public repo).
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: provider-aws-ec2
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: provider-aws-ec2
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        spec:
+          containers:
+            - name: package-runtime
+              args:
+                - --poll=1m
+                - --debug
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-ec2
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-ec2@sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c
+  skipDependencyResolution: true
+  runtimeConfigRef:
+    name: provider-aws-ec2

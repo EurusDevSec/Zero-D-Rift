@@ -16,11 +16,11 @@ fail() { echo "FAIL  $1"; failed=1; }
 
 # Every manifest Argo CD can sync, plus the bootstrap app and the disabled request.
 # Argo's directory source reads .yaml, .yml and .json, so CI reads the same set (Codex C5).
-files="$(find bootstrap platform requests \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) | sort)"
+files="$(find bootstrap platform requests drift-lab \( -name '*.yaml' -o -name '*.yml' -o -name '*.json' \) | sort)"
 
 # 1a. Argo CD v3.5.7 also renders .jsonnet/.libsonnet in a directory source; CI cannot
 #     check rendered output, and P4 uses none, so refuse them (Codex re-review 22/11).
-jsonnet="$(find bootstrap platform requests \( -name '*.jsonnet' -o -name '*.libsonnet' \) | sort)"
+jsonnet="$(find bootstrap platform requests drift-lab \( -name '*.jsonnet' -o -name '*.libsonnet' \) | sort)"
 [[ -z "$jsonnet" ]] && pass "no jsonnet in synced sources" || fail "jsonnet (not checkable): $jsonnet"
 
 # 1. Every file is valid YAML.
@@ -69,9 +69,11 @@ res(not lists, "no Kubernetes List objects" + (f": {lists}" if lists else ""))
 allow = {
     "xpkg.crossplane.io/crossplane-contrib/provider-family-aws@sha256:ea0d1ff932c78d5a6ef34d6ca1c83a5e6a304173b0735a05fee389f82db25f92",
     "xpkg.crossplane.io/crossplane-contrib/provider-aws-s3@sha256:4e6277277e91672d4a8b444f98b22723b4ca984d2e5845042188f429807919bd",
+    # P8 (DRF-93): only in drift-lab/, installed in a drift window (rule 25).
+    "xpkg.crossplane.io/crossplane-contrib/provider-aws-ec2@sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c",
 }
 pkgs = {d["spec"]["package"] for f, d in docs if d.get("kind") == "Provider"}
-res(pkgs == allow, f"provider packages = allowlist (family-aws + aws-s3 v2.8.1): {len(pkgs)} found")
+res(pkgs == allow, f"provider packages = allowlist (family-aws + aws-s3 + aws-ec2 v2.8.1): {len(pkgs)} found")
 
 # 5. Argo CD Applications: Git sources on main, Helm charts on exact versions,
 #    platform apps never prune, the requests app prunes with allowEmpty, all selfHeal.
@@ -773,6 +775,64 @@ res(ov is not None and not ov.get("serviceAccount", {}).get("annotations")
 waves = [wave(c) for c in ("keda", "karpenter", "prometheus", "opencost")]
 res(None not in waves and max(waves[:2]) < waves[2] < waves[3],
     f"P7 waves after P6 and OpenCost after Prometheus: {waves}")
+
+# 25. P8 drift lab (DRF-93, SPEC-P8 P8-T2 A, D2, D3; negative boundaries 2-3).
+#     drift-lab/ holds exactly the provider-aws-ec2 package, its runtime config,
+#     one lab Security Group and its declared inbound rule(s), plus the two
+#     kustomizations. Nothing in the synced platform names drift-lab/ (it is
+#     installed only by the window template). Every rule is inbound from a
+#     private RFC 1918 source outside the VPC; no egress, default or legacy rule
+#     kind; the group and rules carry the lab tag the IAM policies require; the
+#     VPC ID is a placeholder in Git.
+lab = [(f, d) for f, d in docs if f.startswith("drift-lab/")]
+lkinds = sorted(str(d.get("kind")) for f, d in lab)
+ec2_at = [f for f, d in docs if d.get("kind") == "Provider" and "provider-aws-ec2" in d["spec"]["package"]]
+res(lkinds == ["DeploymentRuntimeConfig", "Kustomization", "Kustomization", "Provider", "SecurityGroup", "SecurityGroupIngressRule"]
+    and len(ec2_at) == 1 and ec2_at[0].startswith("drift-lab/"),
+    f"drift-lab: provider-aws-ec2 + runtime config + one group + one declared rule only: {lkinds}")
+synced = [f for f, d in docs if not f.startswith("drift-lab/") and "drift-lab" in json.dumps(d)]
+res(not synced, "drift-lab is not synced by the platform (window template only)" + (f": {synced}" if synced else ""))
+LAB = {"zero-drift.io/lab": "drift-sg"}
+sgs = [d for f, d in lab if d.get("kind") == "SecurityGroup"]
+sg = sgs[0] if len(sgs) == 1 else {}
+sfp = sg.get("spec", {}).get("forProvider", {})
+res(len(sgs) == 1 and sg.get("metadata", {}).get("namespace") == "zdr-drift-lab"
+    and str(sfp.get("name", "")).startswith("zero-drift-p8-") and sfp.get("vpcId") == "SET-BY-WINDOW"
+    and not sfp.get("vpcIdRef") and not sfp.get("vpcIdSelector")
+    and all((sfp.get("tags") or {}).get(k) == v for k, v in LAB.items()),
+    "drift-lab group: zdr-drift-lab, zero-drift-p8- name, lab tag, VPC ID only as the placeholder")
+_tfv = open(os.environ["TF_VARIABLES"]).read()
+_vm = re.search(r'variable "vpc_cidr"[^}]*?default\s*=\s*"([0-9./]+)"', _tfv, re.S)
+vpc_net = ipaddress.ip_network(_vm.group(1)) if _vm else None
+bad_rules = []
+for f, d in lab:
+    if d.get("kind") != "SecurityGroupIngressRule":
+        continue
+    fp = d.get("spec", {}).get("forProvider", {})
+    try:
+        net = ipaddress.ip_network(str(fp.get("cidrIpv4")))
+        good_src = net.is_private and any(net.subnet_of(ipaddress.ip_network(p)) for p in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+        good_src = good_src and vpc_net is not None and not net.overlaps(vpc_net)
+    except ValueError:
+        good_src = False
+    if not (good_src and not fp.get("cidrIpv6") and not any(k.startswith(("referencedSecurityGroupId", "prefixListId")) for k in fp)
+            and (fp.get("securityGroupIdRef") or {}).get("name") == sg.get("metadata", {}).get("name")
+            and "securityGroupId" not in fp and str(fp.get("ipProtocol")) != "-1"
+            and all((fp.get("tags") or {}).get(k) == v for k, v in LAB.items())):
+        bad_rules.append(d.get("metadata", {}).get("name"))
+res(not bad_rules, "drift-lab rules: private RFC 1918 source outside the VPC, one port range, the lab group by ref, lab tag"
+    + (f": {bad_rules}" if bad_rules else ""))
+forbidden = [f"{f}: {d.get('kind')}" for f, d in docs if d.get("kind") in
+             ("SecurityGroupEgressRule", "SecurityGroupRule", "DefaultSecurityGroup", "SecurityGroupIngress", "SecurityGroupEgress")]
+res(not forbidden, "no egress, legacy or default Security Group kind (ADR-0010 keeps option A)" + (f": {forbidden}" if forbidden else ""))
+drc = [d for f, d in lab if d.get("kind") == "DeploymentRuntimeConfig"]
+cont = [c for d in drc for c in d.get("spec", {}).get("deploymentTemplate", {}).get("spec", {}).get("template", {}).get("spec", {}).get("containers", [])]
+args = [a for c in cont if c.get("name") == "package-runtime" for a in c.get("args", [])]
+res(len(drc) == 1 and drc[0].get("metadata", {}).get("name") == "provider-aws-ec2"
+    and drc[0].get("spec", {}).get("serviceAccountTemplate", {}).get("metadata", {}).get("name") == "provider-aws-ec2"
+    and not drc[0]["spec"]["serviceAccountTemplate"]["metadata"].get("annotations")
+    and len(cont) == 1 and len([a for a in args if str(a).startswith("--poll=")]) == 1 and "--debug" in args,
+    f"drift-lab runtime config: ServiceAccount provider-aws-ec2, no annotation in Git, one --poll and --debug: {args}")
 sys.exit(0 if ok else 1)
 EOF
 

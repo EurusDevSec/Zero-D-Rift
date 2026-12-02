@@ -1,0 +1,398 @@
+{
+ "_comment": "IAM allow/deny matrix for the P8 drift-lab roles (DRF-93, SPEC-P8 P8-T2 A). Offline: tests/drift_iam_offline.sh evaluates it on tests/p8_approved_policies.json. Window: scripts/drift_iam_check.sh runs it through aws iam simulate-* with the context entries. ACCT is the account ID; sg-LAB, sg-NODE, sgr-ANY and vpc-* are placeholders. The offline evaluator checks one resource per call; AWS also authorizes the group of a rule call, which only the window simulation and the spike show.",
+ "cases": [
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:CreateSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:vpc/vpc-PROJECT",
+   "context": {
+    "aws:ResourceTag/Name": "zero-drift",
+    "aws:ResourceTag/Project": "Zero-D-Rift"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:vpc/vpc-DEFAULT",
+   "context": {},
+   "why": "default VPC has no project tags"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:vpc/vpc-PROJECT",
+   "context": {
+    "aws:ResourceTag/Name": "other-vpc",
+    "aws:ResourceTag/Project": "Zero-D-Rift"
+   },
+   "why": "another VPC of the project"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:CreateSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/*",
+   "context": {
+    "aws:RequestTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/*",
+   "context": {},
+   "why": "group without the lab tag on the request"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/*",
+   "context": {
+    "aws:RequestTag/zero-drift.io/lab": "other"
+   },
+   "why": "wrong lab value"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:CreateTags",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/*",
+   "context": {
+    "ec2:CreateAction": "CreateSecurityGroup"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:CreateTags",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group-rule/sgr-ANY",
+   "context": {
+    "ec2:CreateAction": "AuthorizeSecurityGroupIngress"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateTags",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "cannot tag an existing non-lab group (no lab tag yet)"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateTags",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "ec2:CreateAction": "RunInstances"
+   },
+   "why": "tag-on-create only for SG create and rule authorize"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:CreateTags",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:DeleteSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:DeleteSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "node/cluster/database groups have no lab tag"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:AuthorizeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:AuthorizeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "node/cluster/database groups have no lab tag"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:RevokeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:RevokeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "node/cluster/database groups have no lab tag"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:RevokeSecurityGroupEgress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:RevokeSecurityGroupEgress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "node/cluster/database groups have no lab tag"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:ModifySecurityGroupRules",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:ModifySecurityGroupRules",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "node/cluster/database groups have no lab tag"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:DeleteSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "other"
+   },
+   "why": "lab key with another value"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:RevokeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group-rule/sgr-ANY",
+   "context": {},
+   "why": "rule resource is unconditioned; the group resource of the same call needs the lab tag"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:DescribeSecurityGroups",
+   "resource": "*"
+  },
+  {
+   "role": "provider",
+   "expect": "allowed",
+   "action": "ec2:DescribeSecurityGroupRules",
+   "resource": "*"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:RunInstances",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:instance/*",
+   "context": {},
+   "why": "no compute"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:DeleteVpc",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:vpc/vpc-PROJECT",
+   "context": {
+    "aws:ResourceTag/Name": "zero-drift",
+    "aws:ResourceTag/Project": "Zero-D-Rift"
+   },
+   "why": "no VPC change"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "iam:PassRole",
+   "resource": "arn:aws:iam::ACCT:role/zero-drift-p8-drift-injector",
+   "context": {},
+   "why": "no IAM"
+  },
+  {
+   "role": "provider",
+   "expect": "implicitDeny",
+   "action": "ec2:DeleteTags",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   },
+   "why": "cannot remove the lab tag"
+  },
+  {
+   "role": "injector",
+   "expect": "allowed",
+   "action": "ec2:AuthorizeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:AuthorizeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "negative of P8-T2 C: node security group"
+  },
+  {
+   "role": "injector",
+   "expect": "allowed",
+   "action": "ec2:RevokeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:RevokeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "negative of P8-T2 C: node security group"
+  },
+  {
+   "role": "injector",
+   "expect": "allowed",
+   "action": "ec2:ModifySecurityGroupRules",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   }
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:ModifySecurityGroupRules",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-NODE",
+   "context": {
+    "aws:ResourceTag/Project": "Zero-D-Rift",
+    "aws:ResourceTag/Name": "zero-drift-node"
+   },
+   "why": "negative of P8-T2 C: node security group"
+  },
+  {
+   "role": "injector",
+   "expect": "allowed",
+   "action": "ec2:RevokeSecurityGroupIngress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group-rule/sgr-ANY",
+   "context": {},
+   "why": "rule resource; the group must still be lab-tagged"
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:AuthorizeSecurityGroupEgress",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   },
+   "why": "ingress only"
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:DeleteSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   },
+   "why": "injector never deletes"
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateSecurityGroup",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/*",
+   "context": {
+    "aws:RequestTag/zero-drift.io/lab": "drift-sg"
+   },
+   "why": "injector never creates"
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:CreateTags",
+   "resource": "arn:aws:ec2:us-east-1:ACCT:security-group/sg-LAB",
+   "context": {
+    "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+   },
+   "why": "injector never tags"
+  },
+  {
+   "role": "injector",
+   "expect": "allowed",
+   "action": "ec2:DescribeSecurityGroups",
+   "resource": "*"
+  },
+  {
+   "role": "injector",
+   "expect": "implicitDeny",
+   "action": "ec2:DescribeInstances",
+   "resource": "*",
+   "context": {},
+   "why": "reads only Security Groups"
+  }
+ ]
+}

@@ -67,6 +67,15 @@ output "p3_provider_role" {
   } : null
 }
 
+output "drift_lab" {
+  description = "P8 drift-lab role names and the provider's trusted subject, or null when disabled (no ARN: it holds the account ID)."
+  value = var.enable_drift_lab ? {
+    provider_role = module.drift_lab[0].provider_role_name
+    injector_role = module.drift_lab[0].injector_role_name
+    subject       = module.drift_lab[0].trust_subject
+  } : null
+}
+
 output "rag_platform" {
   description = "P4 names and trusted subjects, or null when disabled. No ARN or endpoint: those are in rag_platform_config."
   value = var.enable_rag_platform ? {

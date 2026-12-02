@@ -19,31 +19,7 @@ sed 's/ACCT/000000000000/g' tests/batch_iam_matrix.json > "$tmp/matrix.json"
 declare -A policy=([keda]=batch-keda [submit]=batch-submit [tenant-a]=batch-tenant-a [tenant-b]=batch-tenant-b [karpenter]=karpenter-controller)
 roles="$(for k in "${!policy[@]}"; do printf '%s=%s\n' "$k" "${policy[$k]}"; done | jq -Rn '[inputs | split("=") | {(.[0]): .[1]}] | add')"
 
-jq -r --argjson roles "$roles" --slurpfile m "$tmp/matrix.json" '
-  def rx: gsub("(?<c>[.+^$(){}\\[\\]|\\\\])"; "\\\(.c)") | gsub("\\*"; ".*") | gsub("\\?"; ".");
-  def glob($v): . as $g | $v | test("^" + ($g | rx) + "$");
-  def iglob($v): . as $g | $v | ascii_downcase | test("^" + ($g | ascii_downcase | rx) + "$");
-  def list: if type == "array" then . else [.] end;
-  def cond_ok($ctx):
-    to_entries | all(.key as $op | .value | to_entries | all(
-      .key as $k | (.value | list) as $want | ($ctx[$k]) as $have |
-      if $op == "StringEquals" then $have != null and ([$have | list[] | . as $h | $want | index($h)] | all(. != null))
-      elif $op == "StringLike" then $have != null and ([$have | list[] | . as $h | any($want[]; glob($h))] | all)
-      elif $op == "StringEqualsIfExists" then $have == null or ([$have | list[] | . as $h | $want | index($h)] | all(. != null))
-      elif $op == "ForAllValues:StringEquals" then $have == null or ([$have | list[] | . as $h | $want | index($h)] | all(. != null))
-      elif $op == "Bool" then $have != null and (($have | tostring) == ($want[0] | tostring))
-      else error("unsupported operator " + $op) end));
-  ($m[0].cases) as $cases
-  | . as $p
-  | $cases[]
-  | . as $c
-  | ($p.policies[$roles[$c.role]] // error("no policy for role " + $c.role)) as $st
-  | (if any($st[]; .Effect == "Allow"
-        and any((.Action | list)[]; iglob($c.action))
-        and any((.Resource | list)[]; glob($c.resource))
-        and ((.Condition // {}) | cond_ok($c.context // {}))) then "allowed" else "implicitDeny" end) as $got
-  | "\(if $got == $c.expect then "ok   " else "WRONG" end)\t\($c.role)\t\($c.expect)\t\($c.action)\t\($c.resource)\t\($c.context // {} | tostring)"
-' "$tmp/policies.json" > "$tmp/out" || { echo "RESULT: FAIL (evaluator error)"; exit 1; }
+jq -r --argjson roles "$roles" --slurpfile m "$tmp/matrix.json" -f tests/iam_offline_eval.jq "$tmp/policies.json" > "$tmp/out" || { echo "RESULT: FAIL (evaluator error)"; exit 1; }
 out="$(tr -d '\r' < "$tmp/out")"
 grep -v '^ok' <<< "$out" || true
 n="$(grep -c . <<< "$out")"; bad="$(grep -c '^WRONG' <<< "$out" || true)"
