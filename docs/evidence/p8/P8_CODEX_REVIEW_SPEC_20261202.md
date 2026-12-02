@@ -117,4 +117,4 @@ APPROVE — PR #125 tại `c44726c3c659e68cec47b2e9b4a7233d9135095a`. Hai findin
 
 Round 3 reviewed `c44726c`. The commit after it on this PR changes only this record and the status lines of
 SPEC-P8 (§0, §9.3), not the contract. Every finding of rounds 1–2 is closed. Not reviewed by Codex: the
-runtime behaviour, which the spike (P8-T1 C) and the labs observe. The owner's decisions D1–D17 come next.
+runtime behaviour, which the spike (P8-T1 C) and the labs observe. The owner approved D1–D17 as proposed on 02/12 ("Duyệt tất cả").

@@ -1,7 +1,7 @@
 ---
 id: SPEC-P8
 title: Security Group remediation, RDS data recovery, pilot and campaign freeze
-status: CANDIDATE_20261202 (refreshed from DRAFT_FABLE_20261116; owner decisions D1–D17 open)
+status: APPROVED_20261202 (owner approved D1–D17 as proposed on 02/12; Codex APPROVE round 3 `c44726c`)
 phase: P8
 start: 2026-12-02 (owner: "phải làm luôn phase 8")
 deadline: proposal 2026-12-05 (D17, owner decides); report submission 09/12 is fixed
@@ -10,7 +10,7 @@ estimated_effort: 34-40 hours (ROADMAP allocates 24 h)
 mode: Coach for drift (independent Security Group test first) and recovery, then Pair; Executor only for the harness once the scenarios are understood
 canonical_scope: docs/de_cuong_tot_nghiep_ver3.md
 linear: DRF-23 (SG drift), DRF-24 (RDS recovery), DRF-25 (campaign freeze); outline issues, split into P8-T tasks at the phase gate
-authority: LOCAL_ONLY_UNTIL_APPROVED; every AWS window needs its own owner execution approval
+authority: CONTRACT_APPROVED_20261202; local work allowed; no install, AWS apply or IAM change without approval; every AWS window needs its own owner execution approval
 drafted_from: main at df275e4 (2026-11-16); refreshed against main a0885d7 (2026-12-02)
 ---
 
@@ -21,7 +21,7 @@ Candidate of 02/12/2026. Started from the Fable draft of 16/11 (branch
 records what P4–P7 actually proved, §9.1 adds D17 (schedule and windows), §5 adds
 P8-T0 (the P7 carry-over), §11 uses the measured P7 window cost. Codex round 1 (REQUEST CHANGES, 2 HIGH,
 4 MEDIUM) and round 2 (1 MEDIUM, 1 LOW) are answered in this revision (§9.3). Codex approved it in round 3 (`c44726c`).
-It becomes the active contract once the owner decides §9.1. Nothing in ver3 is
+The owner approved §9.1 as proposed on 02/12; this is the active P8 contract. Nothing in ver3 is
 reduced.
 
 **P7 carry-over (owner, 02/12: "phải làm cho bằng được").** SPEC-P7 scenario 1
@@ -506,7 +506,9 @@ RTO/RPO. If a precondition is missing, the freeze moves; P9 does not start
 
 # 9. Decisions, traceability and tracking
 
-## 9.1. Decisions for the owner (D1–D17) — proposals, not approved
+## 9.1. Decisions (D1–D17) — approved by the owner as proposed, 2026-12-02 ("Duyệt tất cả")
+
+D1 and D13 (a)–(b) are approved as rules: their concrete values are written after the spike and approved by the owner before the first P8-T2 C dry trial (P8-T1 D). Approval of the contract does not approve any AWS window; each window still needs its own execution approval (§1 negative boundary 14).
 
 | ID | Decision | Proposal | Why | Alternative |
 |---|---|---|---|---|
@@ -555,7 +557,7 @@ and source reset, D14 order) plus LOWs. Round 2 on `e61e070`: both HIGH and all
 round 1 MEDIUM closed; REQUEST CHANGES for 1 MEDIUM (RTO end before checksum) and
 1 LOW (§4 cleanup vs D5), both answered. Round 3 on `c44726c`: **APPROVE**, no new
 finding. Recorded verbatim with the responses in
-`docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md`. Next: the owner decides §9.1.
+`docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md`. The owner approved §9.1 as proposed on 02/12.
 
 # 10. Why the H4 mutation may need to change
 
