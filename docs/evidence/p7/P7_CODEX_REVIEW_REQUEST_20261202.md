@@ -262,3 +262,46 @@ Only the three round 1 MEDIUM fixes in experiments/lib/cost_input_recheck.py:
 Run: python -I -m unittest discover -s tests/experiments -v (expect 56 OK).
 Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
 ```
+
+### Round 2 (2026-12-02, Codex on PR #124 `df327a8`), verbatim as pasted by the owner
+
+REQUEST CHANGES — SHA `df327a8824b1b88f01893a6d5c4efe929ac615d0`.
+Trạng thái ba bản sửa: 1 — Sửa một phần; 2 — Đã đóng; 3 — Sửa một phần.
+
+1. MEDIUM — [cost_input_recheck.py (line 240)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:240): cùng instance ID vẫn có thể được ghép hai lần.
+`used` theo chỉ số bản ghi, không theo instance ID. Fixture có hai bản ghi RunInstances cùng instance ID và hai alias committed → vẫn MATCH, rc=0. Retry idempotent có thể trả lại instance đã tạo. [AWS](https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-idempotency.html).
+Sửa tối thiểu: giữ instance ID nội bộ, gộp bản ghi trùng và đánh dấu đã dùng theo ID; không đưa ID ra output. Test hai alias trỏ cùng instance phải không MATCH, kể cả qua hai run.
+2. MEDIUM — [cost_input_recheck.py (line 122)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:122): mapping trực tiếp che volume phụ trong launch template.
+Khi RunInstances có mapping root 20 GB, helper bỏ qua toàn bộ mapping template. Fixture template có thêm data volume 10 GB vẫn MATCH. AWS giữ các mapping template không bị override theo device. [AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/launch-instances-from-launch-template.html).
+Sửa tối thiểu cho P7: từ chối tổ hợp template + mapping override chưa hỗ trợ; hoặc hợp nhất mapping theo device trước khi kiểm root/extra. Test trường hợp trên phải không MATCH.
+3. LOW — [cost_input_recheck.py (line 248)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:248): dòng giá bổ sung rỗng vẫn MATCH.
+Thêm `on_demand["m6i.large"] = {}` vào input hợp lệ → `None == None`, rc=0. Không ảnh hưởng chi phí instance hiện tại nhưng validation vẫn lọt input thiếu.
+Sửa tối thiểu: kiểm mọi dòng giá được khai báo có giá trị số hữu hạn; thiếu giá → rc=4. Thêm test dòng rỗng này.
+
+Đã xác nhận: lọc tag `resourceType=instance` đóng finding role; các ca thiếu instance/giá bắt buộc/termination trước đây đã bị chặn. Bộ test 56 OK. Chạy lại với file thô P7 cục bộ vẫn tái tạo đúng MATCH đã commit.
+Không sửa file; không chạy AWS, kind hay Terraform.
+
+### Claude's response to round 2
+
+- MEDIUM 1: records found again are keyed by instance id, kept internal (never in the output). Two events of the
+  same id with the same record are one instance; two that disagree mark it as a conflict, and it matches nothing.
+  `used` holds instance ids, across all runs of the call.
+- MEDIUM 2: `launch_mappings()` starts from the launch template's mappings and overrides them device by device
+  with the request's, as EC2 does; root and extra volumes are judged on the merged set. A request that names a
+  template, or a version, not in the CloudTrail data (`$Latest`, `$Default`, a later version) gives no volume,
+  so the instance does not match.
+- LOW: every declared price row must hold a finite, non-negative number (On-Demand rows, every Spot row with type,
+  zone and an RFC3339 time, gp3 when present), used or not; otherwise exit 4.
+- 4 new tests, all fail on `df327a8`; 60 tests OK. The real re-check output is byte-identical (still MATCH).
+
+### Round 3 prompt for Codex
+
+```
+Re-review, read-only, Zero-D-Rift PR #124 (branch hoang/drf-90-p7-scenario3). Do not run AWS, kind or terraform.
+Only the round 2 fixes in experiments/lib/cost_input_recheck.py:
+1. Can one instance id still match two committed instances (repeated events, one run or several)?
+2. Can a launch template volume still be hidden by a request mapping, or an unknown template version pass?
+3. Can a declared price row without a finite price still give exit 0?
+Run: python -I -m unittest discover -s tests/experiments -v (expect 60 OK).
+Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
+```

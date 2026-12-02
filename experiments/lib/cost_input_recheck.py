@@ -97,21 +97,38 @@ def launch_template_volumes(raw):
         bdm = bdm if isinstance(bdm, list) else [bdm] if bdm else []
         for k in ("launchTemplateId", "launchTemplateName"):
             if lt.get(k):
-                out[lt[k]] = ebs_mappings(bdm)
+                out[lt[k]] = (str(lt.get("latestVersionNumber", 1)), ebs_mappings(bdm))
     return out
+
+
+def launch_mappings(rq, templates):
+    """EBS mappings an instance really got: the launch template's mappings, overridden device by device by the
+    mappings in the request, as EC2 does (Codex on #124: a request mapping must not hide a template volume).
+    None when the request names a template, or a template version, that is not in the CloudTrail data."""
+    merged = {}
+    ref = rq.get("launchTemplate") or {}
+    if ref:
+        t = templates.get(ref.get("launchTemplateId")) or templates.get(ref.get("launchTemplateName"))
+        if t is None or str(ref.get("version")) != t[0]:  # $Latest, $Default or a later version: not known
+            return None
+        merged.update({m[0]: m for m in t[1]})
+    merged.update({m[0]: m for m in ebs_mappings((rq.get("blockDeviceMapping") or {}).get("items"))})
+    return list(merged.values())
 
 
 def instances(raw):
     """Launched instances from successful RunInstances events (EC2 Fleet launches appear there too, called
-    by ec2fleet.amazonaws.com), with the time of the TerminateInstances call that ended them."""
+    by ec2fleet.amazonaws.com), with the time of the TerminateInstances call that ended them. One record per
+    instance id (Codex on #124: an idempotent retry returns the same instance again); a record that differs
+    between two events of the same id is marked as a conflict and matches nothing. The id stays internal."""
     ended = {}
     for c in events(raw, "TerminateInstances"):
         if c.get("errorCode"):
             continue
         for it in ((c.get("responseElements") or {}).get("instancesSet") or {}).get("items", []):
             ended.setdefault(it["instanceId"], utc(c["eventTime"]))
-    lt_gb = launch_template_volumes(raw)
-    out = []
+    templates = launch_template_volumes(raw)
+    out = {}
     for c in events(raw, "RunInstances"):
         if c.get("errorCode"):
             continue
@@ -119,20 +136,22 @@ def instances(raw):
         # role from the tags of the instance only, never from tags meant for its volumes (Codex on #124)
         tags = {t["key"]: t["value"] for s in (rq.get("tagSpecificationSet") or {}).get("items", [])
                 if s.get("resourceType") == "instance" for t in s.get("tags", [])}
-        maps = ebs_mappings((rq.get("blockDeviceMapping") or {}).get("items"))
-        if not maps:
-            ref = rq.get("launchTemplate") or {}
-            maps = lt_gb.get(ref.get("launchTemplateId")) or lt_gb.get(ref.get("launchTemplateName")) or []
+        maps = launch_mappings(rq, templates)
         for it in ((c.get("responseElements") or {}).get("instancesSet") or {}).get("items", []):
             lt = it.get("launchTime")
             launch = (dt.datetime.fromtimestamp(lt / 1000, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                       if isinstance(lt, (int, float)) else utc(lt or c["eventTime"]))
-            gb, others = root_gp3(maps, it.get("rootDeviceName"))
-            out.append({"role": role(tags), "instance_type": it.get("instanceType"),
-                        "capacity_type": "spot" if it.get("instanceLifecycle") == "spot" else "on-demand",
-                        "zone": (it.get("placement") or {}).get("availabilityZone"),
-                        "launch_utc": launch, "termination_utc": ended.get(it["instanceId"]),
-                        "volume_gb": gb, "other_ebs_volumes": others})
+            gb, others = root_gp3(maps, it.get("rootDeviceName")) if maps is not None else (None, 0)
+            rec = {"role": role(tags), "instance_type": it.get("instanceType"),
+                   "capacity_type": "spot" if it.get("instanceLifecycle") == "spot" else "on-demand",
+                   "zone": (it.get("placement") or {}).get("availabilityZone"),
+                   "launch_utc": launch, "termination_utc": ended.get(it["instanceId"]),
+                   "volume_gb": gb, "other_ebs_volumes": others, "conflict": False}
+            old = out.get(it["instanceId"])
+            if old is not None and old != rec:
+                old["conflict"] = True
+            elif old is None:
+                out[it["instanceId"]] = rec
     return out
 
 
@@ -176,6 +195,17 @@ def when(value, what):
     return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def price(value, what):
+    """A declared price must be a finite number, given as a string (as AWS gives it) or a number."""
+    try:
+        d = Decimal(str(value)) if isinstance(value, (str, int, float)) and not isinstance(value, bool) else None
+    except ArithmeticError:
+        d = None
+    if d is None or not d.is_finite() or d < 0:
+        raise Refused(f"{what}: not a price")
+    return d
+
+
 def validate(ci, name):
     """Everything the cost needs must be in the committed input before comparing: a missing or empty input
     is refused (exit 4), never compared into a MATCH (Codex on #124)."""
@@ -186,6 +216,19 @@ def validate(ci, name):
     if len(set(aliases)) != len(aliases):
         raise Refused(f"{name}: duplicate alias")
     pr = ci.get("prices") or {}
+    # every price row that is declared must hold a price, used by an instance or not (Codex on #124)
+    if not isinstance(pr.get("on_demand") or {}, dict) or not isinstance(pr.get("spot") or [], list):
+        raise Refused(f"{name}: prices are malformed")
+    for itype, row in (pr.get("on_demand") or {}).items():
+        price((row or {}).get("usd_per_hour") if isinstance(row, dict) else None, f"{name}: on-demand {itype}")
+    for h in pr.get("spot") or []:
+        h = h if isinstance(h, dict) else {}
+        if not h.get("instance_type") or not h.get("zone"):
+            raise Refused(f"{name}: a Spot price row has no type or zone")
+        when(h.get("from_utc"), f"{name}: Spot price row")
+        price(h.get("usd_per_hour"), f"{name}: Spot {h.get('instance_type')} {h.get('zone')}")
+    if pr.get("ebs_gp3_usd_per_gb_month") is not None:
+        price(pr["ebs_gp3_usd_per_gb_month"], f"{name}: gp3")
     for x in xs:
         a = x.get("alias")
         if not isinstance(a, str) or not ALIAS.match(a):
@@ -231,13 +274,13 @@ def recheck(raw, cost_inputs):
             ci = json.load(f)
         validate(ci, shown(path))
         docs.append((path, ci))
-    used = set()  # an instance found again matches one committed instance only, across all runs
+    used = set()  # instance ids: one instance found again matches one committed instance, across all runs
     runs, ok = [], True
     for path, ci in docs:
         checks = []
         for x in ci["instances"]:
             # the alias carries the role (batch-1, baseline-1): the instance found again must have that role
-            same = [i for i, y in enumerate(found) if all(y[k] == x.get(k) for k in KEYS)
+            same = [i for i, y in found.items() if all(y[k] == x.get(k) for k in KEYS) and not y["conflict"]
                     and y["role"] == x["alias"].rsplit("-", 1)[0] and y["other_ebs_volumes"] == 0]
             free = [i for i in same if i not in used]
             if free:

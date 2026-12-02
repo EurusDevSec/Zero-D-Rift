@@ -35,7 +35,8 @@ def run_event(time, iid, lifecycle, zone, tags, bdm=None, lt=None, volume_tags=N
         rq["blockDeviceMapping"] = {"items": [{"deviceName": d, "ebs": {"volumeSize": gb, "volumeType": "gp3"}}
                                               for d, gb in maps]}
     if lt:
-        rq["launchTemplate"] = {"launchTemplateId": lt}
+        rq["launchTemplate"] = {"launchTemplateId": lt[0], "version": lt[1]} if isinstance(lt, tuple) else \
+            {"launchTemplateId": lt, "version": "1"}
     item = {"instanceId": iid, "instanceType": "m5.large", "placement": {"availabilityZone": zone},
             "rootDeviceName": "/dev/xvda"}
     if lifecycle:
@@ -58,8 +59,11 @@ SPOT = [{"InstanceType": "m5.large", "AvailabilityZone": "us-east-1a", "Timestam
          "SpotPrice": "0.043200"}]
 
 
-def raw_dir(base=None, terminate_base=True):
-    """base replaces the baseline RunInstances event."""
+def raw_dir(base=None, terminate_base=True, extra_runs=(), template_maps=None):
+    """base replaces the baseline RunInstances event; extra_runs are added RunInstances events;
+    template_maps: (device, GB) mappings of the launch template (default: root 20 GB)."""
+    maps = template_maps or [("/dev/xvda", 20)]
+    tmpl = [{"Ebs": {"VolumeType": "gp3", "VolumeSize": gb}, "DeviceName": dev} for dev, gb in maps]
     d = tempfile.mkdtemp()
     ends = [ct("TerminateInstances", "2026-01-01T01:07:00Z", {}, {"instancesSet": {"items": [{"instanceId": SPOT_ID}]}})]
     if terminate_base:
@@ -70,14 +74,14 @@ def raw_dir(base=None, terminate_base=True):
         "ct.RunInstances.json": {"Events": [
             run_event("2026-01-01T01:00:00Z", SPOT_ID, "spot", "us-east-1a", {"karpenter.sh/nodepool": "batch-spot"},
                       lt=LT_ID),
-            base or base_event(),
+            base or base_event(), *extra_runs,
             ct("RunInstances", "2026-01-01T01:30:00Z", {}, None, error="Client.DryRunOperation")]},
         "ct.TerminateInstances.json": {"Events": ends},
         "ct.CreateLaunchTemplate.json": {"Events": [ct(
             "CreateLaunchTemplate", "2026-01-01T00:59:57Z",
-            {"CreateLaunchTemplateRequest": {"LaunchTemplateData": {"BlockDeviceMapping": {
-                "Ebs": {"VolumeType": "gp3", "VolumeSize": 20}, "DeviceName": "/dev/xvda"}}}},
-            {"CreateLaunchTemplateResponse": {"launchTemplate": {"launchTemplateId": LT_ID}}})]},
+            {"CreateLaunchTemplateRequest": {"LaunchTemplateData": {
+                "BlockDeviceMapping": tmpl[0] if len(tmpl) == 1 else tmpl}}},
+            {"CreateLaunchTemplateResponse": {"launchTemplate": {"launchTemplateId": LT_ID, "latestVersionNumber": 1}}})]},
         "spot.m5.large.us-east-1a.json": {"SpotPriceHistory": SPOT},
         "od.m5.large.json": od_products("0.0960000000"),
         "ebs.gp3.json": od_products("0.0800000000", "GB-Mo", "EBS:VolumeUsage.gp3"),
@@ -206,6 +210,69 @@ class Recheck(unittest.TestCase):
             self.assertEqual(self.run_main(BASE), 1, maps)
         self.raw = self.new_raw(base=base_event(bdm=[("/dev/xvda", 20)]))
         self.assertEqual(self.run_main(BASE), 0)
+
+    def test_same_instance_id_in_two_events_matches_once(self):
+        # Codex round 2 on #124: an idempotent retry logs the same instance id twice.
+        self.raw = self.new_raw(extra_runs=[base_event()])
+        twin = edit(BASE, lambda d: d["instances"].append(dict(d["instances"][0], alias="baseline-2")))
+        self.assertEqual(self.run_main(twin), 1)
+        self.assertEqual(self.run_main(BASE, BASE), 1)
+        self.assertEqual(self.run_main(BASE), 0)  # the one instance still matches once
+        # two events of one id that disagree: the instance matches nothing
+        self.raw = self.new_raw(extra_runs=[base_event(bdm=30)])
+        self.assertEqual(self.run_main(BASE), 1)
+
+    def test_request_mapping_does_not_hide_a_template_volume(self):
+        # Codex round 2 on #124: template root 20 GB + data 10 GB, request overrides only the root.
+        spot_with = lambda **kw: run_event("2026-01-01T01:00:00Z", SPOT_ID, "spot", "us-east-1a",  # noqa: E731
+                                           {"karpenter.sh/nodepool": "batch-spot"}, **kw)
+        self.raw = self.new_raw(template_maps=[("/dev/xvda", 20), ("/dev/xvdb", 10)])
+        self.assertEqual(self.run_main(SMOKE), 1)
+        raw = self.new_raw(template_maps=[("/dev/xvda", 20), ("/dev/xvdb", 10)])
+        p = os.path.join(raw, "ct.RunInstances.json")
+        with open(p, encoding="utf-8") as f:
+            doc = json.load(f)
+        doc["Events"][0] = spot_with(lt=LT_ID, bdm=20)
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(doc, f)
+        self.raw = raw
+        self.assertEqual(self.run_main(SMOKE), 1)
+        # a request that overrides the root of a root-only template still matches
+        raw = self.new_raw()
+        doc["Events"][0] = spot_with(lt=LT_ID, bdm=20)
+        with open(os.path.join(raw, "ct.RunInstances.json"), "w", encoding="utf-8") as f:
+            json.dump(doc, f)
+        self.raw = raw
+        self.assertEqual(self.run_main(SMOKE), 0)
+
+    def test_unknown_template_version_does_not_match(self):
+        for version in ("$Latest", "$Default", "2"):
+            raw = self.new_raw()
+            p = os.path.join(raw, "ct.RunInstances.json")
+            with open(p, encoding="utf-8") as f:
+                doc = json.load(f)
+            doc["Events"][0] = run_event("2026-01-01T01:00:00Z", SPOT_ID, "spot", "us-east-1a",
+                                         {"karpenter.sh/nodepool": "batch-spot"}, lt=(LT_ID, version))
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+            self.raw = raw
+            self.assertEqual(self.run_main(SMOKE), 1, version)
+
+    def test_every_declared_price_row_must_hold_a_price(self):
+        # Codex round 2 on #124 (LOW): an unused, empty On-Demand row gave rc=0.
+        cases = [
+            edit(SMOKE, lambda d: d["prices"]["on_demand"].update({"m6i.large": {}})),
+            edit(SMOKE, lambda d: d["prices"]["on_demand"].update({"m6i.large": {"usd_per_hour": "NaN"}})),
+            edit(SMOKE, lambda d: d["prices"]["on_demand"].update({"m6i.large": None})),
+            edit(SMOKE, lambda d: d["prices"]["spot"].append({"instance_type": "m5.large", "zone": "us-east-1a",
+                                                              "from_utc": "2026-01-01T00:30:00Z", "usd_per_hour": ""})),
+            edit(SMOKE, lambda d: d["prices"]["spot"].append({"instance_type": "m5.large", "zone": "us-east-1a",
+                                                              "from_utc": "soon", "usd_per_hour": "0.04"})),
+            edit(SMOKE, lambda d: d["prices"].update(ebs_gp3_usd_per_gb_month="abc")),
+            edit(SMOKE, lambda d: d["prices"].update(ebs_gp3_usd_per_gb_month=True)),
+        ]
+        for doc in cases:
+            self.assertEqual(self.run_main(doc), 4, doc["prices"])
 
 
 if __name__ == "__main__":
