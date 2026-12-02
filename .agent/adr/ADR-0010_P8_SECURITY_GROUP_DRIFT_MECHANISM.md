@@ -63,7 +63,7 @@ ADR này không cấp quyền cài đặt, apply Terraform, đổi IAM hay chạ
 | # | Phương án | Đánh giá |
 |---|---|---|
 | A | Giữ provider đã pin; nếu M1 không được sửa thì đăng ký M2/M3, báo M1 là giới hạn | **Đề xuất của SPEC (D1).** Không thêm thành phần; giới hạn là phát hiện thật về công cụ |
-| B | Lab SG là **SG mặc định của một VPC chỉ dùng cho lab**, quản lý bằng `DefaultSecurityGroup` (khai báo inline toàn bộ rule) | **Mới từ P8-T1 B, chưa kiểm chứng.** Có thể giữ đúng M1 của §9.3 mà vẫn dùng provider đã pin. Chi phí: thêm một VPC (không subnet, không gateway, không attachment), quyền IAM tạo/xoá VPC đó, và thêm một mutation vào spike. Rủi ro: resource Terraform này "nhận nuôi" SG mặc định; xoá object không xoá được SG mặc định (SG chỉ mất khi VPC mất). Đổi kế hoạch spike đã duyệt, nên **owner quyết trước window 03/12** |
+| B | Lab SG là **SG mặc định của một VPC chỉ dùng cho lab**, quản lý bằng `DefaultSecurityGroup` (khai báo inline toàn bộ rule) | **Mới từ P8-T1 B, chưa kiểm chứng.** Có thể giữ đúng M1 của §9.3 mà vẫn dùng provider đã pin. Chi phí: thêm một VPC (không subnet, không gateway, không attachment), quyền IAM tạo/xoá VPC đó, và thêm một mutation vào spike. Rủi ro: resource Terraform này "nhận nuôi" SG mặc định; xoá object không xoá được SG mặc định (SG chỉ mất khi VPC mất). Đổi kế hoạch spike đã duyệt. **Owner quyết 02/12 khoảng 15:19Z: không thêm B, giữ A** (lời trả lời "Không, giữ A"). Spike window 03/12 chỉ chạy M1–M3 trên lab SG thường. B chỉ còn là phương án đã cân nhắc, nhắc trong báo cáo nếu M1 không được sửa |
 | C | Provider AWS cộng đồng cũ (SG có rule inline) | Package thứ hai lớn hơn nhiều, tương thích chưa kiểm; loại |
 | D | Tự viết controller hoặc Kyverno/hook xoá rule lạ | Thêm thành phần không thuộc ver3; loại |
 
@@ -80,5 +80,5 @@ ADR này không cấp quyền cài đặt, apply Terraform, đổi IAM hay chạ
 
 # Status and next action
 
-PROPOSED. Trước window 03/12: owner chọn có thêm phương án B vào spike hay không. Sau spike: điền mục 6–7, owner
+PROPOSED. Phương án B: owner quyết 02/12 không thêm vào spike (giữ A). Sau spike: điền mục 6–7, owner
 duyệt cùng EXPERIMENT_PLAN 0.3.0 (a)–(b), rồi ADR chuyển ACCEPTED trước dry trial đầu tiên của P8-T2 C.
