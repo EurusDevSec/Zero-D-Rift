@@ -88,7 +88,7 @@ lab session of up to about a day, with lettered parts inside it, not more issues
 | [DRF-84](https://linear.app/zero-door/issue/DRF-84) | P7 | P7-T5 — L3 của P7 và nghiệm thu; sub-tasks DRF-89 (T5.1), DRF-90 (T5.2) |
 | DRF-23, DRF-24, DRF-25 | P8 | Outline issues, cancelled as superseded on 02/12/2026; replaced by the P8-T tasks below (SPEC-P8 §5) |
 | [DRF-91](https://linear.app/zero-door/issue/DRF-91) | P8 | P8-T0 — Phần P7 mang sang: kịch bản 1 SPEC-P7 trên EKS; no sub-tasks |
-| [DRF-92](https://linear.app/zero-door/issue/DRF-92) | P8 | P8-T1 — Hợp đồng P8: SPEC, D1–D17, pin, drift spike, ADR, contract 0.3.0 (Linear title says v0.2.0, label corrected 02/12); no sub-tasks |
+| [DRF-92](https://linear.app/zero-door/issue/DRF-92) | P8 | P8-T1 — Hợp đồng P8: SPEC, D1–D17, pin, drift spike, ADR, contract 0.3.0; no sub-tasks |
 | [DRF-93](https://linear.app/zero-door/issue/DRF-93) | P8 | P8-T2 — Security Group remediation; no sub-tasks |
 | [DRF-94](https://linear.app/zero-door/issue/DRF-94) | P8 | P8-T3 — RDS data recovery; sub-tasks DRF-95 (T3.1), DRF-96 (T3.2) |
 | [DRF-97](https://linear.app/zero-door/issue/DRF-97) | P8 | P8-T4 — Harness, pilot và freeze; sub-tasks DRF-98 (T4.1), DRF-99 (T4.2), DRF-100 (T4.3) |
