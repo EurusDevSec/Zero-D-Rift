@@ -9,7 +9,7 @@ schedule_baseline: ROADMAP rebaseline 28/11 put P8 on 29/11; the joint window di
 estimated_effort: 34-40 hours (ROADMAP allocates 24 h)
 mode: Coach for drift (independent Security Group test first) and recovery, then Pair; Executor only for the harness once the scenarios are understood
 canonical_scope: docs/de_cuong_tot_nghiep_ver3.md
-linear: DRF-23 (SG drift), DRF-24 (RDS recovery), DRF-25 (campaign freeze); outline issues, split into P8-T tasks at the phase gate
+linear: DRF-91 (T0), DRF-92 (T1), DRF-93 (T2), DRF-94 → DRF-95/96 (T3), DRF-97 → DRF-98/99/100 (T4), DRF-101 (T5); DRF-23/24/25 cancelled as superseded 02/12
 authority: CONTRACT_APPROVED_20261202; local work allowed; no install, AWS apply or IAM change without approval; every AWS window needs its own owner execution approval
 drafted_from: main at df275e4 (2026-11-16); refreshed against main a0885d7 (2026-12-02)
 ---

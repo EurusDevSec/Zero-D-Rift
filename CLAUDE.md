@@ -16,7 +16,9 @@ work claim and release it explicitly at handoff. Never reset someone else's work
 Use the same canonical scope: `docs/de_cuong_tot_nghiep_ver3.md`. Linear owns live
 issue status, assignment and dates; the repository owns scope, contracts, code
 and evidence. Linear milestone names use the same P2-P11 phase IDs as the repository;
-there is no separate milestone numbering.
+there is no separate milestone numbering. When the owner approves a phase SPEC,
+run the phase gate checklist in `.agent/docs/LINEAR_DELIVERY.md` in that same
+turn (split issues by `P<phase>-T` code, cancel outlines, SPEC issue to In Review).
 The separate NCKH Evidence Graph topic is not this delivery backlog.
 
 If Linear is unavailable, ask for a dated issue snapshot and mark live status
