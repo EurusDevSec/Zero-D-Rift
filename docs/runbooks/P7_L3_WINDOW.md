@@ -103,7 +103,12 @@ trước `terraform destroy`, làm mới nếu phiên còn dưới 30 phút.
 2. Vì hai request RAG đang bật, chạy tiếp `P4_RAG_SANDBOX.md` E: `window.sh db-init` rồi `window.sh platform-config`.
    Baseline RAG đọc `platform-config`. **Phải thấy:** hai sandbox `docs-qa` `ACTIVE`; probe của mỗi sandbox `RESULT: PASS`.
    Ghi giờ merge-to-ready nếu đọc được: đó là lần chạy RAG của nền tảng.
-3. App `zdr-prometheus` và `zdr-opencost` `Synced Healthy`. Làm `P7_L2_KIND_METRICS.md` §3 với `K="kubectl --context $CTX"`.
+3. App `zdr-prometheus` và `zdr-opencost` `Synced Healthy`. Làm `P7_L2_KIND_METRICS.md` §3 với `K="kubectl --context $CTX"`,
+   nhưng các truy vấn `get --raw …/proxy` thay bằng port-forward (proxy treo trên EKS). Mở forward Prometheus và định nghĩa `pq` bằng curl:
+   ```bash
+   (timeout 900 kubectl -n prometheus-system port-forward svc/prometheus-server 19090:80 >/dev/null 2>&1 &); sleep 5; pq(){ curl -s -G 'http://127.0.0.1:19090/api/v1/query' --data-urlencode "query=$1"; echo; }
+   ```
+   Rồi chạy ba truy vấn của §3 (`up{job="opencost"}`, `sum(node_total_hourly_cost)`, CPU theo namespace) bằng `pq` này. Bảng allocation dùng forward OpenCost như bước I.
    Không in context:
    ```bash
    export CTX="$(kubectl config current-context)"; K="kubectl --context $CTX"; echo ctx-set
@@ -128,8 +133,9 @@ trước `terraform destroy`, làm mới nếu phiên còn dưới 30 phút.
 
 1. Kiểm không có workload batch: `kubectl get nodeclaims` rỗng; `kubectl get scaledjob -A` rỗng.
 2. Ghi `IDLE_START`, đợi 15 phút, ghi `IDLE_END`. Trong lúc đợi, hỏi OpenCost theo namespace:
+   Trên EKS, proxy của API server **không** tới được cổng Pod (chỉ kubelet), nên dùng port-forward (window 02/12):
    ```bash
-   $K get --raw "/api/v1/namespaces/opencost/services/opencost:9003/proxy/allocation/compute?window=15m&aggregate=namespace&accumulate=true" | python -m json.tool | grep -E '"name"|totalCost' | head -40
+   (timeout 60 kubectl -n opencost port-forward svc/opencost 19003:9003 >/dev/null 2>&1 &); sleep 5; curl -s 'http://127.0.0.1:19003/allocation/compute?window=15m&aggregate=namespace&accumulate=true' | python -I -c 'import json,sys;d=json.load(sys.stdin)["data"][0];print({k:round(v["totalCost"],5) for k,v in d.items()})'
    ```
    **Đoán trước** (bạn): trong 15 phút không có workload, namespace nào tốn nhiều nhất?
 
@@ -192,7 +198,7 @@ Như R với `BASELINE_BATCH_MANUAL.md`. Ba điều riêng của window này:
 ### X. Xuất số liệu (trước khi dọn)
 
 ```bash
-WEND=$(date -u +%Y-%m-%dT%H:%M:%SZ); bash experiments/lib/export_metrics.sh --context "$CTX" --start "$WSTART" --end "$WEND" --out "$C/export" --run-id "$RUN_ID"
+WEND=$(date -u +%Y-%m-%dT%H:%M:%SZ); bash experiments/lib/export_metrics.sh --context "$CTX" --start "$WSTART" --end "$WEND" --out "$C/export" --run-id "$RUN_ID" --transport port-forward
 ```
 
 ```bash
