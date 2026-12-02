@@ -29,7 +29,7 @@
 | Mỗi baseline do owner chạy một lần, sheet đầy đủ | **đạt**: RAG ×3 (PASS 6/6 mỗi lần), batch ×1 (PASS) | `sheets/`, window §3 |
 | Profile đã ghi | **đạt**: `batch-cpu-small-v1` `LOCKED_20261128`, trước mọi số chi phí; baseline batch dùng đúng `m5.large` On-Demand và hold 1.800 s | `experiments/profiles/batch-cpu-small-v1.json` |
 | Teardown và inventory trễ sạch | teardown **đạt** (`RESULT: CLEAN` 09:56Z); inventory trễ **chưa** (03/12) | window §1 F, mục 7 |
-| Review độc lập ghi finding và giới hạn | **chưa**: yêu cầu Codex đã soạn | mục 6 |
+| Review độc lập ghi finding và giới hạn | **một phần**: Codex vòng 1 REQUEST CHANGES (1 MEDIUM đã sửa, 1 LOW đã sửa); vòng 2 chưa làm | mục 6 |
 | Owner đạt `PRACTICED` + `EXPLAINED` (phép tính chi phí, allocation OpenCost, phương pháp baseline) | **chưa**: teach-back §7 chưa làm; Claude không tự nâng | mục 8 |
 
 **Kết luận:** P7 **chưa đạt về kỹ thuật**. Còn lại:
@@ -73,7 +73,7 @@ OpenCost tính từ export: giá node theo giờ × khoảng node có trong seri
 | baseline `node-a330f37c` | On-Demand, 3.262 s tính tiền | 0,086987 | 0,085596 (3.210 s) | −1,6 % | **C1** (node vào Kubernetes trễ hơn lúc EC2 launch) |
 | AWS Bills | — | — | — | `PENDING` | đọc 03/12; dung sai D5: max(5 %, 0,02 USD) theo window |
 
-Volume gp3 nằm trong computed (0,000254 smoke; 0,001948 baseline) và không có trong OpenCost node cost.
+Volume gp3 nằm trong computed (0,000254 smoke; 0,001949 baseline: 20 GB × 3.262 s × 0,08 ÷ (31 × 86.400) = 0,0019486…, làm tròn 6 chữ số theo calculator; sửa theo Codex vòng 1) và không có trong OpenCost node cost.
 
 Hệ quả cho P9: với node Spot, OpenCost **không** phải số chi phí. Đúng như D3 và S4 dự báo; SPEC §12 S4 có thể chuyển phần Spot từ `UNVERIFIED` sang `OBSERVED_20261202`.
 
@@ -91,7 +91,14 @@ Hệ quả cho P9: với node Spot, OpenCost **không** phải số chi phí. Đ
 
 ## 6. Review độc lập (Codex)
 
-**Chưa làm.** Yêu cầu: [`P7_CODEX_REVIEW_REQUEST_20261202.md`](P7_CODEX_REVIEW_REQUEST_20261202.md). Phạm vi gồm bản audit này, code đổi trong và sau window (#115, #116, #117, #118), và câu hỏi "có claim nào vượt quá dữ liệu đã lưu không". Owner dán prompt vào Codex và chép nguyên văn kết luận vào file đó.
+Yêu cầu và nguyên văn kết luận: [`P7_CODEX_REVIEW_REQUEST_20261202.md`](P7_CODEX_REVIEW_REQUEST_20261202.md). Phạm vi: bản audit này, code đổi trong và sau window (#115–#118), và câu hỏi "có claim nào vượt quá dữ liệu đã lưu không".
+
+| Vòng | Revision | Kết quả | Xử lý |
+|---|---|---|---|
+| 1 (02/12) | `main` `130ec04` | **REQUEST CHANGES**: 1 MEDIUM, 1 LOW. Không thấy false PASS; chi phí tính lại khớp; 19/19 hash khớp; không thấy rò rỉ trong dataset đã commit | MEDIUM: `export_redact.py` bỏ qua mọi key tên `value`/`values`, kể cả nhãn metric. Sửa: chỉ miễn khi giá trị có hình dạng mẫu số (`[thời điểm, "số"]`), trong cả `walk()`, `leaks()`, `rescrub()`; 3 test mới (fail khi bỏ bản sửa), gồm test export → rescrub. Quét lại 237 bản ghi đã commit: 0 nhãn như vậy, 0 rò rỉ. LOW: volume baseline 0,001949 (mục 4) |
+| 2 | — | **chưa làm**: phạm vi là bản sửa vòng 1 và PR #122 | — |
+
+Codex vòng 1 đọc `main` `130ec04`, **trước** PR #122 (kịch bản 2, 5 và công cụ cho 1, 3), nên PR #122 chưa được review độc lập.
 
 ## 7. Inventory trễ và billing
 
