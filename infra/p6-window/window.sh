@@ -31,7 +31,7 @@ IMG="$(grep -m1 -o 'ghcr.io/eurusdevsec/zero-d-rift/batch-training@sha256:[0-9a-
 
 die() { echo "FAIL  $*"; exit 1; }
 need_run_vars() {
-  [[ "${RUN_ID:-}" =~ ^P6-L3-[0-9]{8}-[0-9]{2}$ ]] || die "export RUN_ID=P6-L3-YYYYMMDD-NN (window request)"
+  [[ "${RUN_ID:-}" =~ ^P[67]-L3-[0-9]{8}-[0-9]{2}$ ]] || die "export RUN_ID=P6-L3-YYYYMMDD-NN or P7-L3-YYYYMMDD-NN (window request; P7-T5 reuses the P6 batch path)"
   [[ "${EXPIRES_AT:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "export EXPIRES_AT=YYYY-MM-DDTHH:MM:SSZ"
 }
 

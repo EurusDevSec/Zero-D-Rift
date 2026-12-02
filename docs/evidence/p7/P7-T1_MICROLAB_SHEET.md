@@ -3,7 +3,7 @@ evidence_id: P7-T1-MICROLAB
 phase: P7
 task: P7-T1 (DRF-82), owner micro-lab, 15 minutes
 inputs: SYNTHETIC (same as tests/experiments/test_cost_calc.py MicroLabPair)
-status: WAITING_FOR_OWNER (Claude does not fill in the answers)
+status: SKIPPED_BY_OWNER_20261202 (not done; Claude does not fill in the answers)
 ---
 
 # Micro-lab P7-T1: tính tay một cặp H5
@@ -59,3 +59,13 @@ grep -n -A14 'class MicroLabPair' tests/experiments/test_cost_calc.py
 ```
 
 Kết quả (Claude ghi lại lời bạn, nguyên văn): _chưa có_.
+
+## 02/12/2026: owner bỏ qua micro-lab
+
+Owner quyết định bỏ qua bài này để chốt P7 nhanh (lời owner trong chat: "chả hiểu gì hết nhanh mà chốt phase 7 đi").
+Không ai điền đáp án.
+
+Hệ quả, ghi rõ để audit P7 không đếm sai:
+- Điều kiện SPEC-P7 §8 "the cost of one real run has been computed by the calculator **and by the owner by hand**" **chưa đạt**.
+- Trạng thái học về phép tính chi phí **không** được nâng.
+- Có thể làm bù bất cứ lúc nào trước buổi bảo vệ. Cách làm bù gọn hơn: tính tay một run thật của window P7, theo từng bước có ví dụ mẫu.

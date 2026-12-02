@@ -200,5 +200,6 @@ aws s3 rm "s3://$B" --recursive --quiet; aws s3api delete-bucket --bucket "$B" &
 - cleanup in ra `role_dropped`, `schema_dropped` và `secret_deleted` đều `true`;
 - `head-bucket` trả `404`.
 
-**Việc cần làm trước window:** `window.sh` (P4) hiện chỉ nhận `RUN_ID` có prefix P4 hoặc P5 (`need_run_vars`). Khi chuẩn bị
-window 29/11 phải cho nó nhận cả RUN_ID của window chung. Nếu không, lệnh cleanup sẽ dừng ngay ở bước kiểm biến.
+**RUN_ID cho cleanup (đã sửa 02/12):** `window.sh` (P4) nhận `RUN_ID` từ `P4-L3-*` tới `P7-L3-*` (`need_run_vars`,
+test `infra/p4-window/tests/cleanup_guard.sh`). Lệnh cleanup dùng `RUN_ID` và `EXPIRES_AT` của **window** (đã `export` ở
+bước dựng của `P7_L3_WINDOW.md`), không dùng `$RUN` (`BL-RAG-…`) của baseline.
