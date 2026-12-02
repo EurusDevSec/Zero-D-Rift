@@ -80,7 +80,7 @@ Outcome trace: remediation and recovery are the third value group of the PoC
   produces the outputs of §9.3 from raw data and rejects synthetic rows.
 - Pilot evidence and a cycle-time table; the P9 window plan and priced estimate
   derived from it.
-- EXPERIMENT_PLAN v0.2.0 if any definition is sharpened (D13), approved by the
+- EXPERIMENT_PLAN 0.3.0 if any definition is sharpened (D13), approved by the
   owner before the freeze.
 - Freeze record for the campaign and the Git tag of D15.
 - Evidence under `docs/evidence/p8/`.
@@ -128,19 +128,19 @@ Outcome trace: remediation and recovery are the third value group of the PoC
 |---|---|---|---|
 | A1 | P4, P5, P6 and P7 are accepted on EKS | **Rechecked 02/12:** P4, P5, P6 audits accepted; P7 technically 7/8 (scenario 1 runs in P8-T0), Bills and delayed inventory 03/12 | `docs/evidence/p4`–`p7` acceptance audits |
 | A2 | The AWS provider pin is still `v2.8.1` (family and S3) on Crossplane `2.4.3` | VERSION_MATRIX §7 | VERSION_MATRIX; a newer provider may change §10 |
-| A3 | In that provider, `SecurityGroup` cannot declare inline rules; rules are separate managed resources | provider source at tag `v2.8.1`, read 2026-11-16 (§13 S1) | read the installed CRD; spike of P8-T1 C |
+| A3 | In that provider, `SecurityGroup` cannot declare inline rules; rules are separate managed resources | provider source at tag `v2.8.1`, read 2026-11-16 (§13 S1); **CRD read from the package by digest 02/12** (`P8-T1_PINS_20261202.md` §3): `SecurityGroup.spec.forProvider` has no `ingress`/`egress`; only `DefaultSecurityGroup` declares them inline | spike of P8-T1 C |
 | A4 | The provider checks each resource for drift on a poll interval whose default is about 10 minutes and which can be set per provider | **Source-verified 02/12** (S4): EC2 provider binary flag `--poll`, default `10m`, jitter fixed at 5 % of it; `--sync` default `1h` | installed provider `--help` in P8-T1 B; spike |
 | A5 | The P4 application can follow a database switch | **No, rechecked 02/12 in code (Codex round 1):** `serve.py` re-reads only username and password; every connect uses the host fixed from `DB_HOST` at start (`db.py` `connect`). A `DROP TABLE` raises no `OperationalError`, so nothing triggers a reconnect | P8-T3.1 changes `recovery-app` (D8) with a unit test; L2 proof with two databases; observed on EKS in P8-T3.2 |
 | A6 | The P2 network has private DB subnets and a DB subnet group that can host one more small instance | ADR-0006; SPEC-P4 §2 | network module outputs |
-| A7 | The shared-RDS shape and PostgreSQL minor pinned in P4-T1 B can be reused for the recovery instance | **Rechecked 02/12:** VERSION_MATRIX "P4 pins": PostgreSQL `17.11`, `db.t4g.micro` gp3, family `postgres17` default `rds.force_ssl=1` | orderable check before W2 |
+| A7 | The shared-RDS shape and PostgreSQL minor pinned in P4-T1 B can be reused for the recovery instance | **Rechecked 02/12:** VERSION_MATRIX "P4 pins": PostgreSQL `17.11`, `db.t4g.micro` gp3, family `postgres17` default `rds.force_ssl=1` | orderable check before window 04/12 |
 | A8 | Collectors, cost calculator and manifest writer from P7 exist; the isolation suite from P5 exists; both baseline runbooks and the profile from P7 exist | **Rechecked 02/12:** `experiments/lib/` (collect_timeline, timeline_normalize, cost_calc, export_metrics, export_redact, opencost_idle, metrics_stack_check, cost_input_recheck; 60 tests), profile `batch-cpu-small-v1` LOCKED, P5 suite on EKS. **Missing:** a writer for the full run manifest of EXPERIMENT_PLAN §8 (only the P7 `export_manifest.json` exists); P8-T4.1 adds it | repository |
 | A9 | Both G/VT quotas are approved (the pilot runs one cost pair) | **No:** GPU quota denied; ADR-0009 runs batch on CPU (`CPU_SUBSTITUTE_FOR_GPU`) | ADR-0009; the pilot uses the CPU profile |
 | A10 | R1 least privilege is still open; the Terraform role is AdministratorAccess | **Still open 02/12** (active context) | D14 |
-| A11 | EXPERIMENT_PLAN is still v0.1.0 | **Rechecked 02/12:** v0.1.0 | read it |
+| A11 | EXPERIMENT_PLAN is still v0.1.0 | **Corrected 02/12 (P8-T1 B):** the file is already contract `0.2.0` since 25/11 (ADR-0009 CPU amendment, P6-T1); the earlier "v0.1.0" read was wrong. The P8 amendment (D13) is therefore labelled **0.3.0** everywhere in this SPEC; content unchanged | read the YAML header, not §14 |
 | A12 | Billing visibility chosen in SPEC-P7 D5 (tags, export) is switched on before the pilot | **Unknown 02/12:** the owner has not reported the cost allocation tag status (P7 window §4 item 11) | owner, read only, 03/12 |
-| A13 | Argo CD polls Git about every 3 minutes by default and a refresh can be requested | author's recollection | Argo CD docs for the pinned version |
+| A13 | Argo CD polls Git about every 3 minutes by default and a refresh can be requested | **Source-verified 02/12** (S9): `timeout.reconciliation` 120 s + jitter 60 s at v3.5.7 | — |
 | A14 | A restore of a small `db.t4g.micro` instance takes roughly 10–20 minutes | author's estimate, not measured | P8-T3.2 measures it |
-| A15 | CloudTrail event history shows the mutation and the corrective API calls with caller and time, at no extra charge | author's recollection | AWS documentation; check in the spike |
+| A15 | CloudTrail event history shows the mutation and the corrective API calls with caller and time, at no extra charge | **Doc-verified 02/12** (S8): management events, 90 days, no charge to view; delivery about 5 minutes on average | check in the spike |
 | A16 | Enough of the 100 USD envelope and the 15 USD GPU and RDS lines remain | **02/12:** 2.39 USD read to 27/11; P7 window computed ≈ 1.44 USD (hours are an upper bound; `logging` and `other` not computed; Bills `PENDING`, 03/12); about 96 USD left | ledger on the day |
 
 # 3. Learning objectives
@@ -301,14 +301,14 @@ can serve as "detection", CloudTrail entries, any repeat correction. Evidence:
 first. Raw CloudTrail and describe output (caller ARN, group and rule IDs) stay
 outside Git; the evidence holds only alias, UTC time, action and outcome.
 
-**D. ADRs and contract v0.2.0 (1.5 h)** — drift mechanism (D1–D4) and recovery
+**D. ADRs and contract 0.3.0 (1.5 h)** — drift mechanism (D1–D4) and recovery
 (D5–D9), written from the spike result, accepted by the owner.
 
-- [ ] EXPERIMENT_PLAN v0.2.0, D13 items (c)–(i): drafted and approved by the owner
-      before W1.
+- [x] EXPERIMENT_PLAN 0.3.0, D13 items (c)–(i): drafted and approved by the owner
+      before window 03/12. Approved 02/12 about 15:15Z (EXPERIMENT_PLAN §15.10, PR #126).
 - [ ] D13 items (a)–(b) (H4 mutation, its end event, the `--poll` value): written
       from the spike and approved by the owner right after it, **before the first
-      dry trial of P8-T2 C** and before the pilot (a stop point in the W1 runbook;
+      dry trial of P8-T2 C** and before the pilot (a stop point in the window 03/12 runbook;
       without the approval P8-T2 C moves to a later window). If M2 or M3 is
       registered, the change is recorded under ver3 §15.2 and the M1 result is
       kept and reported on its own.
@@ -434,7 +434,7 @@ shared database; a snapshot or instance without the recovery prefix.
 
 - [ ] First, if the owner took the D14 proposal: R1 least privilege applied and
       the access negatives rerun, before the pilot set. If D14 is deferred, the
-      W3 window request states that the campaign role is still broad.
+      request for window 05/12 states that the campaign role is still broad.
 - [ ] Pilot set per D12, all `official=false`, `WARMUP_NOT_OFFICIAL`.
 - [ ] Isolation suite once at the pilot commit.
 - [ ] Cycle-time table: per experiment, `t0` to end, cleanup, inventory, total;
@@ -451,7 +451,7 @@ shared database; a snapshot or instance without the recovery prefix.
       profile; clock check; inventory, Budget, remaining envelope, teardown
       owner; positive smoke for each path; timeouts, success checks, exclusion
       codes, evidence paths; no open redaction finding.
-- [ ] EXPERIMENT_PLAN v0.2.0 (approved in P8-T1 D) unchanged since its approval.
+- [ ] EXPERIMENT_PLAN 0.3.0 (approved in P8-T1 D) unchanged since its approval.
 - [ ] Window plan and priced estimate for P9 from the cycle-time table; go or
       no-go against the remaining envelope.
 - [ ] Freeze record; owner approval with timestamp; Git tag per D15.
@@ -512,7 +512,7 @@ D1 and D13 (a)–(b) are approved as rules: their concrete values are written af
 
 | ID | Decision | Proposal | Why | Alternative |
 |---|---|---|---|---|
-| D1 | The H4 mutation | Decide after the spike. If the spike confirms §10: register M2 or M3 (a change to a declared rule) as the H4 mutation through an ADR, EXPERIMENT_PLAN v0.2.0 and a ver3 §15.2 change record, approved before the first P8-T2 C dry trial; report M1 (added rule not removed) separately as a limitation with its own evidence. The choice follows reconcile ownership, never latency (P8-T1 C) | Keeps the pinned, already proven provider; the limit is a real finding about the tool | Keep M1 and add a mechanism that enforces an exclusive rule set: a newer provider resource if one exists, or the older community AWS provider whose Security Group has inline rules (a second, much larger provider package; compatibility unverified) |
+| D1 | The H4 mutation | Decide after the spike. If the spike confirms §10: register M2 or M3 (a change to a declared rule) as the H4 mutation through an ADR, EXPERIMENT_PLAN 0.3.0 and a ver3 §15.2 change record, approved before the first P8-T2 C dry trial; report M1 (added rule not removed) separately as a limitation with its own evidence. The choice follows reconcile ownership, never latency (P8-T1 C) | Keeps the pinned, already proven provider; the limit is a real finding about the tool | Keep M1 and add a mechanism that enforces an exclusive rule set: a newer provider resource if one exists, or the older community AWS provider whose Security Group has inline rules (a second, much larger provider package; compatibility unverified) |
 | D2 | Poll interval | Set the EC2 provider's `--poll` explicitly (proposal 60 s; jitter 5 % of it is fixed in the binary), approved with D13 (a)–(b) before the first P8-T2 C dry trial, written in the run manifest and in the report next to every H4 number | Detection is poll-driven; with the 10-minute default (S4) H4 cannot be met and many trials would hit the 600 s stop | Provider default (H4 fails by design, reported as such) |
 | D3 | Lab ownership | Crossplane `provider-aws-ec2` owns one lab Security Group and its rule(s), delivered by Argo CD as platform objects (no kro, not a golden-path request). Terraform owns the provider role and the injector role | VERSION_MATRIX §3 selected this package for exactly this experiment; one owner per resource | A kro graph around the group |
 | D4 | Injector | A separate IAM role assumed from the owner's session, limited to lab-tagged groups | The actor is visible in CloudTrail as different from the controller; least privilege | The bootstrap role |
@@ -524,11 +524,11 @@ D1 and D13 (a)–(b) are approved as rules: their concrete values are written af
 | D10 | Sentinel and RPO | Writer adds a row every second; snapshot; writes continue for a fixed interval before the incident; RPO = incident time − last restored row time | Makes RPO non-zero and measurable from data, as EXPERIMENT_PLAN §6.1 defines it | Stop writes before the snapshot (RPO ≈ 0, less informative) |
 | D11 | Harness shape | Bash runners and a small Python analysis script in `experiments/`, no framework, no service | Matches the existing scripts; reproducible offline | pytest harness (ver3 §7 allows either) |
 | D12 | Pilot set | H1 × 2, H2 × 2, H4 × 3, one H5 pair, H6 × 1, suite × 1 | Every runner exercised; small enough for one window | A larger pilot |
-| D13 | Contract v0.2.0 items | (a) H4 mutation and its end event; (b) poll interval as a recorded factor; (c) the per-run cost definition of SPEC-P7 D4; (d) H5: a pair counts toward the five only if its optimized arm ran on Spot, other pairs are reported separately; (e) scale-down end restated without change: the workload Pod object is gone (in any phase), the Node object is gone and the EC2 batch instance is `terminated`; the latest of the three; (f) which trials serve several metrics (five optimized cost arms inside the 20 batch trials; manual batch baseline runs as baseline arms); (g) trial order and tenant alternation; (h) the Argo CD `t0` source; (i) whether a window starts with a declared warm-up run per blueprint, since every window is a new cluster with a cold image cache | Each is a gap or ambiguity in v0.1.0 that would otherwise be decided after seeing data. Timing: (c)–(i) approved before W1; (a)–(b) approved right after the spike, before the first P8-T2 C dry trial (P8-T1 D) | Leave v0.1.0 and decide case by case (not acceptable under ver3 §15.2) |
-| D14 | R1 least privilege | Do it in P8 as the first step of P8-T4.2, before the pilot set, then rerun the access negatives | An IAM change after the freeze would invalidate the precondition "access tests rerun after IAM changes" | At DRF-29, with the campaign on the broad role; the W3 window request and the report state it |
+| D13 | Contract 0.3.0 items | (a) H4 mutation and its end event; (b) poll interval as a recorded factor; (c) the per-run cost definition of SPEC-P7 D4; (d) H5: a pair counts toward the five only if its optimized arm ran on Spot, other pairs are reported separately; (e) scale-down end restated without change: the workload Pod object is gone (in any phase), the Node object is gone and the EC2 batch instance is `terminated`; the latest of the three; (f) which trials serve several metrics (five optimized cost arms inside the 20 batch trials; manual batch baseline runs as baseline arms); (g) trial order and tenant alternation; (h) the Argo CD `t0` source; (i) whether a window starts with a declared warm-up run per blueprint, since every window is a new cluster with a cold image cache | Each is a gap or ambiguity in v0.1.0 that would otherwise be decided after seeing data. Timing: (c)–(i) approved before window 03/12; (a)–(b) approved right after the spike, before the first P8-T2 C dry trial (P8-T1 D) | Leave v0.1.0 and decide case by case (not acceptable under ver3 §15.2) |
+| D14 | R1 least privilege | Do it in P8 as the first step of P8-T4.2, before the pilot set, then rerun the access negatives | An IAM change after the freeze would invalidate the precondition "access tests rerun after IAM changes" | At DRF-29, with the campaign on the broad role; the request for window 05/12 and the report state it |
 | D15 | Freeze tag | Annotated tag `campaign-v1` on the frozen commit, pushed by the owner's instruction | ver3 §15.2 | Commit SHA only |
 | D16 | P8 gross cap | 8 USD for all P8 windows and retries; GPU 0 (ADR-0009, quota denied) | §11 | — |
-| D17 | Schedule and windows | Three windows: **W1 03/12** P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **W2 04/12** recovery lab; **W3 05/12** pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost |
+| D17 | Schedule and windows | Three L3 windows, named like P4 and P7 (run ID `P8-L3-<date>-01`): **window 03/12** (`P8-L3-20261203-01`) P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **window 04/12** (`P8-L3-20261204-01`) recovery lab; **window 05/12** (`P8-L3-20261205-01`) pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost |
 
 ## 9.2. Traceability
 
@@ -590,7 +590,7 @@ Consequences for the owner's decision D1:
 
 | Option | H4 as written in ver3 | Cost |
 |---|---|---|
-| Register a change to a declared rule (M2 or M3) | The hypothesis text "returns to the declared state" still holds; the scenario text of §9.3 and the end event change, through an ADR and contract v0.2.0 before any official trial | The security story is weaker: an attacker's added rule is not reverted. This must be said in the report |
+| Register a change to a declared rule (M2 or M3) | The hypothesis text "returns to the declared state" still holds; the scenario text of §9.3 and the end event change, through an ADR and contract 0.3.0 before any official trial | The security story is weaker: an attacker's added rule is not reverted. This must be said in the report |
 | Keep M1 and add an exclusive mechanism | Unchanged | A new provider or resource to pin, test and explain; possibly hundreds of extra CRDs on a small node (ver3 §6.2 warns against this) |
 | Keep M1 with the pinned provider | Unchanged | H4 is expected to fail 0/20; a valid, honest result, but it uses 20 trials to show what the spike shows in one |
 
@@ -619,9 +619,9 @@ not a bound. Unit prices from COST_PLAN §5.2 (`db.t4g.micro` 0.016 USD/h, RDS g
 
 | Window (D17) | Stack hours | Other | Estimate |
 |---|---:|---:|---:|
-| W1: P8-T0, spike, drift lab | 4.5 | — | 1.5 |
-| W2: recovery lab | 4.5 | up to 2 recovery instances × 4 h ≈ 0.15; snapshots and secrets in cents | 1.7 |
-| W3: pilot and freeze | 7 | recovery 0.10; CPU batch runs and one pair ≈ 0.10 | 2.6 |
+| window 03/12: P8-T0, spike, drift lab | 4.5 | — | 1.5 |
+| window 04/12: recovery lab | 4.5 | up to 2 recovery instances × 4 h ≈ 0.15; snapshots and secrets in cents | 1.7 |
+| window 05/12: pilot and freeze | 7 | recovery 0.10; CPU batch runs and one pair ≈ 0.10 | 2.6 |
 | **Total** | | | **5.8** |
 
 Proposed cap (D16): 8 USD, no GPU. One recovery trial costs about 0.05 USD outside
@@ -675,7 +675,7 @@ the cluster time.
 | S3 | A snapshot restore always creates a new DB instance; the default security group and parameter group apply unless specified; data loads lazily after `available`; changing storage type slows the restore | [RDS: restoring to a DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_RestoreFromSnapshot.html) | 2026-11-16 | `DOC_VERIFIED` |
 | S4 | EC2 provider flags: `--poll` default `10m` (per resource), jitter 5 % of it hard-coded; `--sync` default `1h`; `--max-reconcile-rate` default `100` | [`cmd/provider/ec2/zz_main.go`, tag v2.8.1](https://github.com/crossplane-contrib/provider-upjet-aws/blob/v2.8.1/cmd/provider/ec2/zz_main.go) | 2026-12-02 | `SOURCE_VERIFIED`; installed `--help` in P8-T1 B |
 | S5 | `db.t4g.micro` 0.016 USD/h; RDS gp3 0.115 USD/GB-month; extra backup storage 0.095 USD/GB-month | COST_PLAN §5.2 | 2026-09-28 | `PRICE_API_VERIFIED`; recheck |
-| S6 | Secrets Manager price per secret and per call | — | not looked up (also open in SPEC-P4 P4-T1 B) | `UNVERIFIED` |
+| S6 | Secrets Manager: 0.40 USD per secret-month; 0.05 USD per 10 000 API requests | AWS public price list `AWSSecretsManager`, `us-east-1`, publication 2026-11-25 | 2026-12-02 | `PRICE_LIST_VERIFIED` |
 | S7 | RDS restore duration for this shape | — | not measured | `ASSUMPTION` |
-| S8 | CloudTrail event history content, delay and price | — | not looked up | `UNVERIFIED` |
-| S9 | Argo CD default Git polling interval for the pinned version | — | not looked up | `UNVERIFIED` |
+| S8 | CloudTrail event history: last 90 days of management events per Region, no charge to view, no data events; delivery within about 5 minutes on average | AWS CloudTrail User Guide ("How CloudTrail works", "Working with CloudTrail event history") | 2026-12-02 | `DOC_VERIFIED` |
+| S9 | Argo CD v3.5.7: `timeout.reconciliation: 120s`, `timeout.reconciliation.jitter: 60s`; Application `status.history[].deployStartedAt` per revision | `docs/operator-manual/argocd-cm.yaml` and `pkg/apis/application/v1alpha1/types.go` at v3.5.7 | 2026-12-02 | `SOURCE_VERIFIED` |
