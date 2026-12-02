@@ -20,8 +20,8 @@ Candidate of 02/12/2026. Started from the Fable draft of 16/11 (branch
 `claude/specs-p5-p9-draft-ecc762`) and rechecked against `main` `a0885d7`: §2 now
 records what P4–P7 actually proved, §9.1 adds D17 (schedule and windows), §5 adds
 P8-T0 (the P7 carry-over), §11 uses the measured P7 window cost. Codex round 1 (REQUEST CHANGES, 2 HIGH,
-4 MEDIUM) and round 2 (1 MEDIUM, 1 LOW) are answered in this revision (§9.3). It becomes the active contract only
-after the second agent approves it and the owner decides §9.1. Nothing in ver3 is
+4 MEDIUM) and round 2 (1 MEDIUM, 1 LOW) are answered in this revision (§9.3). Codex approved it in round 3 (`c44726c`).
+It becomes the active contract once the owner decides §9.1. Nothing in ver3 is
 reduced.
 
 **P7 carry-over (owner, 02/12: "phải làm cho bằng được").** SPEC-P7 scenario 1
@@ -553,9 +553,9 @@ Codex round 1 on `a539343` (02/12): REQUEST CHANGES, 2 HIGH (application switch,
 SQL target guard) and 4 MEDIUM (scale-down end, H4 lock time, restore parameters
 and source reset, D14 order) plus LOWs. Round 2 on `e61e070`: both HIGH and all
 round 1 MEDIUM closed; REQUEST CHANGES for 1 MEDIUM (RTO end before checksum) and
-1 LOW (§4 cleanup vs D5). Both are answered in this revision. Recorded verbatim
-with the responses in `docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md`. Round 3
-is pending; the owner decides §9.1 after approval.
+1 LOW (§4 cleanup vs D5), both answered. Round 3 on `c44726c`: **APPROVE**, no new
+finding. Recorded verbatim with the responses in
+`docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md`. Next: the owner decides §9.1.
 
 # 10. Why the H4 mutation may need to change
 

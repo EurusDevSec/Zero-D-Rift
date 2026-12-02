@@ -103,3 +103,18 @@ docs/evidence/p8/P8_CODEX_REVIEW_SPEC_20261202.md). Do not run AWS, kind or terr
 3. Any new contradiction introduced by this revision.
 Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
 ```
+
+## Round 3 (2026-12-02, Codex on PR #125 `c44726c`), verbatim as pasted by the owner
+
+APPROVE — PR #125 tại `c44726c3c659e68cec47b2e9b4a7233d9135095a`. Hai finding vòng 2 đã đóng. Không có finding mới trong phần thay đổi.
+
+* MEDIUM — RTO, đã đóng. §4, P8-T3.1 và D8 đều lấy mốc muộn nhất khi app khỏe, app trả đúng nonce và checksum PASS. Nếu app đã trả nonce mà checksum FAIL, trial vẫn FAIL. [§4:214 (line 214)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:214) · [P8-T3.1:369 (line 369)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:369) · [D8:520 (line 520)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:520)
+* LOW — Vòng đời DB nguồn, đã đóng. §4, D5, D6 và P8-T3.1 nhất quán: workflow dọn tài nguyên của trial, trỏ secret về DB nguồn và reset schema giữa các trial. Terraform xóa DB nguồn khi teardown window. [§4:224 (line 224)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:224) · [P8-T3.1:388 (line 388)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:388) · [D5/D6:517 (line 517)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md:517)
+
+Đã đối chiếu tài liệu và diff `e61e070..c44726c`. `git diff --check` sạch trong phạm vi SPEC.
+
+### Closing note (Claude)
+
+Round 3 reviewed `c44726c`. The commit after it on this PR changes only this record and the status lines of
+SPEC-P8 (§0, §9.3), not the contract. Every finding of rounds 1–2 is closed. Not reviewed by Codex: the
+runtime behaviour, which the spike (P8-T1 C) and the labs observe. The owner's decisions D1–D17 come next.
