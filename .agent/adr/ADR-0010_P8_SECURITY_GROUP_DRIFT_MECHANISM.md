@@ -74,6 +74,9 @@ ADR này không cấp quyền cài đặt, apply Terraform, đổi IAM hay chạ
 - Thời gian phát hiện bị chặn dưới bởi poll. Mọi con số H4 phải đi kèm giá trị `--poll`.
 - `managementPolicies` là đường xoá duy nhất. Teardown xoá qua Git (P8-T2 C), sau đó inventory phải
   thấy SG đã mất.
+- Nếu chọn phương án B, xoá object qua Git **không đủ**, vì SG mặc định chỉ mất khi VPC của nó mất.
+  Teardown phải xoá VPC lab, rồi inventory xác nhận cả hai: VPC lab không còn và SG mặc định của nó
+  cũng không còn.
 
 # Status and next action
 

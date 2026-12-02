@@ -77,8 +77,10 @@ ADR này không cấp quyền apply, đổi IAM hay chạy window AWS nào.
 - App P4 phải sửa (P8-T3.1) và có unit test cho từng hành vi ở mục 4. Diễn tập kind với hai PostgreSQL
   (cũ vẫn chạy, mới có nonce) chứng minh logic reconnect; nó không chứng minh gì về RDS.
 - Thời gian restore của RDS (S7) chưa đo; P8-T3.2 đo. Không đặt mục tiêu RTO hay RPO.
-- Mỗi trial phải để lại inventory sạch (không còn instance hay snapshot tiền tố recovery) trước trial
-  sau. Hết window thì Terraform huỷ instance nguồn cùng module.
+- Mỗi trial phải để lại inventory sạch trước trial sau: không còn **instance restore** và **snapshot**
+  của trial đó. Instance nguồn vẫn còn, vì D5 giữ nó để reset. Hết window thì Terraform huỷ instance
+  nguồn cùng module, và inventory cuối window phải không còn instance hay snapshot nào có tiền tố
+  recovery.
 
 # Status and next action
 

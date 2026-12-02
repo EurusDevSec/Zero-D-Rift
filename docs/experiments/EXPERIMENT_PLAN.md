@@ -520,8 +520,28 @@ Variable compute of one run is computed by `experiments/lib/cost_calc.py` under
 per instance  = Σ over price segments (billed seconds in segment / 3600 × USD per hour)
               + root volume GB × billed seconds × (USD per GB-month / seconds in that month)
 billed seconds = max(60, ceil(termination − launch))
-per run       = Σ over every batch EC2 instance attributed to the run (tag RunId)
+per arm       = Σ over every batch EC2 instance attributed to the arm (rule below)
 ```
+
+- Attributing instances to an arm. A tag alone is not enough: the baseline instance carries the
+  `RunId` of its manual run (`BASELINE_BATCH_MANUAL.md`), but the `EC2NodeClass` tags are static and
+  carry no trial `RunId`. Arms never overlap: trials run one at a time (§4.1) and the next arm starts
+  only after the previous cost window closed (§15.5). An instance belongs to an arm when both lists
+  below name it:
+  - **Claim list.** For the optimized arm, the runner records, while the arm runs, every Karpenter
+    `NodeClaim` created after the arm's request, with its creation time and `providerID`. NodeClaims
+    are deleted with their node, so they are recorded during the arm, not afterwards. For the
+    baseline arm, the claim list is the instance launched by the manual runbook, found by its `RunId`
+    tag.
+  - **EC2 list.** The P7 collector lists every batch-role instance whose life overlaps the arm window
+    (from the request, or the manual launch, to the close of the cost window).
+  - The two lists must be equal. Then `cost_attribution=MATCHED` and the manifest records the
+    instance aliases of the arm. Otherwise the arm is `cost_attribution=UNATTRIBUTED`. That happens
+    when an instance is in only one list, when it overlaps two arms, or when a claim has no EC2
+    record. The pair stays in the ledger but gets no ratio and is not a valid H5 pair. Item (d)
+    counts it among the attempts with missing data. A run of `cost_calc.py` that succeeds is not, on
+    its own, proof that every instance of the arm was counted.
+  - Raw instance IDs stay outside Git, as in P7. Evidence holds only the aliases.
 
 - On-Demand price: AWS Price List, recorded in the run manifest. Spot price: Spot price history for
   the instance type and AZ of the run, integrated as a step function over the run, never averaged.
@@ -539,22 +559,44 @@ per run       = Σ over every batch EC2 instance attributed to the run (tag RunI
 - A pair counts toward the five pairs of the **primary** H5 ratio only if every batch instance of its
   optimized arm ran with capacity type `spot` (from the EC2 instance, recorded as
   `capacity_type`).
-- A pair whose optimized arm fell back to On-Demand is a valid observation, not an exclusion: it is
-  kept with `h5_pair_class=ON_DEMAND_FALLBACK`, shown in its own row of the cost table with its own
-  ratio, and one more pair is run to reach five Spot pairs.
-- Guard against bias: the report always shows, next to the primary ratio, the ratio over **all**
-  pairs run (Spot and fallback) and the fallback count. If the two ratios lead to different PASS/FAIL
-  readings, the H5 conclusion says so in words.
-- A capacity failure that prevents the optimized arm from completing remains an included failure
-  (§11.1), not a fallback.
+- A pair whose optimized arm fell back to On-Demand is a valid observation, not an exclusion. It is
+  kept with `h5_pair_class=ON_DEMAND_FALLBACK` and shown in its own row of the cost table with its
+  own ratio.
+- A pair whose arm did not complete is `h5_pair_class=INCOMPLETE`. This covers a capacity failure of
+  the optimized arm, which stays an included H2/H3 failure (§11.1), not a fallback. A pair whose cost
+  is `UNATTRIBUTED` or missing (§15.2) is also `INCOMPLETE`. A valid Spot pair is
+  `h5_pair_class=SPOT`.
+- **Reserve pairs, fixed before data.** The freeze record (§12.2) lists, before the first official
+  trial:
+  - the five planned pairs, plus **at most three reserve pairs** (pairs 6, 7 and 8), with their run
+    IDs and arm order (item (g): pairs 6 and 8 run optimized first, pair 7 baseline first);
+  - the trigger: a reserve pair runs only when an earlier pair ends `ON_DEMAND_FALLBACK` or
+    `INCOMPLETE`. The class is known from `capacity_type` and completion, before any ratio is
+    computed. A pair's ratio never triggers a reserve pair;
+  - the stop point: no pair runs once five `SPOT` pairs exist, and no pair runs after pair 8.
+- **Reserve pairs serve H5 only.** The optimized arm of a reserve pair uses the H2 profile, but it is
+  not one of the 20 H2/H3 trials. The report shows it as a supplementary H2 observation, outside the
+  H2/H3 primary sample. The 20 H2/H3 trials and the five pre-declared pairs inside them (§15.5) do
+  not change.
+- **Reporting.** The primary H5 ratio covers the `SPOT` pairs and is labelled "pairs completed on
+  Spot". The report always shows four more numbers next to it:
+  - the ratio over all pairs with complete, attributed cost (`SPOT` and `ON_DEMAND_FALLBACK`);
+  - the fallback count;
+  - the count of `INCOMPLETE` attempts;
+  - the number of pairs run.
+
+  If the two ratios lead to different PASS/FAIL readings, the H5 conclusion says so in words. If the
+  plan ends (pair 8 run) with fewer than five `SPOT` pairs, H5 is `INCONCLUSIVE`, and every number
+  above is still reported.
 
 ### 15.4. Item (e): node scale-down end, restated without change
 
 - `t0`: the Job's `Complete` condition time, or the locked queue-zero event (§6).
 - End: the **latest** of three observations: the workload Pod object is gone (in any phase, not only
   `Succeeded`); the Node object is gone; the EC2 batch instance is in state `terminated`.
-- The EC2 state is polled at 5 s (§6); the end time is the first poll that sees `terminated`,
-  with the poll interval as its uncertainty.
+- Each observation is polled at 5 s (§6). The **EC2 observation** is the first poll that sees
+  `terminated`, with the poll interval as its uncertainty. It is not the end time on its own: if the
+  Pod or the Node is still present at that poll, the end waits for the last of them to be gone.
 - Timeout 1,800 s, unchanged. This restates §6 in measurable terms; it adds no new condition.
 
 ### 15.5. Item (f): trials that serve several metrics
@@ -568,8 +610,9 @@ per run       = Σ over every batch EC2 instance attributed to the run (tag RunI
 | the five manual batch baseline runs (§5.3) | baseline arm of the five H5 pairs, and manual interaction counts | freeze record: pair mapping |
 
 The mapping, including which H2 trial number pairs with which baseline run, is in the freeze record
-before the first official trial and is never changed after a cost is seen (§7). Extra pairs needed by
-item (d) use H2-profile runs appended to the plan, mapped the same way before they run.
+before the first official trial and is never changed after a cost is seen (§7). The reserve pairs of
+item (d) are in the same freeze record, with their run IDs and mapping. They serve H5 only and are
+not H2/H3 trials.
 
 ### 15.6. Item (g): trial order and tenant alternation
 
@@ -582,22 +625,45 @@ item (d) use H2-profile runs appended to the plan, mapped the same way before th
 - The run plan in the freeze record lists the run IDs of each window in order, by experiment block.
   The order is set from the pilot cycle times and never changed because of a result. A failed trial
   is followed by the next planned trial. A replacement for an excluded trial (§11.2) is appended at
-  the end of the plan and takes the tenant of its own trial number.
+  the end of the plan with a new run ID. It takes the tenant of the slot it replaces, so the included
+  sample keeps 10 and 10.
+- The optimized arm of reserve pair `k` (item (d)) uses `tenant-a` for odd `k` and `tenant-b` for
+  even `k`.
 
 ### 15.7. Item (h): the Argo CD `t0` for H1, H2 and H3
 
-- `t0` = `deployStartedAt` of the first entry of `status.history` of the Application that syncs
-  `gitops/requests` (`zdr-requests`) whose `revision` equals the request commit. It is an API
-  timestamp with one-second precision that stays readable after the trial (Argo CD v3.5.7,
-  VERSION_MATRIX §12, S9).
-- Cross-check: the runner also polls `status.reconciledAt` and `status.sync.revision` at 5 s and
-  records the first poll that shows the commit. Fallback when no history entry exists:
-  `status.operationState.startedAt` if that operation's revision is the commit; otherwise the start
-  evidence is missing and the trial is `EVIDENCE_PIPELINE_FAILURE` (§11.2), not a guessed `t0`.
-- After pushing the commit, the runner records the push time and requests a normal refresh of the
-  Application, so a trial does not wait up to 3 minutes for the Git poll (S9). This changes cycle time,
-  not the measured interval, because `t0` is when Argo CD acts on the revision. The refresh counts in
-  `automated_actions_count`.
+§6 registers `t0` as the moment Argo CD **first observes** the request revision. This item measures
+exactly that, not the start of the sync. The sync starts later, and Argo CD v3.5.7 writes a
+`status.history` entry only after a successful sync (`controller/sync.go`, `persistRevisionHistory`
+under `state.Phase.Successful()`).
+
+- **Measurement.** From the push, the runner reads the Application that syncs `gitops/requests`
+  (`zdr-requests`) every 5 s. At the first read where `status.sync.revision` equals the request
+  commit, `t0` = `status.reconciledAt` of that same read, with `t0_source=argocd_reconciled_at`.
+  Argo CD writes `reconciledAt` and `sync.revision` together when it compares the Application with
+  the latest Git revision (`controller/appcontroller.go`, v3.5.7). The comparison does not depend on
+  whether the sync later succeeds.
+- **Precision.** This is an observation, and it is approximate. If Argo CD compared the Application
+  again between the first comparison and the read, `reconciledAt` is late by at most one read
+  interval. The runner therefore also records `t0_lower_bound_utc`, the time of the previous read
+  that did not yet show the commit. The true first observation lies between the two. The report
+  states this 5 s bound, which is the poll uncertainty of §6, next to the H1/H2 numbers. The method
+  is locked before window 03/12 and does not change during collection.
+- **Not observed.** Suppose the reads succeed but none shows the commit within the H1/H2 timeout,
+  counted from the push. Then the trial is `FAILED_TIMEOUT` with `t0_source=runner_push`, and `t0` is
+  the push time. It is an included failure: Argo CD not seeing a pushed commit is a fault of the
+  system under test. Only when the reads themselves failed is the start evidence missing, giving
+  `EVIDENCE_PIPELINE_FAILURE` (§11.2).
+- **After `t0`.** A sync error, a missing history entry or an error condition after `t0` is an
+  included failure (§11.1). It stays in the H3 denominator and is never an exclusion.
+- **Cross-check, not `t0`.** For a successful sync the runner also records `deployStartedAt` of the
+  history entry for the commit, or `status.operationState.startedAt`. The report shows the sync wait
+  (`deployStartedAt − t0`) per trial.
+- **Refresh, a fixed runner step.** In every official trial, right after the push, the runner
+  records the push time and requests one normal refresh of the Application. It does this the same way
+  every time, as part of the frozen runner. A trial then does not wait up to 3 minutes for the Git
+  poll (S9). The refresh changes cycle time, not what the interval measures, because `t0` is when
+  Argo CD observes the revision. It counts in `automated_actions_count`.
 
 ### 15.8. Item (i): warm-up per window
 
@@ -614,8 +680,10 @@ item (d) use H2-profile runs appended to the plan, mapped the same way before th
 ### 15.9. Manifest fields added (§8)
 
 `provider_poll_interval_s` (H4), `secret_reload_seconds` (H6, SPEC-P8 D8), `capacity_type` per
-instance and `h5_pair_class` (H5), `tenant_alias` (already in Environment), `t0_source`
-(`argocd_history` | `argocd_operation`), `window_id`, `window_trial_position`. The P8-T4.1 manifest
+instance, `h5_pair_class` (`SPOT` | `ON_DEMAND_FALLBACK` | `INCOMPLETE`), `h5_pair_kind` (`planned` |
+`reserve`) and `cost_attribution` (`MATCHED` | `UNATTRIBUTED`) (H5), `tenant_alias` (already in
+Environment), `t0_source` (`argocd_reconciled_at` | `runner_push`), `t0_lower_bound_utc`,
+`argocd_deploy_started_at_utc` (cross-check), `window_id`, `window_trial_position`. The P8-T4.1 manifest
 writer emits them; `schema_version` is raised there.
 
 ### 15.10. Approval record
