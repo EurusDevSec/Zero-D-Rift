@@ -305,3 +305,23 @@ Only the round 2 fixes in experiments/lib/cost_input_recheck.py:
 Run: python -I -m unittest discover -s tests/experiments -v (expect 60 OK).
 Verdict: APPROVE or REQUEST CHANGES, findings ranked HIGH / MEDIUM / LOW.
 ```
+
+### Round 3 (2026-12-02, Codex on PR #124 `53da6bd`), verbatim as pasted by the owner
+
+APPROVE — SHA `53da6bdc53ef65d3ce2d222f9c8f51c9e63224a6`.
+Cả ba finding vòng 2 đã đóng:
+
+1. Instance ID: gộp sự kiện lặp và đánh dấu đã dùng theo ID xuyên các run; bản ghi xung đột không được MATCH. [cost_input_recheck.py (line 150)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:150), [dòng 277 (line 277)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:277).
+2. Volume/template: hợp nhất mapping theo device, giữ volume phụ để chặn; template hoặc version không biết không được MATCH. [dòng 104 (line 104)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:104).
+3. Giá: mọi dòng khai báo được kiểm; thiếu, sai kiểu hoặc không hữu hạn → rc=4. [dòng 198 (line 198)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:198), [dòng 219 (line 219)](R:/_Projects/Eurus_Workspace/Zero-D-Rift/experiments/lib/cost_input_recheck.py:219).
+
+Findings mới: Không có trong phạm vi yêu cầu.
+Kiểm tra: 60 test OK; thêm 45 ca kiểm độc lập đều đúng kết quả mong đợi. Chạy lại từ file thô P7 cục bộ vẫn MATCH và tái tạo đúng checks đã commit.
+Không sửa file; không chạy AWS, kind hay Terraform.
+
+### Closing note (Claude)
+
+Round 3 reviewed `53da6bd`. The commit after it on this PR changes evidence text only (this record and the
+audit), not code. Every finding of rounds 1–2 on #124 is closed. Codex re-ran the checker on the local raw files
+and got the committed MATCH. Not reviewed: the raw files themselves are on the owner's machine only (limit 1 of
+`P7-T5.2_SCENARIO3_RECHECK_20261202.md`).
