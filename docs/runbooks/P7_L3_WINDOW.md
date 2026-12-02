@@ -24,7 +24,9 @@ Không ghi account ID, IP, ARN, queue URL, host RDS hay tên node vào đây, v�
 ```
 WINDOW REQUEST — P7 L3 (riêng, không gộp P8)
 RunId:             P7-L3-YYYYMMDD-01
-Bắt đầu:           YYYY-MM-DD HH:MM Asia/Saigon (= HH:MM UTC)        ← bạn chọn
+Bắt đầu:           YYYY-MM-DD HH:MM Asia/Saigon (UTC+7) = giờ đó − 7 giờ theo UTC  ← bạn chọn
+                   ví dụ 14:00 Asia/Saigon = 07:00Z; kết thúc 19:00 Asia/Saigon = 12:00Z
+UTC dùng ở:        EXPIRES_AT, run.tfvars expires_at, tag ExpiresAt (luôn có hậu tố Z); kiểm bằng `date -u -d "<giờ Z>"`
 Kết thúc cứng:     bắt đầu + 5 giờ; tag ExpiresAt = giờ này, dạng UTC ...Z
 Freeze-new-create: kết thúc cứng − 1,5 giờ (sau giờ này không tạo node, không bật request)
 Teardown owner:    HoangLV, có mặt suốt window
@@ -37,6 +39,7 @@ Plan:              <N> to add, 0 to change, 0 to destroy; shape sha256 <điền 
 Trần P7:           3,5 USD gross cho window này và mọi lần thử lại (thay D12, cần owner duyệt)
 P7 đã tiêu:        0 (mọi việc P7 trước đó chạy trên kind)
 Owner duyệt:       "Duyệt window P7-L3-YYYYMMDD-01, trần 3,5 USD" (gõ trong chat)
+Tag phân bổ (D5):  Active | chưa Active → duyệt riêng hay không, xem §3 (không nằm trong câu duyệt window)
 ```
 
 Chỉ apply khi đủ cả năm điều kiện:
@@ -66,8 +69,8 @@ Kiểm thêm:
 | Kiểm | Phải thấy |
 |---|---|
 | Quyền tạo node baseline (D7) | `aws ec2 run-instances --dry-run …` với đúng tham số của `BASELINE_BATCH_MANUAL.md` bước 2 (AMI, subnet và SG đọc **sau** apply, nên kiểm này làm ở B6) in `DryRunOperation`. `UnauthorizedOperation` thì dừng: thiếu `ec2:RunInstances` hoặc `iam:PassRole` cho instance profile node, phải sửa IAM (cần bạn duyệt riêng) |
-| Giá | On-Demand `m5.large`, `m6i.large` và Spot `m5.large` 7 ngày qua; lệch > 20 % so với §7 thì tính lại ước tính |
-| Tag phân bổ chi phí (D5) | **Bạn** mở Billing → Cost allocation tags: `Project` và `RunId` ở trạng thái `Active`. Chưa active thì bật ngay. Tag chỉ có hiệu lực từ lúc bật, không tính ngược |
+| Giá | On-Demand **và** Spot 7 ngày qua của cả ba type smoke có thể nhận (`m6i.large`, `m5.large`, `c6i.large`, allowlist của NodePool P6) và On-Demand `m5.large` cho baseline. Ước tính §7 dùng giá **cao nhất** trong ba type cho node smoke. Lệch > 20 % so với §7 thì tính lại ước tính và trần trước khi apply |
+| Tag phân bổ chi phí (D5) | **Bạn** mở Billing → Cost allocation tags và chỉ **đọc** trạng thái `Project`, `RunId`. `Active` thì ghi vào đơn. Chưa `Active`: Claude **không** bật và runbook **không** tự bật (SPEC-P7 biên âm 7: thay đổi billing của account cần bạn duyệt đúng thay đổi đó). Bạn chọn một trong hai: (a) gõ "Duyệt bật cost allocation tag Project và RunId" rồi tự bật trong console; tag chỉ áp cho usage từ lúc bật, nên ghi giờ bật vào evidence; (b) không bật: window vẫn chạy, đối soát chỉ ở mức window theo ngày (phương án thay thế của D5), ghi thành lệch trong evidence |
 | Prometheus và OpenCost trong Git | `bash gitops/check.sh` PASS (gồm luật 24: digest, không PV, không danh tính AWS) |
 
 ## 4. Luồng window
@@ -231,7 +234,7 @@ Làm `P6_L3_WINDOW.md` §5 F đủ năm bước. Thêm:
 | Khoản | USD/giờ | Nguồn |
 |---|---|---|
 | Stack P6 (EKS, 2 node system, RDS, IPv4, EBS) | ≈ 0,45 | `P6_L3_WINDOW.md` §7, đọc lại ở cổng |
-| Node smoke (Spot, khoảng 15 phút) | ≈ 0,05 | lịch sử giá Spot |
+| Node smoke (Spot, khoảng 15 phút; type cao giá nhất trong `m6i/m5/c6i.large`) | ≈ 0,05 | lịch sử giá Spot, đọc ở cổng |
 | Node baseline `m5.large` On-Demand + gp3 20 GB (khoảng 50 phút) | ≈ 0,10 | COST_PLAN §5.2 (28/09), đọc lại ở cổng |
 | Prometheus, OpenCost | 0 thêm | chạy trên node system có sẵn |
 | **Tổng** | 5 giờ × 0,45 + khoảng 0,1 ≈ **2,4–2,6 USD** | dưới trần đề xuất 3,5 USD |
