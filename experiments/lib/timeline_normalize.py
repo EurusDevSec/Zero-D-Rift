@@ -115,7 +115,10 @@ def build(raw, start, end, run_id, arm, pair_id, roles, volume_gb, gp3_price, sy
         if obj.get("kind") not in ("NodeClaim", "Node"):
             continue
         at = utc(e.get("eventTime") or e.get("lastTimestamp") or e.get("firstTimestamp"))
-        if at:
+        # Kubernetes keeps events for an hour, so the raw list also holds events from before
+        # the run (for example the system nodes joining at apply). Keep only the run window.
+        # EC2 launch/termination stay: they belong to an instance that overlaps the window.
+        if at and w0 <= dt.datetime.fromisoformat(at.replace("Z", "+00:00")) <= w1:
             ev(at, f"k8s_{obj['kind'].lower()}_{(e.get('reason') or 'event').lower()}", "kubernetes",
                e.get("type", ""), "timeline/events.jsonl")
     events.sort(key=lambda x: (x["event_at_utc"], x["event_type"]))

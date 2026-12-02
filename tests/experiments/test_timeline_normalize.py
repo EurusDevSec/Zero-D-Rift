@@ -38,6 +38,10 @@ def write_raw(d, instances):
         json.dump({"items": [
             {"involvedObject": {"kind": "NodeClaim", "name": "batch-spot-x"}, "reason": "Launched", "type": "Normal",
              "lastTimestamp": "2026-11-29T02:00:20Z", "message": f"launched {ID_BATCH} at 10.9.9.9"},
+            {"involvedObject": {"kind": "Node", "name": "n-sys"}, "reason": "RegisteredNode", "type": "Normal",
+             "lastTimestamp": "2026-11-29T00:35:00Z"},
+            {"involvedObject": {"kind": "Node", "name": "n-late"}, "reason": "NodeNotReady", "type": "Normal",
+             "lastTimestamp": "2026-11-29T03:30:00Z"},
             {"involvedObject": {"kind": "Pod", "name": "p"}, "reason": "Scheduled", "lastTimestamp": "2026-11-29T02:01:00Z"}]}, f)
 
 
@@ -89,6 +93,14 @@ class Normalize(unittest.TestCase):
         self.assertTrue(all(set(e) == keys for e in evs))
         self.assertEqual([e["event_type"] for e in evs][:3], ["ec2_launch", "ec2_launch", "k8s_nodeclaim_launched"])
         self.assertTrue(all(e["synthetic"] for e in evs))
+
+    def test_kubernetes_events_outside_the_window_are_dropped(self):
+        rc, out = self.run_main(BASE)
+        with open(os.path.join(out, "timeline", "events.jsonl")) as f:
+            evs = [json.loads(x) for x in f]
+        k8s = [e for e in evs if e["source"] == "kubernetes"]
+        self.assertEqual([e["event_type"] for e in k8s], ["k8s_nodeclaim_launched"])  # 00:35 and 03:30 dropped
+        self.assertIn("2026-11-29T00:30:00Z", [e["event_at_utc"] for e in evs if e["event_type"] == "ec2_launch"])
 
     def test_pipeline_into_cost_calc(self):
         rc, out = self.run_main(BASE)

@@ -2,13 +2,13 @@
 project: Zero D-Rift
 status: P7_SPEC_APPROVED
 active_phase: P7 (P6 closed 28/11)
-active_task: P7-T5.1 standalone L3 window (DRF-89), request in docs/runbooks/P7_L3_WINDOW.md, waiting for owner approval
+active_task: P7-T5.1 window P7-L3-20261202-01 closed, inventory CLEAN; Bills and delayed inventory 03/12 (DRF-89)
 active_feature: cost and utilization instrumentation, manual baselines (SPEC-P7)
 active_spec: .agent/specs/SPEC-P7_COST_OBSERVABILITY_AND_BASELINE.md
 current_learning: .agent/learning/CURRENT_STATUS.md
 mode: Coach
 authority: NO_INSTALL_NO_AWS_APPLY_UNTIL_TASK_GATES
-last_reviewed: 2026-11-28
+last_reviewed: 2026-12-02
 ---
 
 # Active Context
@@ -125,6 +125,12 @@ condition open, learning status not raised. Window prep: `window.sh` P4 accepts 
 `batch-config`; request `docs/runbooks/P7_L3_WINDOW.md` (≈ 2,5 USD, proposed cap 3,5 USD
 replacing D12, needs owner approval). Next: owner approves RunId, start time and cap; Claude
 drafts PR W1/W2 (tenant-a batch on/off), T−30 gate. P8 SPEC still pending after the window.
+02/12 (later): window `P7-L3-20261202-01` ran (`docs/evidence/p7/P7-T5.1_L3_WINDOW_20261202.md`). Apply 96, OpenCost
+idle 15 min, smoke PASS (Spot 426 s, 0.005295 USD computed), RAG baselines 142/151/149 s PASS, batch baseline PASS
+(On-Demand 3262 s, 0.088935 USD computed, 31 interactions with 3 runbook bugs), export 19 files hashed. PRs #115, #116
+merged in the window. Destroy 1 interrupted (laptop slept, DNS lost, 67 destroyed); recovered with force-unlock of its own
+lock and `state push errored.tfstate`; destroy 2 `28 destroyed` 09:55:57Z; inventory CLEAN 09:57Z. Next: delayed
+inventory and owner Bills 03/12, runbook-fix PR merge, P7 audit + Codex (DRF-90), teach-back incl. SPEC-P7 §8 hand pair.
 
 ## Context expansion
 

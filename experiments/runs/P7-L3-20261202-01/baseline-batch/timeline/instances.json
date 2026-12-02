@@ -1,0 +1,23 @@
+{
+ "instances": [
+  {
+   "alias": "baseline-1",
+   "capacity_type": "on-demand",
+   "instance_type": "m5.large",
+   "launch_utc": "2026-12-02T07:48:49Z",
+   "pool": null,
+   "role": "baseline",
+   "termination_source": "StateTransitionReason",
+   "termination_utc": "2026-12-02T08:43:11Z",
+   "volume_gb": "20",
+   "zone": "us-east-1b"
+  }
+ ],
+ "run_id": "BL-BATCH-20261202T074141Z",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-02T08:43:42Z",
+  "start_utc": "2026-12-02T07:41:55Z"
+ }
+}

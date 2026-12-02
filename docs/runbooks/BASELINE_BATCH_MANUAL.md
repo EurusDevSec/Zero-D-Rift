@@ -25,7 +25,7 @@ kiểm tra marker/checkpoint như P6. Profile khoá: [`batch-cpu-small-v1`](../.
 ## 0. Biến của window (một lần)
 
 ```bash
-cd /r/_Projects/Eurus_Workspace/Zero-D-Rift && export AWS_PROFILE=zdr-tf AWS_REGION=us-east-1 CL=zero-drift T=tenant-a
+cd /r/_Projects/Eurus_Workspace/Zero-D-Rift && export AWS_PROFILE=zdr-tf AWS_REGION=us-east-1 CL=zero-drift T=tenant-a   # AWS_REGION: hai Job ở bước 4 cần
 ```
 
 ```bash
@@ -58,31 +58,19 @@ aws sqs get-queue-attributes --queue-url "$QURL" --attribute-names ApproximateNu
 
 ## 2. Tạo một node On-Demand bằng CLI (D7)
 
-Tạo cùng AMI release với EC2NodeClass `batch`, cùng instance profile, subnet và security group (theo tag discovery):
+Tạo cùng AMI với EC2NodeClass `batch` (đọc từ `status.amis`; đường SSM theo tên release không tồn tại, window 02/12), cùng instance
+profile, subnet và security group (theo tag discovery):
 
 ```bash
-AMI=$(aws ssm get-parameter --name /aws/service/eks/optimized-ami/1.35/amazon-linux-2023/x86_64/standard/amazon-eks-node-al2023-x86_64-standard-1.35-v20261026/image_id --query Parameter.Value --output text); SUB=$(aws ec2 describe-subnets --filters Name=tag:karpenter.sh/discovery,Values=$CL --query 'Subnets[0].SubnetId' --output text); SG=$(aws ec2 describe-security-groups --filters Name=tag:karpenter.sh/discovery,Values=$CL --query 'SecurityGroups[0].GroupId' --output text); [[ -n "$AMI" && -n "$SUB" && -n "$SG" ]] && echo "inputs OK"
+AMI=$(kubectl get ec2nodeclass batch -o jsonpath='{.status.amis[?(@.name=="amazon-eks-node-al2023-x86_64-standard-1.35-v20261026")].id}'); SUB=$(aws ec2 describe-subnets --filters Name=tag:karpenter.sh/discovery,Values=$CL --query 'Subnets[0].SubnetId' --output text); SG=$(aws ec2 describe-security-groups --filters Name=tag:karpenter.sh/discovery,Values=$CL --query 'SecurityGroups[0].GroupId' --output text); [[ -n "$AMI" && -n "$SUB" && -n "$SG" ]] && echo "inputs OK"
 ```
 
-User data cho nodeadm. Nhãn `zero-drift.io/role=baseline` không NodePool nào có, nên Karpenter không tạo node cho Job này:
+User data cho nodeadm. Nhãn `zero-drift.io/role=baseline` không NodePool nào có, nên Karpenter không tạo node cho Job này.
+Một dòng `printf`, không heredoc (window 02/12): `aws.exe` của Windows không mở được file `/tmp` của Git Bash qua `file://`
+(nên dùng `cygpath -m`), dán heredoc nhiều dòng chèn thêm dòng trống vào MIME, và output của `aws.exe` có `\r` cuối dòng:
 
 ```bash
-UD=$(mktemp); read -r EP CA CIDR < <(aws eks describe-cluster --name $CL --query 'cluster.[endpoint,certificateAuthority.data,kubernetesNetworkConfig.serviceIpv4Cidr]' --output text); cat > "$UD" <<EOF
-MIME-Version: 1.0
-Content-Type: multipart/mixed; boundary="//"
-
---//
-Content-Type: application/node.eks.aws
-
-apiVersion: node.eks.aws/v1alpha1
-kind: NodeConfig
-spec:
-  cluster: {name: $CL, apiServerEndpoint: $EP, certificateAuthority: $CA, cidr: $CIDR}
-  kubelet:
-    flags: ["--node-labels=zero-drift.io/pool=batch,zero-drift.io/role=baseline", "--register-with-taints=zero-drift.io/batch=true:NoSchedule"]
---//--
-EOF
-unset EP CA CIDR; echo "user data OK"
+UD=$(cygpath -m "$(mktemp)" 2>/dev/null || mktemp); read -r EP CA CIDR < <(aws eks describe-cluster --name $CL --query 'cluster.[endpoint,certificateAuthority.data,kubernetesNetworkConfig.serviceIpv4Cidr]' --output text | tr -d '\r'); printf 'MIME-Version: 1.0\nContent-Type: multipart/mixed; boundary="//"\n\n--//\nContent-Type: application/node.eks.aws\n\napiVersion: node.eks.aws/v1alpha1\nkind: NodeConfig\nspec:\n  cluster: {name: %s, apiServerEndpoint: %s, certificateAuthority: %s, cidr: %s}\n  kubelet:\n    flags: ["--node-labels=zero-drift.io/pool=batch,zero-drift.io/role=baseline", "--register-with-taints=zero-drift.io/batch=true:NoSchedule"]\n--//--\n' "$CL" "$EP" "$CA" "$CIDR" > "$UD"; unset EP CA CIDR; grep -qE 'cidr: [0-9./]+}$' "$UD" && echo "user data OK"
 ```
 
 ```bash
@@ -95,9 +83,11 @@ có tính interaction.
 ## 3. Node join, nhãn, taint, danh tính
 
 ```bash
-kubectl wait node -l zero-drift.io/role=baseline --for=condition=Ready --timeout=900s && kubectl get nodes -l zero-drift.io/role=baseline -L zero-drift.io/pool,node.kubernetes.io/instance-type -o custom-columns=READY:.status.conditions[-1].type,TAINT:.spec.taints[*].key,TYPE:.metadata.labels.node\\.kubernetes\\.io/instance-type
+DL=$(( $(date -u +%s) + 900 )); until kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || (( $(date -u +%s) >= DL )); do sleep 10; done; kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || echo "NO NODE after 900 s: stop rule"; kubectl wait node -l zero-drift.io/role=baseline --for=condition=Ready --timeout=900s && kubectl get nodes -l zero-drift.io/role=baseline -L zero-drift.io/pool,node.kubernetes.io/instance-type -o custom-columns=READY:.status.conditions[-1].type,TAINT:.spec.taints[*].key,TYPE:.metadata.labels.node\\.kubernetes\\.io/instance-type
 ```
 
+`kubectl wait` có selector thoát ngay khi chưa node nào khớp, nên vòng `until` đợi node đăng ký trước (window 02/12),
+tối đa 900 s. Thấy `NO NODE after 900 s` thì làm "Dọn khẩn" ở cuối runbook, không chờ thêm.
 **Phải thấy:** `Ready`, taint `zero-drift.io/batch`, `m5.large`. Danh tính workload: ServiceAccount `batch-train`
 (tenant) và `batch-submit` (`zdr-platform`) đã được `window.sh annotate` gắn role, giống nền tảng:
 
@@ -174,7 +164,7 @@ spec:
             - {name: TENANT, value: "$T"}
             - {name: REQUEST_ID, value: "$REQ"}
             - {name: RUN_ATTEMPT, value: "1"}
-            - {name: FAIL_PROFILE, value: "none"}
+            - {name: FAIL_PROFILE, value: "normal"}
             - {name: BUCKET, value: "$BKT"}
             - {name: QUEUE_URL, value: "$QURL"}
             - {name: AWS_REGION, value: "$AWS_REGION"}
@@ -188,10 +178,13 @@ spec:
 EOF
 ```
 
-Marker "process thực sự bắt đầu" là object `TRAINING_STARTED` trong S3, giống P6:
+Marker "process thực sự bắt đầu" là object `TRAINING_STARTED` trong S3, giống P6. Lệnh chờ dừng ở điều kiện **đầu tiên**
+(`SuccessCriteriaMet`/`Complete` hoặc `FailureTarget`/`Failed`); `--for=condition=complete` treo mãi nếu Job hỏng (window 02/12).
+Lệnh in `job OK (…)` hoặc `job NOT OK (…)`; hết giờ chờ cũng ra `NOT OK`. Chỉ sang bước 5 khi thấy `job OK`.
+`FAIL_PROFILE` chỉ nhận `normal` hoặc `fail-always`:
 
 ```bash
-kubectl -n $T wait job/batch-$REQ-1 --for=condition=complete --timeout=2700s; date -u +%T
+kubectl -n $T wait job/batch-$REQ-1 --for=jsonpath='{.status.conditions[0].type}' --timeout=2700s; c=$(kubectl -n $T get job batch-$REQ-1 -o jsonpath='{.status.conditions[0].type}'); date -u +%T; if [[ "$c" == SuccessCriteriaMet || "$c" == Complete ]]; then echo "job OK ($c)"; else echo "job NOT OK (${c:-no condition}): stop, do not go to step 5"; fi
 ```
 
 ## 5. Kiểm kết quả (cùng tiêu chí B04 của P6)
