@@ -6,7 +6,8 @@
 #   checks 14-17: P4 RDS, ingress, inline policies and trust (DRF-46);
 #   check 18: P5 vpc-cni network policy (DRF-68);
 #   checks 19-21: P6 queues, batch and Karpenter policies, trust, node role,
-#             interruption rules and discovery tags (DRF-77).
+#             interruption rules and discovery tags (DRF-77);
+#   check 22: P8 drift-lab policies and trust (DRF-93).
 # Builds small synthetic plan JSON in memory (no AWS, no Terraform), runs
 # plan_assert.sh on it and reads only the line of the guard under test; other
 # checks fail on the synthetic plan and are ignored.
@@ -180,6 +181,42 @@ p6 '(.resource_changes[] | select(.type == "aws_iam_role_policy" and .change.aft
 line="$(env ADMIN_WINDOW=1 P4_WINDOW=1 P6_WINDOW=1 bash "$pa" "$leak6" 2>/dev/null | grep -E "P6 policy attachment" | head -1 || true)"
 if [[ "$line" == "FAIL  P6 policy attachment: batch-keda:wrong-role" ]]; then echo "ok    p6-role-name-not-printed: $line"
 else echo "WRONG p6-role-name-not-printed: got '${line:-no line}'"; bad=1; fi
+
+# --- P8 (DRF-93) --------------------------------------------------------------
+# A synthetic P8 plan: the two drift-lab roles with the approved policies of
+# tests/p8_approved_policies.json and a fake account. Each case changes one thing.
+ok8="$(sed 's/ACCT/000000000000/g' tests/p8_approved_policies.json | tr -d '\015' | jq -c .policies)"
+p8good="$(jq -n --argjson ok "$ok8" '
+  def iss: "oidc.eks.us-east-1.amazonaws.com/id/TEST";
+  def rc(type; after): {mode: "managed", type: type, change: {actions: ["create"], after: after, after_unknown: {}}};
+  {resource_changes: [
+    rc("aws_iam_role"; {name: "zero-drift-p8-crossplane-ec2", assume_role_policy: ({Version: "2012-10-17", Statement: [{
+      Effect: "Allow", Action: "sts:AssumeRoleWithWebIdentity",
+      Principal: {Federated: ("arn:aws:iam::000000000000:oidc-provider/" + iss)},
+      Condition: {StringEquals: {(iss + ":aud"): "sts.amazonaws.com", (iss + ":sub"): "system:serviceaccount:crossplane-system:provider-aws-ec2"}}}]} | tojson)}),
+    rc("aws_iam_role"; {name: "zero-drift-p8-drift-injector", assume_role_policy: ({Version: "2012-10-17", Statement: [{
+      Effect: "Allow", Action: "sts:AssumeRole", Principal: {AWS: "arn:aws:iam::000000000000:role/zero-drift-bootstrap"}}]} | tojson)}),
+    rc("aws_iam_role_policy"; {name: "p8-crossplane-ec2", role: "zero-drift-p8-crossplane-ec2",
+      policy: ({Version: "2012-10-17", Statement: $ok["p8-crossplane-ec2"]} | tojson)}),
+    rc("aws_iam_role_policy"; {name: "p8-drift-injector", role: "zero-drift-p8-drift-injector",
+      policy: ({Version: "2012-10-17", Statement: $ok["p8-drift-injector"]} | tojson)})]}')"
+p8() { jq -c "$1" <<< "$p8good"; }
+pol8() { p8 "(.resource_changes[] | select(.type == \"aws_iam_role_policy\" and .change.after.name == \"$1\") | .change.after.policy) |= (fromjson | $2 | tojson)"; }
+tru8() { p8 "(.resource_changes[] | select(.type == \"aws_iam_role\" and .change.after.name == \"$1\") | .change.after.assume_role_policy) |= (fromjson | $2 | tojson)"; }
+expect8() { run_case "$1" "$2" "p8-$3" "$4" ADMIN_WINDOW=1 P8_WINDOW=1; }
+for g in "P8 policy attachment" "P8 policies known" "P8 policies approved" "P8 provider trust" "P8 injector trust"; do
+    expect8 PASS "$g" "good-${g// /-}" "$p8good"
+done
+expect8 FAIL "P8 policies approved" injector-no-tag-condition "$(pol8 p8-drift-injector '(.Statement[] | select(.Sid == "MutateLabGroupOnly")) |= del(.Condition)')"
+expect8 FAIL "P8 policies approved" provider-plus-RunInstances "$(pol8 p8-crossplane-ec2 '.Statement[0].Action += ["ec2:RunInstances"]')"
+expect8 FAIL "P8 policies approved" provider-create-any-vpc    "$(pol8 p8-crossplane-ec2 '(.Statement[] | select(.Sid == "CreateGroupInProjectVpc")) |= del(.Condition)')"
+expect8 FAIL "P8 policies approved" injector-policy-missing    "$(p8 '.resource_changes |= map(select(.change.after.name != "p8-drift-injector"))')"
+expect8 FAIL "P8 policy attachment" injector-policy-on-provider "$(p8 '(.resource_changes[] | select(.type == "aws_iam_role_policy" and .change.after.name == "p8-drift-injector") | .change.after.role) = "zero-drift-p8-crossplane-ec2"')"
+expect8 FAIL "P8 policies known"    provider-policy-unknown    "$(p8 '(.resource_changes[] | select(.type == "aws_iam_role_policy" and .change.after.name == "p8-crossplane-ec2") | .change) |= (.after.policy = null | .after_unknown = {policy: true})')"
+expect8 FAIL "P8 provider trust"    provider-other-sa          "$(tru8 zero-drift-p8-crossplane-ec2 '.Statement[0].Condition.StringEquals |= with_entries(if (.key | endswith(":sub")) then .value = "system:serviceaccount:crossplane-system:provider-aws-s3" else . end)')"
+expect8 INFO "P8 provider trust"    unknown-first-plan         "$(p8 '(.resource_changes[] | select(.type == "aws_iam_role" and .change.after.name == "zero-drift-p8-crossplane-ec2") | .change) |= (.after.assume_role_policy = null | .after_unknown = {assume_role_policy: true})')"
+expect8 FAIL "P8 injector trust"    injector-trusts-root       "$(tru8 zero-drift-p8-drift-injector '.Statement[0].Principal.AWS = "arn:aws:iam::000000000000:root"')"
+expect8 FAIL "P8 injector trust"    injector-second-statement  "$(tru8 zero-drift-p8-drift-injector '.Statement += [.Statement[0]]')"
 
 if (( bad )); then echo "RESULT: FAIL"; exit 1; fi
 echo "RESULT: PASS (guards only; plan_assert on a real plan is still required)"

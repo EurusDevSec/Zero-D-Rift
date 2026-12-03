@@ -1,0 +1,168 @@
+{
+ "_comment": "Approved P8 drift-lab inline policies (SPEC-P8 P8-T2 A, D3, D4, ADR-0010, DRF-93). ACCT stands for the account ID. Source of truth for tests/drift_lab.tftest.hcl (module statements must equal this file), scripts/plan_assert.sh check 22 (the plan must equal it) and tests/drift_iam_offline.sh (tests/drift_iam_matrix.json must hold on it). Rule resources carry no condition: AWS also authorizes the group in the same call, and the group statement needs the lab tag (window check: scripts/drift_iam_check.sh).",
+ "policies": {
+  "p8-crossplane-ec2": [
+   {
+    "Sid": "CreateGroupInProjectVpc",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:CreateSecurityGroup"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:vpc/*"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:ResourceTag/Name": "zero-drift",
+      "aws:ResourceTag/Project": "Zero-D-Rift"
+     }
+    }
+   },
+   {
+    "Sid": "CreateGroupOnlyWithLabTag",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:CreateSecurityGroup"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:security-group/*"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:RequestTag/zero-drift.io/lab": "drift-sg"
+     }
+    }
+   },
+   {
+    "Sid": "TagOnCreate",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:CreateTags"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:security-group/*",
+     "arn:aws:ec2:us-east-1:ACCT:security-group-rule/*"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "ec2:CreateAction": [
+       "AuthorizeSecurityGroupEgress",
+       "AuthorizeSecurityGroupIngress",
+       "CreateSecurityGroup"
+      ]
+     }
+    }
+   },
+   {
+    "Sid": "ManageLabGroupOnly",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:AuthorizeSecurityGroupEgress",
+     "ec2:AuthorizeSecurityGroupIngress",
+     "ec2:CreateTags",
+     "ec2:DeleteSecurityGroup",
+     "ec2:ModifySecurityGroupRules",
+     "ec2:RevokeSecurityGroupEgress",
+     "ec2:RevokeSecurityGroupIngress",
+     "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
+     "ec2:UpdateSecurityGroupRuleDescriptionsIngress"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:security-group/*"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+     }
+    }
+   },
+   {
+    "Sid": "RulesOfLabGroup",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:AuthorizeSecurityGroupEgress",
+     "ec2:AuthorizeSecurityGroupIngress",
+     "ec2:ModifySecurityGroupRules",
+     "ec2:RevokeSecurityGroupEgress",
+     "ec2:RevokeSecurityGroupIngress",
+     "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
+     "ec2:UpdateSecurityGroupRuleDescriptionsIngress"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:security-group-rule/*"
+    ]
+   },
+   {
+    "Sid": "TagLabRulesOnly",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:CreateTags"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:security-group-rule/*"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+     }
+    }
+   },
+   {
+    "Sid": "ReadOnly",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:DescribeNetworkInterfaces",
+     "ec2:DescribeSecurityGroupRules",
+     "ec2:DescribeSecurityGroups",
+     "ec2:DescribeTags",
+     "ec2:DescribeVpcs"
+    ],
+    "Resource": [
+     "*"
+    ]
+   }
+  ],
+  "p8-drift-injector": [
+   {
+    "Sid": "MutateLabGroupOnly",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:AuthorizeSecurityGroupIngress",
+     "ec2:ModifySecurityGroupRules",
+     "ec2:RevokeSecurityGroupIngress"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:security-group/*"
+    ],
+    "Condition": {
+     "StringEquals": {
+      "aws:ResourceTag/zero-drift.io/lab": "drift-sg"
+     }
+    }
+   },
+   {
+    "Sid": "RulesOfLabGroup",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:AuthorizeSecurityGroupIngress",
+     "ec2:ModifySecurityGroupRules",
+     "ec2:RevokeSecurityGroupIngress"
+    ],
+    "Resource": [
+     "arn:aws:ec2:us-east-1:ACCT:security-group-rule/*"
+    ]
+   },
+   {
+    "Sid": "ReadOnly",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:DescribeSecurityGroupRules",
+     "ec2:DescribeSecurityGroups"
+    ],
+    "Resource": [
+     "*"
+    ]
+   }
+  ]
+ }
+}

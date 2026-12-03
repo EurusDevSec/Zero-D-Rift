@@ -132,6 +132,12 @@ merged in the window. Destroy 1 interrupted (laptop slept, DNS lost, 67 destroye
 lock and `state push errored.tfstate`; destroy 2 `28 destroyed` 09:55:57Z; inventory CLEAN 09:57Z. Next: delayed
 inventory and owner Bills 03/12, runbook-fix PR merge, P7 audit + Codex (DRF-90), teach-back incl. SPEC-P7 §8 hand pair.
 
+02/12 (night): P8-T1 contract merged (PR #126 EXPERIMENT_PLAN 0.3.0 (c)–(i) approved; PR #127 ADR-0010 keeps option A).
+DRF-93 P8-T2 A/B local on branch `hoang/drf-93-p8-t2-drift-lab` (`docs/evidence/p8/P8-T2_LOCAL_20261202.md`): module
+`drift-lab`, `gitops/drift-lab`, rule 25, check 22, `mutate.sh`/`observe.sh`, runbook `docs/runbooks/P8_SG_DRIFT.md`
+for window 03/12 with the (a)–(b) stop point. Next: PR merge, owner MFA refresh and P7 delayed inventory 03/12, then
+the window 03/12 request (not approved yet).
+
 ## Context expansion
 
 Use SPEC-P6, ADR-0009, THREAT_MODEL §6.4 and §11, ver3 §6.5, §9.2 and §12,

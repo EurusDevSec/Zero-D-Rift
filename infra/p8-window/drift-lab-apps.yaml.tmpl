@@ -1,0 +1,94 @@
+# P8 drift lab Applications (SPEC-P8 P8-T2 A, D3, DRF-93). A template, not a
+# synced manifest: infra/p8-window/drift-lab.sh renders it with a python substitution (only
+# the four variables below) and pipes it to kubectl apply. The rendered text
+# holds the account ID and the VPC ID, so it is never written to disk or printed.
+#   PROVIDER_ROLE_ARN  IRSA role of provider-aws-ec2 (terraform module drift_lab)
+#   LAB_VPC_ID         the project VPC (terraform output vpc_id)
+#   RUN_ID, EXPIRES_AT the window's tag contract (COST_PLAN §10)
+# Two Applications so teardown can delete the lab objects while the provider is
+# still running (otherwise the managed resources keep their finalizers).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: zdr-drift-lab-provider
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/EurusDevSec/Zero-D-Rift.git
+    targetRevision: main
+    path: gitops/drift-lab/provider
+    kustomize:
+      patches:
+        - target:
+            kind: DeploymentRuntimeConfig
+            name: provider-aws-ec2
+          patch: |-
+            - op: add
+              path: /spec/serviceAccountTemplate/metadata/annotations
+              value:
+                eks.amazonaws.com/role-arn: ${PROVIDER_ROLE_ARN}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: crossplane-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: zdr-drift-lab
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/EurusDevSec/Zero-D-Rift.git
+    targetRevision: main
+    path: gitops/drift-lab/lab
+    kustomize:
+      patches:
+        - target:
+            kind: SecurityGroup
+            name: drift-lab
+          patch: |-
+            - op: replace
+              path: /spec/forProvider/vpcId
+              value: ${LAB_VPC_ID}
+            - op: add
+              path: /spec/forProvider/tags/RunId
+              value: ${RUN_ID}
+            - op: add
+              path: /spec/forProvider/tags/ExpiresAt
+              value: "${EXPIRES_AT}"
+        - target:
+            kind: SecurityGroupIngressRule
+            name: drift-lab-declared
+          patch: |-
+            - op: add
+              path: /spec/forProvider/tags/RunId
+              value: ${RUN_ID}
+            - op: add
+              path: /spec/forProvider/tags/ExpiresAt
+              value: "${EXPIRES_AT}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: zdr-drift-lab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 3m

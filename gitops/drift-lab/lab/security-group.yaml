@@ -1,0 +1,48 @@
+# P8 drift lab (SPEC-P8 P8-T2 A, D3, ADR-0010, DRF-93): one lab Security Group
+# owned by provider-aws-ec2, attached to nothing, and one declared inbound rule
+# from a private source (RFC 1918, outside the VPC CIDR 10.0.0.0/16). Nothing is
+# open to the Internet (SPEC-P8 negative boundary 3).
+# Both objects carry the lab tag: the provider and injector roles act only on
+# groups with zero-drift.io/lab=drift-sg (tests/p8_approved_policies.json).
+# vpcId is set by the Application's kustomize patch at window time; the value
+# below is a placeholder that matches no VPC, and gitops/check.sh requires it.
+apiVersion: ec2.aws.m.upbound.io/v1beta1
+kind: SecurityGroup
+metadata:
+  name: drift-lab
+  namespace: zdr-drift-lab
+spec:
+  forProvider:
+    region: us-east-1
+    name: zero-drift-p8-drift-lab
+    description: P8 drift lab group, attached to nothing (SPEC-P8 D3)
+    vpcId: SET-BY-WINDOW
+    revokeRulesOnDelete: true
+    tags:
+      zero-drift.io/lab: drift-sg
+      Project: Zero-D-Rift
+      Owner: HoangLV
+      Environment: PoC
+      ManagedBy: Crossplane
+---
+apiVersion: ec2.aws.m.upbound.io/v1beta1
+kind: SecurityGroupIngressRule
+metadata:
+  name: drift-lab-declared
+  namespace: zdr-drift-lab
+spec:
+  forProvider:
+    region: us-east-1
+    securityGroupIdRef:
+      name: drift-lab
+    description: P8 declared lab rule (M2 revokes it, M3 changes it)
+    ipProtocol: tcp
+    fromPort: 5432
+    toPort: 5432
+    cidrIpv4: 192.168.250.0/24
+    tags:
+      zero-drift.io/lab: drift-sg
+      Project: Zero-D-Rift
+      Owner: HoangLV
+      Environment: PoC
+      ManagedBy: Crossplane

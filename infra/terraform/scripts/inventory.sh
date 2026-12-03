@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only AWS inventory for a P2-P6 window (COST_PLAN §11.1, SPEC-P2 Task 6, DRF-46, DRF-77).
+# Read-only AWS inventory for a P2-P8 window (COST_PLAN §11.1, SPEC-P2 Task 6, DRF-46, DRF-77, DRF-93).
 # Prints counts only, never IDs, ARNs or names, so the output can go into evidence.
 # Run it before create, after verify, and after destroy.
 # Usage: AWS_PROFILE=zdr-tf AWS_REGION=us-east-1 infra/terraform/scripts/inventory.sh
@@ -79,6 +79,12 @@ check p6_iam_roles          0 aws iam list-roles --query "length(Roles[?starts_w
 check p6_instance_profiles  0 aws iam list-instance-profiles --query "length(InstanceProfiles[?starts_with(InstanceProfileName, 'zero-drift-')])" --output text
 check p6_eventbridge_rules  0 aws events list-rules --name-prefix zero-drift-karpenter --query 'length(Rules)' --output text
 check p6_buckets            0 aws s3api list-buckets --query "length(Buckets[?starts_with(Name, 'zero-drift-batch-')])" --output text
+
+# P8 (DRF-93): the drift lab. The lab group is made by Crossplane, not by
+# Terraform, so a destroy cannot see it; the roles are Terraform's. Both must be
+# gone after the window (sg_non_default above also counts the group).
+check p8_lab_security_groups 0 aws ec2 describe-security-groups --filters Name=tag:zero-drift.io/lab,Values=drift-sg --query 'length(SecurityGroups)' --output text
+check p8_iam_roles          0 aws iam list-roles --query "length(Roles[?starts_with(RoleName, 'zero-drift-p8-')])" --output text
 
 # Logs and identity in the project boundary
 check eks_log_groups        0 aws logs describe-log-groups --log-group-name-prefix /aws/eks --query 'length(logGroups)' --output text

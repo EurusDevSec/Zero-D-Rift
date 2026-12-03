@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guard tests for gitops/check.sh (DRF-51; P6 rules 19-23, DRF-76; P7 rule 24, DRF-85): each case copies gitops/ to a temp
+# Guard tests for gitops/check.sh (DRF-51; P6 rules 19-23, DRF-76; P7 rule 24, DRF-85; P8 rule 25, DRF-93): each case copies gitops/ to a temp
 # directory, breaks exactly one rule, and expects check.sh to FAIL with that
 # rule's label. A rule that can never fail would otherwise look like a PASS.
 # Usage: bash gitops/tests/check_guards.sh   (needs python with PyYAML)
@@ -270,6 +270,27 @@ case_ "OpenCost MCP on" "no AMP, sigv4, billing" "$OA" "$PV"'["opencost"]["mcp"]
 case_ "OpenCost cloud cost on" "no AMP, sigv4, billing" "$OA" "$PV"'["opencost"]["cloudCost"]["enabled"] = True'
 case_ "OpenCost /var/configs on a PVC" "/var/configs is an emptyDir" "$OA" "$PV"'["extraVolumes"][0] = {"name": "var-configs", "persistentVolumeClaim": {"claimName": "x"}}'
 case_ "OpenCost before Prometheus" "OpenCost after Prometheus" "$OA" 'docs[0]["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"] = "58"'
+
+# P8 drift lab (DRF-93): rule 25.
+SGF=drift-lab/lab/security-group.yaml
+DRF=drift-lab/provider/provider.yaml
+case_ "drift rule open to the Internet" "drift-lab rules: private RFC 1918" "$SGF" 'docs[1]["spec"]["forProvider"]["cidrIpv4"] = "0.0.0.0/0"'
+case_ "drift rule from inside the VPC" "drift-lab rules: private RFC 1918" "$SGF" 'docs[1]["spec"]["forProvider"]["cidrIpv4"] = "10.0.1.0/24"'
+case_ "drift rule all protocols" "drift-lab rules: private RFC 1918" "$SGF" 'docs[1]["spec"]["forProvider"]["ipProtocol"] = "-1"'
+case_ "drift rule on a literal group ID" "drift-lab rules: private RFC 1918" "$SGF" 'docs[1]["spec"]["forProvider"]["securityGroupId"] = "sg-PLACEHOLDER"'
+case_ "drift rule without lab tag" "drift-lab rules: private RFC 1918" "$SGF" 'del docs[1]["spec"]["forProvider"]["tags"]["zero-drift.io/lab"]'
+case_ "drift group without lab tag" "drift-lab group: zdr-drift-lab" "$SGF" 'docs[0]["spec"]["forProvider"]["tags"]["zero-drift.io/lab"] = "other"'
+case_ "drift group with a real-looking VPC" "drift-lab group: zdr-drift-lab" "$SGF" 'docs[0]["spec"]["forProvider"]["vpcId"] = "vpc-PLACEHOLDER"'
+case_ "drift egress rule" "no egress, legacy or default Security Group kind" "+drift-lab/lab/egress.yaml" 'apiVersion: ec2.aws.m.upbound.io/v1beta1
+kind: SecurityGroupEgressRule
+metadata: {name: x, namespace: zdr-drift-lab}
+spec: {forProvider: {region: us-east-1, ipProtocol: "-1", cidrIpv4: 0.0.0.0/0}}'
+case_ "drift provider without --poll" "drift-lab runtime config" "$DRF" 'docs[0]["spec"]["deploymentTemplate"]["spec"]["template"]["spec"]["containers"][0]["args"] = ["--debug"]'
+case_ "drift role ARN in Git" "drift-lab runtime config" "$DRF" 'docs[0]["spec"]["serviceAccountTemplate"]["metadata"]["annotations"] = {"eks.amazonaws.com/role-arn": "x"}'
+case_ "drift lab synced by the root app" "drift-lab is not synced by the platform" "+platform/apps/70-drift.yaml" 'apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: zdr-drift-lab, namespace: argocd}
+spec: {project: default, source: {repoURL: https://github.com/EurusDevSec/Zero-D-Rift.git, targetRevision: main, path: gitops/drift-lab/lab}, destination: {server: https://kubernetes.default.svc, namespace: zdr-drift-lab}, syncPolicy: {automated: {prune: false, selfHeal: true}}}'
 
 # Allowed changes the runbook makes (Codex P6 R1): limits.cpu "0" switches a pool
 # off (E1 On-Demand step on Spot, H2 emergency stop on both). check.sh must PASS.

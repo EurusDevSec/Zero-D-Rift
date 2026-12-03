@@ -100,3 +100,18 @@ module "karpenter" {
   # for the cluster (P6 window 26/11: created first, "No cluster found").
   access_entry_cluster_name = module.cluster.cluster_name
 }
+
+# DRF-93 (SPEC-P8 P8-T2 A, D3, D4, ADR-0010): the provider-aws-ec2 IRSA role and
+# the drift injector role, created only for an approved P8 drift window
+# (enable_drift_lab = true in the window tfvars) and destroyed with it. The lab
+# Security Group itself belongs to Crossplane (gitops/drift-lab), not to this state.
+module "drift_lab" {
+  source = "./modules/drift-lab"
+  count  = var.enable_drift_lab ? 1 : 0
+
+  region                     = var.region
+  oidc_provider_arn          = module.cluster.oidc_provider_arn
+  oidc_issuer_url            = module.cluster.oidc_issuer_url
+  injector_trusted_role_name = var.bootstrap_role_name
+  vpc_name_tag               = var.cluster_name
+}

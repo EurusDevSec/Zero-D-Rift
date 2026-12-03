@@ -181,6 +181,12 @@ variable "enable_batch_platform" {
   }
 }
 
+variable "enable_drift_lab" {
+  description = "Create the P8 drift-lab roles: provider-aws-ec2 IRSA role and drift injector (DRF-93). true only for an approved P8 drift window."
+  type        = bool
+  default     = false
+}
+
 # Run metadata for the tag contract (docs/finops/COST_PLAN.md §10). No defaults:
 # every plan must name its run and expiry (see run.tfvars.example).
 variable "run_id" {

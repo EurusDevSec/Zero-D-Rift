@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# P8 drift observer (SPEC-P8 P8-T2 B, EXPERIMENT_PLAN §6 H4, DRF-93).
+# Start it BEFORE mutate.sh, in a second terminal, with the same --out:
+#   AWS_PROFILE=zdr-tf AWS_REGION=us-east-1 experiments/drift/observe.sh M1 --run-id P8-L3-20261203-01-m1 --out <dir>
+# It polls the lab group every 5 s (EXPERIMENT_PLAN §6) as the owner's read-only
+# session, waits for <out>/mutation-<M>.json from mutate.sh, takes t0 = its
+# response_utc and keeps polling until
+#   - the group is back in the desired state AND the watch period (default 300 s)
+#     has passed without a repeat correction, or
+#   - t0 + stop (600 s) + watch has passed.
+# Then it reads the controller events and the provider log window and writes
+# <out>/result-<M>.json (alias, UTC time, action and outcome only; safe for
+# evidence). Raw files (rule-ID aliases, provider log) go to --raw, which must be
+# outside the repository (default ~/zdr-p8-raw/<run-id>).
+set -euo pipefail
+export MSYS_NO_PATHCONV=1
+
+die() { echo "observe: $*" >&2; exit 2; }
+m="${1:-}"; shift || true
+[[ "$m" =~ ^(M1|M2|M3)$ ]] || die "usage: observe.sh M1|M2|M3 --run-id ID --out DIR [--raw DIR] [--stop 600] [--watch 300] [--wait 900]"
+run_id=""; out=""; raw=""; stop=600; watch=300; wait_max=900; interval=5
+while (( $# )); do
+    case "$1" in
+        --run-id) run_id="${2:?}"; shift 2 ;;
+        --out) out="${2:?}"; shift 2 ;;
+        --raw) raw="${2:?}"; shift 2 ;;
+        --stop) stop="${2:?}"; shift 2 ;;
+        --watch) watch="${2:?}"; shift 2 ;;
+        --wait) wait_max="${2:?}"; shift 2 ;;
+        *) die "unknown argument $1" ;;
+    esac
+done
+[[ "$run_id" =~ ^[A-Za-z0-9][A-Za-z0-9-]{2,60}$ ]] || die "--run-id: letters, digits and hyphens"
+[[ -n "$out" ]] || die "--out DIR is required"
+for n in "$stop" "$watch" "$wait_max"; do [[ "$n" =~ ^[0-9]+$ ]] || die "--stop/--watch/--wait take seconds"; done
+: "${AWS_PROFILE:?export AWS_PROFILE=zdr-tf first}"
+: "${AWS_REGION:?export AWS_REGION=us-east-1 first}"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$here/../.." && pwd -P)"
+# Windows python and jq write CRLF; a CR would stick to rule IDs and credentials
+# (P5 DRF-71). pipefail keeps their exit status.
+# Windows python needs Windows paths (MSYS_NO_PATHCONV is on for the aws args).
+wp() { cygpath -m "$1" 2>/dev/null || printf '%s\n' "$1"; }
+ds() { python -I "$(wp "$here/../lib/drift_state.py")" "$@" | tr -d '\015'; }
+jq() { command jq "$@" | tr -d '\015'; }
+now() { date -u +%Y-%m-%dT%H:%M:%S.%3NZ; }
+epoch() { date -u -d "$1" +%s; }
+KCTL=(kubectl --context zdr-eks)
+
+raw="${raw:-$HOME/zdr-p8-raw/$run_id}"
+mkdir -p "$out" "$raw"
+raw_abs="$(cd "$raw" && pwd -P)"
+case "$raw_abs/" in "$repo"/*) die "refused: --raw must be outside the repository" ;; esac
+polls="$out/polls-$m.jsonl"; aliases="$raw/aliases-$m.json"; mfile="$out/mutation-$m.json"
+: > "$polls"
+
+# The lab group, by tag only (same rule as mutate.sh); its ID stays in this process.
+groups="$(timeout 60 aws ec2 describe-security-groups --filters Name=tag:zero-drift.io/lab,Values=drift-sg \
+    --query 'SecurityGroups[].[GroupId,GroupName]' --output text </dev/null 2>/dev/null | tr -d '\r')" \
+    || die "describe-security-groups failed (MFA expired?)"
+[[ "$(grep -c . <<< "$groups")" == 1 ]] || die "refused: expected exactly one lab-tagged group"
+read -r sg name <<< "$groups"
+[[ "$name" == zero-drift-p8-* ]] || die "refused: the lab-tagged group is not named zero-drift-p8-*"
+
+poll_once() {
+    local at reply
+    at="$(now)"
+    if reply="$(timeout 20 aws ec2 describe-security-group-rules --filters "Name=group-id,Values=$sg" \
+            --output json </dev/null 2>/dev/null)"; then
+        ds classify --aliases "$(wp "$aliases")" --at "$at" <<< "$reply" >> "$polls"
+    else
+        echo "observe: $at poll failed (counted as missing, not as desired)" >&2
+    fi
+}
+
+started="$(now)"
+echo "observe: $m polling every ${interval}s from $started; waiting for $mfile (max ${wait_max}s)"
+t0=""; deadline=""
+while :; do
+    poll_once
+    nowe="$(date -u +%s)"
+    if [[ -z "$t0" ]]; then
+        if [[ -s "$mfile" ]]; then
+            [[ "$(jq -r .outcome < "$mfile")" == ok ]] || die "mutation did not succeed; nothing to observe (see $mfile)"
+            t0="$(jq -r .response_utc < "$mfile")"
+            deadline=$(( $(epoch "$t0") + stop + watch ))
+            echo "observe: t0 $t0 (mutation response); hard stop at +$(( stop + watch ))s"
+        elif (( nowe - $(epoch "$started") > wait_max )); then
+            die "no mutation file after ${wait_max}s"
+        fi
+    else
+        s="$(ds summarize --mutation "$m" --t0 "$t0" --stop "$stop" < "$polls" | tr -d '\r')"
+        end="$(jq -r '.end_utc // empty' <<< "$s")"
+        if [[ -n "$end" ]] && (( nowe >= $(epoch "$end") + watch )); then
+            echo "observe: desired since $end, watched ${watch}s"; break
+        fi
+        (( nowe < deadline )) || { echo "observe: hard stop reached"; break; }
+    fi
+    sleep "$interval"
+done
+
+# Final summary, controller events, provider log window (raw log stays in --raw).
+ds summarize --mutation "$m" --t0 "$t0" --stop "$stop" < "$polls" > "$raw/summary-$m.json"
+if timeout 60 "${KCTL[@]}" -n zdr-drift-lab get events -o json </dev/null > "$raw/events-raw-$m.json" 2>/dev/null; then
+    ds events --since "$t0" < "$raw/events-raw-$m.json" > "$raw/events-$m.json"
+else
+    echo "observe: cannot read events" >&2; echo '[]' > "$raw/events-$m.json"
+fi
+if timeout 60 "${KCTL[@]}" -n crossplane-system logs -l pkg.crossplane.io/provider=provider-aws-ec2 \
+        --since-time "$t0" --tail=-1 </dev/null > "$raw/provider-$m.log" 2>/dev/null; then
+    ds loglines --since "$t0" < "$raw/provider-$m.log" > "$raw/logs-$m.json"
+else
+    echo "observe: cannot read the provider log" >&2; echo '{}' > "$raw/logs-$m.json"
+fi
+ds result --summary "$(wp "$raw/summary-$m.json")" --events "$(wp "$raw/events-$m.json")" \
+    --logs "$(wp "$raw/logs-$m.json")" --stop "$stop" > "$out/result-$m.json"
+jq '{mutation, outcome, t0_utc, end_utc, duration_s, detection_source, detection_s, repeat_corrections, declared_rule_aliases, polls}' \
+    < "$out/result-$m.json"

@@ -320,23 +320,25 @@ part C; no H4 dry trial before items (a)–(b) are approved.
 
 **A. Terraform and manifests (2.5 h)**
 
-- [ ] Module `drift-lab` behind `enable_drift_lab`: provider role (create,
+- [x] Module `drift-lab` behind `enable_drift_lab`: provider role (create,
       delete, authorize, revoke, modify and tag Security Groups limited by lab
       tag and VPC; describe actions as AWS requires) and injector role
       (authorize, revoke and modify on lab-tagged groups only).
-- [ ] Provider package in the allowlist of `gitops/check.sh`; runtime config with
+- [x] Provider package in the allowlist of `gitops/check.sh`; runtime config with
       the poll interval of D2; lab group and rule(s) as an Argo CD application.
-- [ ] Plan assertions and IAM simulation: neither role can touch a group without
+- [x] Plan assertions and IAM simulation: neither role can touch a group without
       the lab tag; guard tests.
-- [ ] `inventory.sh` counts lab groups.
+- [x] `inventory.sh` counts lab groups. Local, 02/12 (DRF-93, `docs/evidence/p8/P8-T2_LOCAL_20261202.md`);
+      plan 2 and `drift_iam_check.sh` on the real plan run in window 03/12.
 
 **B. Scripts (1.5 h)**
 
-- [ ] `mutate.sh`: applies one registered mutation as the injector, logs request
+- [x] `mutate.sh`: applies one registered mutation as the injector, logs request
       and response time in UTC, refuses any group without the lab tag.
-- [ ] `observe.sh`: polls AWS at the contract interval until desired state or
+- [x] `observe.sh`: polls AWS at the contract interval until desired state or
       stop limit; collects controller events and the provider log window;
       watches for repeat corrections for the observation period.
+      Local, 02/12: offline stub test and unit tests; runbook `docs/runbooks/P8_SG_DRIFT.md`.
 
 **C. L3 lab (2 h)** — with the owner, in an approved window.
 

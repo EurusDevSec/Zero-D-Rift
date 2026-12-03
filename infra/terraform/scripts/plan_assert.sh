@@ -21,6 +21,10 @@
 # roles, instance profile, access entry, interruption queue and rules; checks
 # 19-21 compare every P6 inline policy with tests/p6_approved_policies.json:
 #   ADMIN_WINDOW=1 P4_WINDOW=1 P5_WINDOW=1 P6_WINDOW=1 ./scripts/plan_assert.sh tfplan
+# A P8 drift window plan (enable_drift_lab = true, DRF-93) adds the
+# provider-aws-ec2 IRSA role and the drift injector with their inline policies;
+# check 22 compares them with tests/p8_approved_policies.json:
+#   ADMIN_WINDOW=1 P8_WINDOW=1 ./scripts/plan_assert.sh tfplan
 # --approved prints the approved P4 policy statements (fake account) for the
 # guard tests. The plan JSON stays in a pipe: it is never written to disk or printed.
 set -euo pipefail
@@ -231,6 +235,7 @@ want_roles="zero-drift-cluster- zero-drift-system-node-"
 [[ "${P3_WINDOW:-0}" == 1 ]] && want_roles="$want_roles zero-drift-p3-crossplane-s3"
 [[ "${P4_WINDOW:-0}" == 1 ]] && want_roles="$want_roles $(jq -r 'keys | join(" ")' <<< "$p4_trust")"
 [[ "${P6_WINDOW:-0}" == 1 ]] && want_roles="$want_roles $(jq -r 'keys | join(" ")' <<< "$p6_trust") zero-drift-karpenter-node"
+[[ "${P8_WINDOW:-0}" == 1 ]] && want_roles="$want_roles zero-drift-p8-crossplane-ec2 zero-drift-p8-drift-injector"
 want_roles="$(tr ' ' '\n' <<< "$want_roles" | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
 want_atts="AmazonEC2ContainerRegistryReadOnly AmazonEKSClusterPolicy AmazonEKSWorkerNodePolicy AmazonEKS_CNI_Policy"
 [[ "${P6_WINDOW:-0}" == 1 ]] && want_atts="AmazonEC2ContainerRegistryPullOnly AmazonEC2ContainerRegistryReadOnly AmazonEKSClusterPolicy AmazonEKSWorkerNodePolicy AmazonEKSWorkerNodePolicy AmazonEKS_CNI_Policy AmazonEKS_CNI_Policy"
@@ -251,6 +256,7 @@ want_inline=""
 [[ "${P3_WINDOW:-0}" == 1 ]] && want_inline="p3-buckets"
 [[ "${P4_WINDOW:-0}" == 1 ]] && want_inline="$want_inline $(jq -r 'keys | join(" ")' <<< "$p4_approved")"
 [[ "${P6_WINDOW:-0}" == 1 ]] && want_inline="$want_inline $(jq -r '.policies | keys | join(" ")' "$p6_file")"
+[[ "${P8_WINDOW:-0}" == 1 ]] && want_inline="$want_inline p8-crossplane-ec2 p8-drift-injector"
 want_inline="$(tr ' ' '\n' <<< "$want_inline" | sed '/^$/d' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
 [[ "$inline" == "$want_inline" ]] && pass "inline role policies: ${want_inline:-none}" || fail "inline role policies: '$inline', expected '${want_inline:-none}'"
 if [[ "${P3_WINDOW:-0}" == 1 ]]; then
@@ -462,6 +468,45 @@ if [[ "${P6_WINDOW:-0}" == 1 ]]; then
         | "\(.type):\(.name):\(.change.after.tags["karpenter.sh/discovery"])"] | sort | join(" ")')"
     [[ "$disc" == "aws_security_group:node:zero-drift aws_subnet:public:zero-drift aws_subnet:public:zero-drift" ]] \
         && pass "P6 discovery tag: 2 public subnets and the node security group only" || fail "P6 discovery tag: $disc"
+fi
+
+# 22. P8 window only (DRF-93, SPEC-P8 P8-T2 A). Outside it, checks 12 and 13
+#     already forbid both roles (enable_drift_lab off). The two inline policies
+#     equal tests/p8_approved_policies.json (account masked as ACCT), each on its
+#     own role; the provider trusts one ServiceAccount, the injector only the
+#     bootstrap role.
+if [[ "${P8_WINDOW:-0}" == 1 ]]; then
+    p8_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tests/p8_approved_policies.json"
+    p8pol="$(q '[.resource_changes[] | select(.type == "aws_iam_role_policy" and ((.change.after.name // "") | test("^p8-")))
+        | {name: .change.after.name, role: (.change.after.role // null), unknown: (.change.after_unknown.policy // false), doc: (.change.after.policy // "{\"Statement\":[]}" | fromjson)}]')"
+    attach="$(jq -r '[.[] | "\(.name)=\(if .role == "zero-drift-p8-crossplane-ec2" or .role == "zero-drift-p8-drift-injector" then .role else "other-role" end)"] | sort | join(" ")' <<< "$p8pol" 2>/dev/null || echo unparsable)"
+    [[ "$attach" == "p8-crossplane-ec2=zero-drift-p8-crossplane-ec2 p8-drift-injector=zero-drift-p8-drift-injector" ]] \
+        && pass "P8 policy attachment: each policy on its own role" || fail "P8 policy attachment: $attach"
+    unknown="$(jq -r '[.[] | select(.unknown) | .name] | join(" ")' <<< "$p8pol")"
+    [[ -z "$unknown" ]] && pass "P8 policies known in the plan" || fail "P8 policies known: unknown in the plan (they are built from names and tags): $unknown"
+    norm='map(.doc.Statement |= (map(.Action |= ([.] | flatten | sort)
+            | .Resource |= ([.] | flatten | map(gsub(":[0-9]{12}:"; ":ACCT:")) | sort)
+            | (if .Condition then .Condition |= (tojson | gsub(":[0-9]{12}:"; ":ACCT:") | fromjson) else . end)) | sort_by(.Sid)))'
+    diffs="$(jq -r --slurpfile ok "$p8_file" "$norm"' | [.[] | .name as $n | select(.doc.Statement != ($ok[0].policies[$n] // [] | map(.Resource |= sort) | sort_by(.Sid))) | $n] | join(" ")' <<< "$p8pol" 2>/dev/null || echo unparsable)"
+    have="$(jq -r '[.[].name] | sort | join(" ")' <<< "$p8pol")"
+    [[ -z "$diffs" && "$have" == "p8-crossplane-ec2 p8-drift-injector" ]] \
+        && pass "P8 policies approved: both equal tests/p8_approved_policies.json" || fail "P8 policies approved: differ or missing: ${diffs:-$have}"
+    sel='.resource_changes[] | select(.type == "aws_iam_role" and .change.after.name == "zero-drift-p8-crossplane-ec2")'
+    if [[ "$(q "$sel | .change.after_unknown.assume_role_policy // false")" == true ]]; then
+        echo "INFO  P8 provider trust: unknown until the cluster OIDC exists, verify after apply with drift_iam_check.sh --principal"
+    else
+        ok="$(q "$sel | .change.after.assume_role_policy" | jq -r '
+            .Statement as $s | ($s[0].Condition // {}) as $c
+            | [($s | length == 1), $s[0].Action == "sts:AssumeRoleWithWebIdentity",
+               ([$c.StringEquals // {} | to_entries[] | select(.key | endswith(":sub")) | .value] == ["system:serviceaccount:crossplane-system:provider-aws-ec2"]),
+               ([$c.StringEquals // {} | to_entries[] | select(.key | endswith(":aud")) | .value] == ["sts.amazonaws.com"]),
+               (($c | keys) == ["StringEquals"])] | all' 2>/dev/null || echo false)"
+        [[ "$ok" == true ]] && pass "P8 provider trust: StringEquals provider-aws-ec2, aud sts" || fail "P8 provider trust: not the approved web identity"
+    fi
+    inj="$(q '.resource_changes[] | select(.type == "aws_iam_role" and .change.after.name == "zero-drift-p8-drift-injector") | .change.after.assume_role_policy' | jq -r '
+        .Statement as $s | [($s | length == 1), $s[0].Effect == "Allow", $s[0].Action == "sts:AssumeRole",
+          ($s[0].Principal.AWS | test("^arn:aws:iam::[0-9]{12}:role/zero-drift-bootstrap$")), ($s[0].Condition == null)] | all' 2>/dev/null || echo false)"
+    [[ "$inj" == true ]] && pass "P8 injector trust: only the bootstrap role" || fail "P8 injector trust: not exactly the bootstrap role"
 fi
 
 echo
