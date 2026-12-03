@@ -25,6 +25,9 @@
 # provider-aws-ec2 IRSA role and the drift injector with their inline policies;
 # check 22 compares them with tests/p8_approved_policies.json:
 #   ADMIN_WINDOW=1 P8_WINDOW=1 ./scripts/plan_assert.sh tfplan
+# A P8 recovery window plan (enable_recovery_lab = true, DRF-95) adds the source
+# database, its security group and three roles; check 23 inspects them:
+#   ADMIN_WINDOW=1 RECOVERY_WINDOW=1 ./scripts/plan_assert.sh tfplan
 # --approved prints the approved P4 policy statements (fake account) for the
 # guard tests. The plan JSON stays in a pipe: it is never written to disk or printed.
 set -euo pipefail
@@ -105,6 +108,41 @@ fail() { echo "FAIL  $1"; failed=1; }
 q() { jq -r "$1" <<< "$json"; }
 count() { q "[.resource_changes[] | select(.type == \"$1\")] | length"; }
 after() { q ".resource_changes[] | select(.type == \"$1\") | .change.after | $2"; }
+
+# 23. P8 recovery window only (enable_recovery_lab = true, DRF-95, SPEC-P8 P8-T3.1).
+#     Runs first and then takes the recovery module out of the plan, so checks 1-22
+#     see the platform exactly as they were approved. Without RECOVERY_WINDOW=1 the
+#     module stays in and the counts of check 3 fail.
+if [[ "${RECOVERY_WINDOW:-0}" == 1 ]]; then
+    rec="$(jq -c '[.resource_changes[] | select(.mode == "managed" and ((.address // "") | startswith("module.recovery_lab[0].")))]' <<< "$json")"
+    json="$(jq -c '.resource_changes |= map(select((.mode == "managed" and ((.address // "") | startswith("module.recovery_lab[0]."))) | not))' <<< "$json")"
+    r() { jq -r "$1" <<< "$rec" 2>/dev/null | tr -d '\015' || echo unparsable; }
+    got="$(r '[.[] | "\(.change.actions | join("+")) \(.address | ltrimstr("module.recovery_lab[0]."))"] | sort | join(",")')"
+    want_rec='create aws_db_instance.source,create aws_iam_role.operator,create aws_iam_role.pod["app"],create aws_iam_role.pod["tools"],create aws_iam_role_policy.master,create aws_iam_role_policy.operator,create aws_iam_role_policy.pod["app"],create aws_iam_role_policy.pod["tools"],create aws_security_group.db,create aws_vpc_security_group_ingress_rule.postgres_from_nodes'
+    [[ "$got" == "$want_rec" ]] && pass "recovery resources: 10, all create" || fail "recovery resources: $got"
+    shape="$(r '.[] | select(.type == "aws_db_instance") | .change.after | "\(.identifier) \(.engine) \(.engine_version) \(.instance_class) \(.allocated_storage) \(.max_allocated_storage) \(.storage_type) \(.parameter_group_name) \(.storage_encrypted) \(.publicly_accessible) \(.manage_master_user_password) \(.multi_az) \(.backup_retention_period) \(.skip_final_snapshot) \(.deletion_protection)"')"
+    [[ "$shape" == "zero-drift-recovery-source postgres 17.11 db.t4g.micro 20 0 gp3 default.postgres17 true false true false 0 true false" ]] \
+        && pass "recovery RDS shape (D9)" || fail "recovery RDS shape: $shape"
+    ing="$(r '[.[] | select(.type == "aws_vpc_security_group_ingress_rule") | .change as $c | $c.after
+        | "\(.ip_protocol) \(.from_port) \(.to_port) \(.cidr_ipv4 == null and .cidr_ipv6 == null and .prefix_list_id == null) \(.referenced_security_group_id != null or ($c.after_unknown.referenced_security_group_id // false))"] | join(",")')"
+    inline_in="$(r '[.[] | select(.type == "aws_security_group") | (.change.after.ingress // [])[]] | length')"
+    [[ "$ing" == "tcp 5432 5432 true true" && "$inline_in" == 0 ]] && pass "recovery ingress: 5432/tcp from a security group only" || fail "recovery ingress: $ing inline=$inline_in"
+    rec_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/tests/p8_recovery_policies.json"
+    diffs="$(jq -r --slurpfile ok "$rec_file" '
+        def norm: map(.Action |= ([.] | flatten | sort) | .Resource |= ([.] | flatten | map(gsub(":[0-9]{12}:"; ":ACCT:")) | sort)) | sort_by(.Sid);
+        [.[] | select(.type == "aws_iam_role_policy" and .change.after.name != "p8-recovery-master") | .change.after
+         | {key: .name, value: {role: .role, st: ((.policy // "{\"Statement\":[]}") | fromjson | .Statement | norm)}}] | from_entries as $p
+        | [$ok[0].policies | to_entries[] | select($p[.key].st != (.value | norm) or $p[.key].role != ("zero-drift-" + .key)) | .key] | join(" ")' <<< "$rec" 2>/dev/null | tr -d '\015' || echo unparsable)"
+    [[ -z "$diffs" ]] && pass "recovery policies approved: equal tests/p8_recovery_policies.json, each on its own role" || fail "recovery policies approved: differ or missing: $diffs"
+    mst="$(r '[.[] | select(.type == "aws_iam_role_policy" and .change.after.name == "p8-recovery-master") | .change | "\(.after.role) \(.after_unknown.policy // false)"] | join(",")')"
+    [[ "$mst" == "zero-drift-p8-recovery-tools true" ]] && pass "recovery master policy: on the tools role, unknown until apply (recovery_iam_check.sh --principal)" || fail "recovery master policy: $mst"
+    op="$(r '.[] | select(.type == "aws_iam_role" and .change.after.name == "zero-drift-p8-recovery-operator") | .change.after.assume_role_policy | fromjson | .Statement as $s
+        | [($s | length == 1), $s[0].Effect == "Allow", $s[0].Action == "sts:AssumeRole", ($s[0].Principal.AWS | test("^arn:aws:iam::[0-9]{12}:role/zero-drift-bootstrap$")), ($s[0].Condition == null)] | all')"
+    [[ "$op" == true ]] && pass "recovery operator trust: only the bootstrap role" || fail "recovery operator trust: not exactly the bootstrap role"
+    untag="$(r '[.[] | select(.change.after | has("tags_all")) | select(.change.after.tags_all == null
+        or ([.change.after.tags_all | has("Project", "Owner", "Environment", "ManagedBy", "RunId", "ExpiresAt")] | all | not)) | .address] | join(" ")')"
+    [[ -z "$untag" ]] && pass "recovery tags: mandatory tags on every taggable resource" || fail "recovery tags missing: $untag"
+fi
 
 # 1. First plan only creates; nothing is updated, replaced or destroyed. Data
 #    sources (mode "data") only read, so they are not counted.

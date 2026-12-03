@@ -187,6 +187,12 @@ variable "enable_drift_lab" {
   default     = false
 }
 
+variable "enable_recovery_lab" {
+  description = "Create the P8 recovery lab: source RDS instance, its security group and three roles (DRF-95). true only for an approved P8 recovery window."
+  type        = bool
+  default     = false
+}
+
 # Run metadata for the tag contract (docs/finops/COST_PLAN.md §10). No defaults:
 # every plan must name its run and expiry (see run.tfvars.example).
 variable "run_id" {

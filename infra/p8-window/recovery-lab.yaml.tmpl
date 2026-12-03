@@ -1,0 +1,137 @@
+# P8 recovery lab workloads (SPEC-P8 P8-T3.1, D8, ADR-0011, DRF-95). A template:
+# infra/p8-window/recovery-lab.sh fills the variables below and pipes the result to
+# kubectl. It is never written to disk or printed (the role prefix holds the account ID).
+#   ROLE_PREFIX  arn:aws:iam::<account>:role/zero-drift-p8-recovery-
+#   IMAGE        rag-sandbox image by digest (infra/p8-window/recovery-image.txt)
+#   RUN_ID, EXPIRES_AT  the window's tag contract
+# The namespace has the guardrails of a tenant: Pod Security restricted, quota, limits,
+# default-deny network, and the tenant label that turns on the three Kyverno policies.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: zdr-recovery
+  labels:
+    rag.zero-drift.io/tenant: zdr-recovery
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.35
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: tenant-quota, namespace: zdr-recovery}
+spec:
+  hard: {pods: "4", requests.cpu: 200m, requests.memory: 384Mi, limits.memory: 768Mi, requests.nvidia.com/gpu: "0", services: "0", services.loadbalancers: "0"}
+---
+apiVersion: v1
+kind: LimitRange
+metadata: {name: tenant-defaults, namespace: zdr-recovery}
+spec:
+  limits:
+    - {type: Container, defaultRequest: {cpu: 50m, memory: 96Mi}, default: {memory: 192Mi}, max: {memory: 512Mi}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: default-deny, namespace: zdr-recovery}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# DNS, the two DB subnets on 5432, and HTTPS outside the VPC (Secrets Manager, STS):
+# the same three ways out as a tenant namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: allow-egress, namespace: zdr-recovery}
+spec:
+  podSelector:
+    matchLabels: {rag.zero-drift.io/tenant: zdr-recovery}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to: [{ipBlock: {cidr: 10.0.10.0/24}}, {ipBlock: {cidr: 10.0.11.0/24}}]
+      ports: [{protocol: TCP, port: 5432}]
+    - to: [{ipBlock: {cidr: 0.0.0.0/0, except: [10.0.0.0/16, 169.254.0.0/16]}}]
+      ports: [{protocol: TCP, port: 443}]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: recovery-tools
+  namespace: zdr-recovery
+  annotations: {eks.amazonaws.com/role-arn: "${ROLE_PREFIX}tools"}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: recovery-app
+  namespace: zdr-recovery
+  annotations: {eks.amazonaws.com/role-arn: "${ROLE_PREFIX}app"}
+automountServiceAccountToken: false
+---
+# Sentinel writer; recover.sh runs the other recovery subcommands in this Pod. The
+# ledger lives in an emptyDir, outside the database.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: recovery-tools, namespace: zdr-recovery}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: recovery-tools}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: recovery-tools, rag.zero-drift.io/tenant: zdr-recovery}
+    spec:
+      serviceAccountName: recovery-tools
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: tools
+          image: ${IMAGE}
+          args: [recovery, writer]
+          env:
+            - {name: SECRET_BACKEND, value: aws}
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: AWS_DEFAULT_REGION, value: us-east-1}
+            - {name: DB_SSLMODE, value: verify-full}
+            - {name: SECRET_TAGS, value: "Project=Zero-D-Rift,Owner=HoangLV,Environment=PoC,ManagedBy=RecoveryLab,RunId=${RUN_ID},ExpiresAt=${EXPIRES_AT}"}
+          volumeMounts: [{name: ledger, mountPath: /ledger}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+          resources: {requests: {cpu: 50m, memory: 96Mi}, limits: {memory: 192Mi}}
+      volumes: [{name: ledger, emptyDir: {sizeLimit: 64Mi}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: recovery-app, namespace: zdr-recovery}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app.kubernetes.io/name: recovery-app}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: recovery-app, rag.zero-drift.io/tenant: zdr-recovery}
+    spec:
+      serviceAccountName: recovery-app
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: ${IMAGE}
+          args: [serve]
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: RECOVERY_APP, value: "on"}
+            - {name: BUCKET_CHECK, value: "off"}
+            - {name: DB_SECRET_ID, value: zero-drift/recovery/app}
+            - {name: SECRET_RELOAD_SECONDS, value: "5"}
+            - {name: SECRET_BACKEND, value: aws}
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: AWS_DEFAULT_REGION, value: us-east-1}
+            - {name: DB_SSLMODE, value: verify-full}
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 5, timeoutSeconds: 8, failureThreshold: 1}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 20, timeoutSeconds: 3}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+          resources: {requests: {cpu: 50m, memory: 96Mi}, limits: {memory: 192Mi}}

@@ -1,0 +1,240 @@
+{
+ "_comment": "IAM allow/deny matrix for the P8 recovery roles (DRF-95). Same use as drift_iam_matrix.json. ACCT is the account ID; names ending in x or AbCdEf are placeholders.",
+ "cases": [
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:CreateDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-source"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:CreateDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:snapshot:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:RestoreDBInstanceFromDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:RestoreDBInstanceFromDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:snapshot:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:RestoreDBInstanceFromDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:subgrp:zero-drift"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:RestoreDBInstanceFromDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:pg:default.postgres17"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:RestoreDBInstanceFromDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:og:default:postgres-17"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:DeleteDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:DeleteDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:snapshot:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:AddTagsToResource",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "allowed",
+   "action": "rds:DescribeDBInstances",
+   "resource": "*"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:DeleteDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-source",
+   "why": "D5: the workflow never deletes the source"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:DeleteDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-rag",
+   "why": "shared RAG database"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:CreateDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-rag",
+   "why": "shared RAG database"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:ModifyDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-rag",
+   "why": "shared RAG database"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:RebootDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-rag",
+   "why": "shared RAG database"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:StopDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-rag",
+   "why": "shared RAG database"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:AddTagsToResource",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-rag",
+   "why": "shared RAG database"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:RestoreDBInstanceFromDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-rag",
+   "why": "shared RAG database"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:DeleteDBSnapshot",
+   "resource": "arn:aws:rds:us-east-1:ACCT:snapshot:other"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:CreateDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "rds:ModifyDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "iam:PassRole",
+   "resource": "arn:aws:iam::ACCT:role/zero-drift-bootstrap"
+  },
+  {
+   "role": "operator",
+   "expect": "implicitDeny",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-AbCdEf",
+   "why": "the laptop never reads the password"
+  },
+  {
+   "role": "tools",
+   "expect": "allowed",
+   "action": "secretsmanager:CreateSecret",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-AbCdEf"
+  },
+  {
+   "role": "tools",
+   "expect": "allowed",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-AbCdEf"
+  },
+  {
+   "role": "tools",
+   "expect": "allowed",
+   "action": "secretsmanager:PutSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-AbCdEf"
+  },
+  {
+   "role": "tools",
+   "expect": "allowed",
+   "action": "secretsmanager:DeleteSecret",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-AbCdEf"
+  },
+  {
+   "role": "tools",
+   "expect": "implicitDeny",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/rag/tenant-a/docs-qa-AbCdEf",
+   "why": "tenant secret"
+  },
+  {
+   "role": "tools",
+   "expect": "implicitDeny",
+   "action": "secretsmanager:PutSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/rag/tenant-a/docs-qa-AbCdEf",
+   "why": "tenant secret"
+  },
+  {
+   "role": "tools",
+   "expect": "implicitDeny",
+   "action": "secretsmanager:DeleteSecret",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/rag/tenant-a/docs-qa-AbCdEf",
+   "why": "tenant secret"
+  },
+  {
+   "role": "tools",
+   "expect": "implicitDeny",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:rds!db-shared-AbCdEf",
+   "why": "shared master secret"
+  },
+  {
+   "role": "tools",
+   "expect": "implicitDeny",
+   "action": "rds:DeleteDBInstance",
+   "resource": "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-h6-x"
+  },
+  {
+   "role": "app",
+   "expect": "allowed",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-AbCdEf"
+  },
+  {
+   "role": "app",
+   "expect": "implicitDeny",
+   "action": "secretsmanager:PutSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-AbCdEf"
+  },
+  {
+   "role": "app",
+   "expect": "implicitDeny",
+   "action": "secretsmanager:GetSecretValue",
+   "resource": "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/rag/tenant-a/docs-qa-AbCdEf"
+  },
+  {
+   "role": "app",
+   "expect": "implicitDeny",
+   "action": "rds:DescribeDBInstances",
+   "resource": "*"
+  }
+ ]
+}

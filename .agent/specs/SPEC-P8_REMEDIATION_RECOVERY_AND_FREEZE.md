@@ -352,15 +352,15 @@ part C; no H4 dry trial before items (a)–(b) are approved.
 
 ### P8-T3.1 — Module, workflow and kind rehearsal (5 h)
 
-- [ ] Module `recovery-lab` behind `enable_recovery_lab`: source instance per
+- [x] Module `recovery-lab` behind `enable_recovery_lab`: source instance per
       D9, its security group (5432 from the node group only), recovery operator
       role limited to instances and snapshots with the recovery name prefix,
       application role for the one recovery secret.
-- [ ] Sentinel writer: one row per second with sequence, UTC time and chained
+- [x] Sentinel writer: one row per second with sequence, UTC time and chained
       hash; a ledger of the same values kept outside the database.
-- [ ] Verifier: restored rows are a prefix of the ledger and the chain is valid;
+- [x] Verifier: restored rows are a prefix of the ledger and the chain is valid;
       reports the last restored time.
-- [ ] `recover.sh`: preflight (target name and tag, snapshot `available`, ledger
+- [x] `recover.sh`: preflight (target name and tag, snapshot `available`, ledger
       present) → approval prompt → incident per D6 (target check on the same
       connection) → restore with every parameter explicit (subnet group, security
       group, **DB parameter group = the source's**, class, storage type, not
@@ -372,22 +372,22 @@ part C; no H4 dry trial before items (a)–(b) are approved.
       reports the nonce (reconnect confirmed) → verifier → RTO end = the latest
       of application healthy, nonce reported and checksum PASS; a checksum FAIL
       fails the trial → write RTO, RPO and the event list.
-- [ ] Target binding for the SQL incident: the endpoint comes only from the
+- [x] Target binding for the SQL incident: the endpoint comes only from the
       describe result of the instance whose name and tag were just checked,
       never from input or a secret; the connection uses the recovery-only SQL
       login (absent on the shared database); on that connection, right before
       the DDL, the identity row in the database must equal the checked instance
       name.
-- [ ] Refusal guard and its tests: shared instance name, missing tag; **L2
+- [x] Refusal guard and its tests: shared instance name, missing tag; **L2
       negative:** name and tag correct but endpoint or secret pointing to another
       database → stop before `DROP`, the other database unchanged.
-- [ ] Application: the P4 image as `recovery-app` in namespace `zdr-recovery`
+- [x] Application: the P4 image as `recovery-app` in namespace `zdr-recovery`
       with the same guardrails as a tenant namespace, changed per D8: host and
       port read from the secret on each re-read; a changed host drops the open
       connection; the secret re-read every `SECRET_RELOAD_SECONDS` even without
       an error; the health response includes the `recovery_marker` nonce read on
       its current connection. Unit tests for each.
-- [ ] Cleanup and reset between trials (D5, D6): the workflow deletes the trial
+- [x] Cleanup and reset between trials (D5, D6): the workflow deletes the trial
       snapshot and the restored instance and switches the secret back to the
       source; the writer recreates its schema on the same Terraform-owned source
       (Terraform `-replace` only if the source is in doubt); the next trial
@@ -396,6 +396,8 @@ part C; no H4 dry trial before items (a)–(b) are approved.
       "old" and "restored": the old one stays up and accepts connections; PASS
       only when the application itself reports the restored nonce, without a
       redeploy; verifier; RPO arithmetic. It proves nothing about RDS.
+      Local, 03/12: rehearsed in Docker with three PostgreSQL servers, not in kind; open until the
+      owner accepts that (`docs/evidence/p8/P8-T3_LOCAL_20261203.md`).
 
 ### P8-T3.2 — L3 lab (4 h)
 

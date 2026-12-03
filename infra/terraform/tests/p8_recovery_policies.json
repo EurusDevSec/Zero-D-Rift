@@ -1,0 +1,98 @@
+{
+ "_comment": "Approved P8 recovery-lab inline policies (SPEC-P8 P8-T3.1, D5, ADR-0011, DRF-95). ACCT stands for the account ID. Source of truth for tests/recovery_lab.tftest.hcl, scripts/plan_assert.sh check 23 and tests/recovery_iam_matrix.json. The policy p8-recovery-master is not here: it holds the RDS-managed master secret ARN, unknown before the instance exists (scripts/recovery_iam_check.sh --principal reads it after apply).",
+ "policies": {
+  "p8-recovery-operator": [
+   {
+    "Sid": "SnapshotSource",
+    "Effect": "Allow",
+    "Action": [
+     "rds:CreateDBSnapshot"
+    ],
+    "Resource": [
+     "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-source",
+     "arn:aws:rds:us-east-1:ACCT:snapshot:zero-drift-recovery-zdr-*"
+    ]
+   },
+   {
+    "Sid": "RestoreTrial",
+    "Effect": "Allow",
+    "Action": [
+     "rds:RestoreDBInstanceFromDBSnapshot"
+    ],
+    "Resource": [
+     "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-*",
+     "arn:aws:rds:us-east-1:ACCT:og:default:postgres-17",
+     "arn:aws:rds:us-east-1:ACCT:pg:default.postgres17",
+     "arn:aws:rds:us-east-1:ACCT:snapshot:zero-drift-recovery-zdr-*",
+     "arn:aws:rds:us-east-1:ACCT:subgrp:zero-drift"
+    ]
+   },
+   {
+    "Sid": "TagTrial",
+    "Effect": "Allow",
+    "Action": [
+     "rds:AddTagsToResource"
+    ],
+    "Resource": [
+     "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-*",
+     "arn:aws:rds:us-east-1:ACCT:snapshot:zero-drift-recovery-zdr-*"
+    ]
+   },
+   {
+    "Sid": "DeleteTrial",
+    "Effect": "Allow",
+    "Action": [
+     "rds:DeleteDBInstance",
+     "rds:DeleteDBSnapshot"
+    ],
+    "Resource": [
+     "arn:aws:rds:us-east-1:ACCT:db:zero-drift-recovery-zdr-*",
+     "arn:aws:rds:us-east-1:ACCT:snapshot:zero-drift-recovery-zdr-*"
+    ]
+   },
+   {
+    "Sid": "ReadOnly",
+    "Effect": "Allow",
+    "Action": [
+     "ec2:DescribeSecurityGroups",
+     "ec2:DescribeSubnets",
+     "ec2:DescribeVpcs",
+     "rds:DescribeDBInstances",
+     "rds:DescribeDBSnapshots",
+     "rds:ListTagsForResource"
+    ],
+    "Resource": [
+     "*"
+    ]
+   }
+  ],
+  "p8-recovery-tools": [
+   {
+    "Sid": "ManageRecoverySecret",
+    "Effect": "Allow",
+    "Action": [
+     "secretsmanager:CreateSecret",
+     "secretsmanager:DeleteSecret",
+     "secretsmanager:GetSecretValue",
+     "secretsmanager:PutSecretValue",
+     "secretsmanager:TagResource"
+    ],
+    "Resource": [
+     "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-??????"
+    ]
+   }
+  ],
+  "p8-recovery-app": [
+   {
+    "Sid": "ReadRecoverySecret",
+    "Effect": "Allow",
+    "Action": [
+     "secretsmanager:GetSecretValue"
+    ],
+    "Resource": [
+     "arn:aws:secretsmanager:us-east-1:ACCT:secret:zero-drift/recovery/app-??????"
+    ]
+   }
+  ]
+ }
+}

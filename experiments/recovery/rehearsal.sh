@@ -86,5 +86,59 @@ tool switch --host old >/dev/null
 tool reset --host old --instance $SRC --trial ${TRIAL%1}2 >/dev/null
 for i in $(seq 1 30); do r="$(readyz)"; [[ "$r" == *'"ready": true'* && "$r" == *'"marker": null'* ]] && break; sleep 1; done
 [[ "$r" == *'"marker": null'* && "$r" == *'"ready": true'* ]] && ok "reset: app back on the source, no marker" || wrong "reset: $r"
+
+# --- recover.sh end to end: real databases, a fake AWS control plane ------------
+# Stub `aws` keeps trial instances and snapshots as files; "create-db-snapshot" copies
+# the recovery database to "new"; stub `kubectl exec` goes to the containers above.
+# No AWS or cluster call: the stubs must resolve first and the profile does not exist.
+tmp="$(mktemp -d)"; bin="$tmp/bin"; mkdir -p "$bin" "$tmp/st"
+export ST="$tmp/st" N
+cat > "$bin/aws" <<'STUB'
+#!/usr/bin/env bash
+a="$*"; id="$(grep -o -E -- '--db-instance-identifier [^ ]+' <<< "$a" | cut -d' ' -f2)"
+deny() { echo "An error occurred (AccessDenied) when calling" >&2; exit 254; }
+db() { printf '{"DBInstanceIdentifier":"%s","DBInstanceStatus":"available","Endpoint":{"Address":"%s"},"Engine":"postgres","EngineVersion":"17.11","DBInstanceClass":"db.t4g.micro","StorageType":"gp3","AllocatedStorage":20,"DBSubnetGroup":{"DBSubnetGroupName":"g"},"VpcSecurityGroups":[{"VpcSecurityGroupId":"%s"}],"DBParameterGroups":[{"DBParameterGroupName":"p"}],"StorageEncrypted":true,"PubliclyAccessible":false,"MultiAZ":false,"BackupRetentionPeriod":0,"DeletionProtection":false,"TagList":[{"Key":"zero-drift.io/lab","Value":"recovery"}]}\n' "$@"; }
+case "$a" in
+    "sts get-caller-identity"*) echo 000000000000 ;;
+    "sts assume-role"*) echo '{"AccessKeyId":"a","SecretAccessKey":"b","SessionToken":"c"}' ;;
+    *"delete-db-instance"*) [[ "$id" == zero-drift-recovery-zdr-* ]] || deny; rm -f "$ST/db" ;;
+    *"delete-db-snapshot"*) rm -f "$ST/snap" ;;
+    *"create-db-snapshot"*) [[ "$id" == zero-drift-recovery-source ]] || deny
+        docker exec "$N-new" psql -U postgres -qc 'DROP DATABASE IF EXISTS recovery WITH (FORCE)' >/dev/null
+        docker exec "$N-old" pg_dump -U postgres -C recovery | docker exec -i "$N-new" psql -U postgres -q >/dev/null 2>&1; touch "$ST/snap" ;;
+    *"restore-db-instance"*) [[ "$a" == *vpc-security-group-ids* ]] && echo sg-lab > "$ST/db" || echo sg-default > "$ST/db" ;;
+    *"describe-db-snapshots"*length*) [[ -f "$ST/snap" ]] && echo 1 || echo 0 ;;
+    *"describe-db-snapshots"*) [[ -f "$ST/snap" ]] && echo available || exit 254 ;;
+    *"describe-db-instances"*length*) [[ -f "$ST/db" ]] && echo 1 || echo 0 ;;
+    *"describe-db-instances"*) if [[ "$id" == zero-drift-recovery-source ]]; then db "$id" old sg-lab
+        elif [[ -f "$ST/db" ]]; then db "$id" new "$(cat "$ST/db")"; else exit 254; fi ;;
+    *) echo "stub aws: unexpected: $a" >&2; exit 99 ;;
+esac
+STUB
+cat > "$bin/kubectl" <<'STUB'
+#!/usr/bin/env bash
+[[ "$1 $2 $3 $4 $5" == "--context zdr-eks -n zdr-recovery exec" ]] || { echo "stub kubectl: unexpected" >&2; exit 99; }
+d="${6#deploy/recovery-}"; shift 7; exec docker exec "$N-$d" "$@"
+STUB
+chmod +x "$bin"/*
+rec() { env PATH="$bin:$PATH" AWS_PROFILE=none-rehearsal AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_REGION=us-east-1 \
+    RUN_ID=P8-L3-20261203-99 EXPIRES_AT=2026-12-03T23:00:00Z OUT="$tmp/out" GAP_S=5 bash experiments/recovery/recover.sh "$@" 2>&1; }
+[[ "$(PATH="$bin:$PATH" command -v aws)" == "$bin/aws" && "$(PATH="$bin:$PATH" command -v kubectl)" == "$bin/kubectl" ]] || { echo "stubs do not resolve"; exit 1; }
+T=zdr-h6-20261203T010000Z-00
+out="$(printf 'incident %s1\nswitch %s1\n' $T $T | rec trial ${T}1 || true)"; echo "$out" | tail -12
+[[ "$out" == *'"outcome": "PASS"'* ]] && ok "recover.sh trial PASS with two approvals" || wrong "recover.sh trial"
+grep -qE '"(host|address)"|old|sg-' "$tmp/out/${T}1/events.jsonl" && wrong "events hold a host or ID" || ok "events hold no host or ID"
+out="$(printf 'incident x\n' | rec trial ${T}2 || true)"; [[ "$out" == *leftovers* ]] && ok "refused: leftovers of the last trial" || wrong "leftovers: $out"
+out="$(rec cleanup ${T}1 || true)"; [[ "$out" == *cleaned* ]] && ok "cleanup" || wrong "cleanup: $out"
+out="$(printf 'no\n' | rec trial ${T}3 || true)"
+n="$(psqlx old -d recovery -c 'select count(*)>0 from recovery.sentinel' || true)"
+[[ "$out" == *"not approved"* && "$n" == t ]] && ok "no approval: stopped, nothing dropped" || wrong "approval: $out"
+rec cleanup ${T}3 >/dev/null || wrong "cleanup 3"
+out="$(printf 'incident %s4\nswitch %s4\n' $T $T | WRONG_SG=1 rec trial ${T}4 || true)"
+[[ "$out" == *"configuration check failed, differs: security groups"* && "$out" != *'"switched"'* ]] && ok "wrong security group: stopped before the switch" || wrong "wrong SG: $out"
+out="$(rec negative ${T}4 || true)"; [[ "$(grep -c '^ok' <<< "$out")" == 3 ]] && ok "shared database refused by IAM and by the workflow" || wrong "negative: $out"
+rec cleanup ${T}4 >/dev/null || wrong "cleanup 4"
+rm -rf "${tmp:?}/st" "${tmp:?}/bin" "${tmp:?}/out"
+
 (( bad )) && { docker logs $N-tools 2>&1 | tail -5; echo "RESULT: FAIL"; exit 1; }
 echo "RESULT: PASS (reconnect, guard and verifier logic only; nothing about RDS)"

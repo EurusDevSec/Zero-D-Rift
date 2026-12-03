@@ -7,7 +7,8 @@
 #   check 18: P5 vpc-cni network policy (DRF-68);
 #   checks 19-21: P6 queues, batch and Karpenter policies, trust, node role,
 #             interruption rules and discovery tags (DRF-77);
-#   check 22: P8 drift-lab policies and trust (DRF-93).
+#   check 22: P8 drift-lab policies and trust (DRF-93);
+#   check 23: P8 recovery database, policies and trust (DRF-95).
 # Builds small synthetic plan JSON in memory (no AWS, no Terraform), runs
 # plan_assert.sh on it and reads only the line of the guard under test; other
 # checks fail on the synthetic plan and are ignored.
@@ -217,6 +218,43 @@ expect8 FAIL "P8 provider trust"    provider-other-sa          "$(tru8 zero-drif
 expect8 INFO "P8 provider trust"    unknown-first-plan         "$(p8 '(.resource_changes[] | select(.type == "aws_iam_role" and .change.after.name == "zero-drift-p8-crossplane-ec2") | .change) |= (.after.assume_role_policy = null | .after_unknown = {assume_role_policy: true})')"
 expect8 FAIL "P8 injector trust"    injector-trusts-root       "$(tru8 zero-drift-p8-drift-injector '.Statement[0].Principal.AWS = "arn:aws:iam::000000000000:root"')"
 expect8 FAIL "P8 injector trust"    injector-second-statement  "$(tru8 zero-drift-p8-drift-injector '.Statement += [.Statement[0]]')"
+
+# --- P8 recovery (DRF-95, check 23) --------------------------------------------
+okr="$(sed 's/ACCT/000000000000/g' tests/p8_recovery_policies.json | tr -d '\015' | jq -c .policies)"
+recgood="$(jq -n --argjson ok "$okr" '
+  def tags: {Project: "x", Owner: "x", Environment: "x", ManagedBy: "x", RunId: "x", ExpiresAt: "x"};
+  def rc(a; after; unk): {mode: "managed", address: ("module.recovery_lab[0]." + a), type: (a | split(".")[0]), change: {actions: ["create"], after: after, after_unknown: unk}};
+  def pol(a; n): rc(a; {name: n, role: ("zero-drift-" + n), policy: ({Statement: $ok[n]} | tojson)}; {});
+  {resource_changes: [
+    rc("aws_db_instance.source"; {identifier: "zero-drift-recovery-source", engine: "postgres", engine_version: "17.11", instance_class: "db.t4g.micro",
+      allocated_storage: 20, max_allocated_storage: 0, storage_type: "gp3", parameter_group_name: "default.postgres17", storage_encrypted: true,
+      publicly_accessible: false, manage_master_user_password: true, multi_az: false, backup_retention_period: 0, skip_final_snapshot: true,
+      deletion_protection: false, tags_all: tags}; {}),
+    rc("aws_security_group.db"; {ingress: [], tags_all: tags}; {}),
+    rc("aws_vpc_security_group_ingress_rule.postgres_from_nodes"; {ip_protocol: "tcp", from_port: 5432, to_port: 5432, cidr_ipv4: null, cidr_ipv6: null,
+      prefix_list_id: null, referenced_security_group_id: null, tags_all: tags}; {referenced_security_group_id: true}),
+    rc("aws_iam_role.operator"; {name: "zero-drift-p8-recovery-operator", tags_all: tags, assume_role_policy: ({Statement: [{Effect: "Allow", Action: "sts:AssumeRole",
+      Principal: {AWS: "arn:aws:iam::000000000000:role/zero-drift-bootstrap"}}]} | tojson)}; {}),
+    rc("aws_iam_role.pod[\"app\"]"; {name: "a", tags_all: tags}; {}), rc("aws_iam_role.pod[\"tools\"]"; {name: "t", tags_all: tags}; {}),
+    pol("aws_iam_role_policy.operator"; "p8-recovery-operator"), pol("aws_iam_role_policy.pod[\"app\"]"; "p8-recovery-app"), pol("aws_iam_role_policy.pod[\"tools\"]"; "p8-recovery-tools"),
+    rc("aws_iam_role_policy.master"; {name: "p8-recovery-master", role: "zero-drift-p8-recovery-tools"}; {policy: true})]}' | tr -d '\015')"
+recm() { jq -c "$1" <<< "$recgood"; }
+recr() { recm "(.resource_changes[] | select(.address == \"module.recovery_lab[0].$1\") | .change) |= ($2)"; }
+expectr() { run_case "$1" "$2" "rec-$3" "$4" ADMIN_WINDOW=1 RECOVERY_WINDOW=1; }
+for g in "recovery resources" "recovery RDS shape" "recovery ingress" "recovery policies approved" "recovery master policy" "recovery operator trust" "recovery tags"; do
+    expectr PASS "$g" "good-${g// /-}" "$recgood"
+done
+expectr FAIL "recovery resources" extra-instance "$(recm '.resource_changes += [.resource_changes[0] | .address = "module.recovery_lab[0].aws_db_instance.two"]')"
+expectr FAIL "recovery resources" source-replaced "$(recr aws_db_instance.source '.actions = ["delete", "create"]')"
+expectr FAIL "recovery RDS shape" public "$(recr aws_db_instance.source '.after.publicly_accessible = true')"
+expectr FAIL "recovery ingress" from-cidr "$(recr aws_vpc_security_group_ingress_rule.postgres_from_nodes '.after.cidr_ipv4 = "0.0.0.0/0"')"
+expectr FAIL "recovery policies approved" delete-any-db "$(recr aws_iam_role_policy.operator '.after.policy |= (fromjson | (.Statement[] | select(.Sid == "DeleteTrial") | .Resource) = ["*"] | tojson)')"
+expectr FAIL "recovery policies approved" policy-on-app-role "$(recr aws_iam_role_policy.operator '.after.role = "zero-drift-p8-recovery-app"')"
+expectr FAIL "recovery master policy" on-app-role "$(recr aws_iam_role_policy.master '.after.role = "zero-drift-p8-recovery-app"')"
+expectr FAIL "recovery operator trust" root "$(recr aws_iam_role.operator '.after.assume_role_policy |= (fromjson | .Statement[0].Principal.AWS = "arn:aws:iam::000000000000:root" | tojson)')"
+expectr FAIL "recovery tags" missing "$(recr aws_db_instance.source '.after.tags_all |= del(.RunId)')"
+# Without RECOVERY_WINDOW=1 the module is not taken out: the counts fail.
+run_case FAIL "resource counts" rec-flag-off "$recgood" ADMIN_WINDOW=1
 
 if (( bad )); then echo "RESULT: FAIL"; exit 1; fi
 echo "RESULT: PASS (guards only; plan_assert on a real plan is still required)"

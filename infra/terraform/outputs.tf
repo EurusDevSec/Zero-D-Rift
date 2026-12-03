@@ -76,6 +76,11 @@ output "drift_lab" {
   } : null
 }
 
+output "recovery_lab" {
+  description = "P8 recovery source instance name, or null when disabled (no ARN or endpoint)."
+  value       = var.enable_recovery_lab ? module.recovery_lab[0].source_identifier : null
+}
+
 output "rag_platform" {
   description = "P4 names and trusted subjects, or null when disabled. No ARN or endpoint: those are in rag_platform_config."
   value = var.enable_rag_platform ? {
