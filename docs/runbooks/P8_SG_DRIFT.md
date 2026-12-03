@@ -29,8 +29,9 @@ Freeze-new-create: kết thúc cứng − 1,5 giờ (sau giờ này không dựn
 Teardown owner:    HoangLV, có mặt suốt window, máy cắm điện, không di chuyển lúc dọn (P7 evidence mục 13)
 Người chạy:        Claude (dựng, P8-T0, lab, quan sát, dọn); bạn dự đoán spike và duyệt (a)–(b)
 Git revision:      main = <điền ở cổng>; không sửa code trong window
-Plan 1 (B):        như window P7: <N> to add, 0 change, 0 destroy; shape sha256 <điền>
-Plan 2 (L):        4 to add (2 role, 2 inline policy), 0 change, 0 destroy
+Plan 1 (B):        base.tfplan, 96 to add (như window P7); shape 265b5721c124…b7
+Plan đầy đủ:       full.tfplan, 100 to add (96 + 4 của lab); shape 4c541dd79fa3…8a. Chỉ để đối chiếu, không apply
+Plan 2 (L):        p8lab.tfplan, 4 to add (2 role, 2 inline policy), 0 change, 0 destroy
 Ước tính:          ≈ 0,45 USD/giờ × 5 giờ ≈ 2,3 USD (SG và IAM không tính tiền)
 Trần window:       3 USD gross cho window này và mọi lần thử lại
 P8 đã tiêu:        0 (mọi việc P8 trước đó chạy local)
@@ -54,8 +55,29 @@ Làm y `P7_L3_WINDOW.md` §3 (tức `P6_L3_WINDOW.md` §4), với `run_id` và `
 | Kiểm | Phải thấy |
 |---|---|
 | `bash gitops/check.sh` ở commit main | `RESULT: PASS` (gồm luật 25: drift-lab) |
-| Plan 2 làm thử **offline** không được (cần state). Ở cổng chỉ kiểm plan 1 | plan 1 khớp shape như P7 |
+| Hai plan của mục dưới | base 96, full 100; `plan_assert.sh` PASS cả hai; shape khớp đơn |
 | `inventory.sh` | `RESULT: CLEAN`, dòng `p8_lab_security_groups 0`, `p8_iam_roles 0` |
+
+Sửa `run_id`, `expires_at` và IP máy trong `run.tfvars` (`P2_L3_WINDOW.md` C bước 2–3), rồi tạo hai plan. `full.tfplan` là
+mốc để bước L chứng minh plan 2 chỉ thêm đúng phần lab đã duyệt:
+
+```bash
+cd infra/terraform && terraform init -backend-config=backend.hcl -lockfile=readonly -input=false | tail -1
+```
+```bash
+terraform plan -var-file=run.tfvars -var bootstrap_cluster_admin=true -input=false -out=base.tfplan | tail -3
+```
+```bash
+terraform plan -var-file=run.tfvars -var bootstrap_cluster_admin=true -var enable_drift_lab=true -input=false -out=full.tfplan | tail -3
+```
+```bash
+ADMIN_WINDOW=1 P4_WINDOW=1 P5_WINDOW=1 P6_WINDOW=1 ./scripts/plan_assert.sh base.tfplan | tail -1; ADMIN_WINDOW=1 P4_WINDOW=1 P5_WINDOW=1 P6_WINDOW=1 P8_WINDOW=1 ./scripts/plan_assert.sh full.tfplan | tail -1
+```
+```bash
+./scripts/plan_fingerprint.sh base.tfplan; ./scripts/plan_fingerprint.sh full.tfplan; ./scripts/drift_iam_check.sh full.tfplan | tail -1; cd ../..
+```
+
+**Phải thấy:** ba dòng `RESULT: PASS`; hai shape khớp đơn. Đã chạy thử với plan thật 03/12 (evidence P8-T2 §6).
 
 ## 4. Luồng window
 
@@ -84,7 +106,13 @@ D="$HOME/zdr-p8-raw/$RUN_ID"; mkdir -p "$D"; echo raw-dir-ok
 ### B. Dựng
 
 Làm `P7_L3_WINDOW.md` §4 B, bước 1 tới 3, với `RUN_ID` ở trên: `window.sh` của P4 và P6 nhận `P8-L3-*` từ PR DRF-93.
-**Phải thấy:** mọi app platform `Synced Healthy`, gồm `zdr-prometheus`, `zdr-opencost`; hai sandbox `docs-qa` `ACTIVE`.
+Apply đúng `base.tfplan` của cổng. Ngay sau apply, tạo lại context `zdr-eks`: context cũ trên máy trỏ vào cluster đã xoá.
+
+```bash
+aws eks update-kubeconfig --name zero-drift --region us-east-1 --alias zdr-eks >/dev/null && kubectl --context zdr-eks get nodes --no-headers | wc -l
+```
+
+**Phải thấy:** `2` node; mọi app platform `Synced Healthy`, gồm `zdr-prometheus`, `zdr-opencost`; hai sandbox `docs-qa` `ACTIVE`.
 Chưa áp dụng gì của P8.
 
 ### T0. P8-T0: SPEC-P7 kịch bản 1 trên EKS
@@ -109,22 +137,19 @@ P8-T0 khi đó chuyển sang window sau.
 
 ### L. Dựng drift lab
 
-1. Plan 2: chỉ thêm drift lab, cờ đặt trên dòng lệnh (không sửa `run.tfvars`):
+1. Plan 2: chỉ thêm drift lab. Hai `-var` phải giống `full.tfplan`; thiếu `bootstrap_cluster_admin=true` thì plan đòi xoá quyền admin:
    ```bash
-   cd infra/terraform && terraform plan -var-file=run.tfvars -var enable_drift_lab=true -out=p8lab.tfplan -input=false | tail -3
+   cd infra/terraform && terraform plan -var-file=run.tfvars -var bootstrap_cluster_admin=true -var enable_drift_lab=true -input=false -out=p8lab.tfplan | tail -3
    ```
-   **Phải thấy:** `Plan: 4 to add, 0 to change, 0 to destroy.`
-2. Assert plan và mô phỏng IAM, cả hai trên plan đã lưu:
+   **Phải thấy:** `Plan: 4 to add, 0 to change, 0 to destroy.` Khác thì dừng, không apply.
+2. Cổng cho plan bổ sung là `retry_plan_check.sh` (`P6_L3_WINDOW.md` §6 H8), không phải `plan_assert.sh`:
    ```bash
-   ADMIN_WINDOW=1 P4_WINDOW=1 P6_WINDOW=1 P8_WINDOW=1 ./scripts/plan_assert.sh p8lab.tfplan
+   ./scripts/retry_plan_check.sh full.tfplan p8lab.tfplan | tail -6
    ```
-   ```bash
-   ./scripts/drift_iam_check.sh p8lab.tfplan
-   ```
-   Cờ giống plan 1 (`P6_L3_WINDOW.md` §4), thêm `P8_WINDOW=1`. **Phải thấy:** cả hai `RESULT: PASS`. Check 22 so hai policy với `tests/p8_approved_policies.json`.
+   **Phải thấy:** bốn dòng `PASS … value equals the full plan` và `RESULT: PASS`.
 3. Apply đúng plan đó:
    ```bash
-   terraform apply -input=false p8lab.tfplan && cd ../..
+   terraform apply -input=false p8lab.tfplan | tail -3; cd ../..
    ```
 4. Mô phỏng IAM trên role thật, gồm trust:
    ```bash
@@ -236,7 +261,7 @@ Không có câu duyệt thì không chạy dry trial nào. Claude không tự su
 
    SPEC-P8 P8-T2 C ghi "xoá lab qua Git". Ở đây Application lab chỉ tồn tại trong window (render từ template), nên xoá
    Application (Argo CD xoá theo finalizer) là cách tương đương. Evidence ghi rõ điểm lệch này.
-2. Làm `P7_L3_WINDOW.md` §4 F đủ các bước. Lệnh `terraform plan -destroy` thêm `-var enable_drift_lab=true`, để plan gồm
+2. Làm `P7_L3_WINDOW.md` §4 F đủ các bước. Lệnh `terraform plan -destroy` thêm `-var bootstrap_cluster_admin=true -var enable_drift_lab=true`, để plan gồm
    cả hai role P8.
 3. `inventory.sh` phải ra `RESULT: CLEAN`, gồm `p8_lab_security_groups 0` và `p8_iam_roles 0`. Inventory trễ vào ngày hôm sau.
 

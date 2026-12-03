@@ -82,11 +82,7 @@
     "Action": [
      "ec2:AuthorizeSecurityGroupEgress",
      "ec2:AuthorizeSecurityGroupIngress",
-     "ec2:ModifySecurityGroupRules",
-     "ec2:RevokeSecurityGroupEgress",
-     "ec2:RevokeSecurityGroupIngress",
-     "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
-     "ec2:UpdateSecurityGroupRuleDescriptionsIngress"
+     "ec2:ModifySecurityGroupRules"
     ],
     "Resource": [
      "arn:aws:ec2:us-east-1:ACCT:security-group-rule/*"
@@ -145,8 +141,7 @@
     "Effect": "Allow",
     "Action": [
      "ec2:AuthorizeSecurityGroupIngress",
-     "ec2:ModifySecurityGroupRules",
-     "ec2:RevokeSecurityGroupIngress"
+     "ec2:ModifySecurityGroupRules"
     ],
     "Resource": [
      "arn:aws:ec2:us-east-1:ACCT:security-group-rule/*"

@@ -110,10 +110,6 @@ locals {
           "ec2:AuthorizeSecurityGroupEgress",
           "ec2:AuthorizeSecurityGroupIngress",
           "ec2:ModifySecurityGroupRules",
-          "ec2:RevokeSecurityGroupEgress",
-          "ec2:RevokeSecurityGroupIngress",
-          "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
-          "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
         ]
         Resource = [local.rule_arn]
       },
@@ -156,7 +152,6 @@ locals {
         Action = [
           "ec2:AuthorizeSecurityGroupIngress",
           "ec2:ModifySecurityGroupRules",
-          "ec2:RevokeSecurityGroupIngress",
         ]
         Resource = [local.rule_arn]
       },
@@ -179,7 +174,7 @@ resource "aws_iam_role" "provider" {
 
 resource "aws_iam_role_policy" "provider" {
   name   = "p8-crossplane-ec2"
-  role   = aws_iam_role.provider.id
+  role   = aws_iam_role.provider.name
   policy = jsonencode({ Version = "2012-10-17", Statement = local.policies["p8-crossplane-ec2"] })
 }
 
@@ -192,6 +187,6 @@ resource "aws_iam_role" "injector" {
 
 resource "aws_iam_role_policy" "injector" {
   name   = "p8-drift-injector"
-  role   = aws_iam_role.injector.id
+  role   = aws_iam_role.injector.name
   policy = jsonencode({ Version = "2012-10-17", Statement = local.policies["p8-drift-injector"] })
 }

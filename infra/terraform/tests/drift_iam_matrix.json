@@ -217,11 +217,11 @@
   },
   {
    "role": "provider",
-   "expect": "allowed",
+   "expect": "implicitDeny",
    "action": "ec2:RevokeSecurityGroupIngress",
    "resource": "arn:aws:ec2:us-east-1:ACCT:security-group-rule/sgr-ANY",
    "context": {},
-   "why": "rule resource is unconditioned; the group resource of the same call needs the lab tag"
+   "why": "AWS authorizes this action on the group only (service reference, 03/12); not granted on the rule"
   },
   {
    "role": "provider",
@@ -334,11 +334,11 @@
   },
   {
    "role": "injector",
-   "expect": "allowed",
+   "expect": "implicitDeny",
    "action": "ec2:RevokeSecurityGroupIngress",
    "resource": "arn:aws:ec2:us-east-1:ACCT:security-group-rule/sgr-ANY",
    "context": {},
-   "why": "rule resource; the group must still be lab-tagged"
+   "why": "AWS authorizes this action on the group only (service reference, 03/12); not granted on the rule"
   },
   {
    "role": "injector",
