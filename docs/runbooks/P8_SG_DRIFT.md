@@ -111,20 +111,20 @@ P8-T0 khi đó chuyển sang window sau.
 
 1. Plan 2: chỉ thêm drift lab, cờ đặt trên dòng lệnh (không sửa `run.tfvars`):
    ```bash
-   cd infra/terraform && terraform plan -var-file=run.tfvars -var enable_drift_lab=true -out=tfplan-p8lab -input=false | tail -3
+   cd infra/terraform && terraform plan -var-file=run.tfvars -var enable_drift_lab=true -out=p8lab.tfplan -input=false | tail -3
    ```
    **Phải thấy:** `Plan: 4 to add, 0 to change, 0 to destroy.`
 2. Assert plan và mô phỏng IAM, cả hai trên plan đã lưu:
    ```bash
-   ADMIN_WINDOW=1 P4_WINDOW=1 P6_WINDOW=1 P8_WINDOW=1 ./scripts/plan_assert.sh tfplan-p8lab
+   ADMIN_WINDOW=1 P4_WINDOW=1 P6_WINDOW=1 P8_WINDOW=1 ./scripts/plan_assert.sh p8lab.tfplan
    ```
    ```bash
-   ./scripts/drift_iam_check.sh tfplan-p8lab
+   ./scripts/drift_iam_check.sh p8lab.tfplan
    ```
    Cờ giống plan 1 (`P6_L3_WINDOW.md` §4), thêm `P8_WINDOW=1`. **Phải thấy:** cả hai `RESULT: PASS`. Check 22 so hai policy với `tests/p8_approved_policies.json`.
 3. Apply đúng plan đó:
    ```bash
-   terraform apply -input=false tfplan-p8lab && cd ../..
+   terraform apply -input=false p8lab.tfplan && cd ../..
    ```
 4. Mô phỏng IAM trên role thật, gồm trust:
    ```bash
