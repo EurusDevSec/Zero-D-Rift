@@ -155,6 +155,8 @@ if [[ "${P6_WINDOW:-0}" == 1 ]]; then
     plus aws_iam_instance_profile 1; plus aws_eks_access_entry 1
     plus aws_cloudwatch_event_rule 4; plus aws_cloudwatch_event_target 4
 fi
+#    P8 drift window: provider role and injector role, one inline policy each (DRF-93).
+if [[ "${P8_WINDOW:-0}" == 1 ]]; then plus aws_iam_role 2; plus aws_iam_role_policy 2; fi
 expected="$(for t in "${!want[@]}"; do echo "$t=${want[$t]}"; done | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
 actual="$(q '[.resource_changes[] | select(.mode == "managed") | .type] | group_by(.) | map("\(.[0])=\(length)") | join(" ")')"
 [[ "$actual" == "$expected" ]] && pass "resource counts: $(q '[.resource_changes[] | select(.mode == "managed")] | length') managed" || fail "resource counts: $actual"
