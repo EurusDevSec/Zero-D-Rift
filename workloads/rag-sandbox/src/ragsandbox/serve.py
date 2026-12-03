@@ -30,6 +30,13 @@ Errors in ``/readyz``, ``/query`` and the log carry the exception class and a
 code only (``errors.safe_reason``): an AWS message would name the role ARN, a
 libpq message the database host.
 
+Recovery mode (SPEC-P8 D8, ``RECOVERY_APP=on``; off for every sandbox): host and
+port also come from the secret. The secret is read again on the first call after
+``SECRET_RELOAD_SECONDS`` even without an error, and a changed host drops the open
+connection. ``/readyz`` then reports ``marker``, the nonce that exists only on a
+restored instance. This mode never creates tables: after data loss it must stay
+unhealthy until the data is really back.
+
 Seed: on each new connection the app creates ``documents`` in its schema if it
 is missing and inserts the seed rows it lacks. The sandbox role owns the table;
 nothing else writes it.
@@ -37,6 +44,7 @@ nothing else writes it.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 import os
@@ -54,7 +62,15 @@ from psycopg import sql
 
 from .db import FAST_FAIL, Endpoint, connect, endpoint_from_env
 from .errors import aws_error_code, safe_reason
-from .names import DATABASE, SECRET_PREFIX, InvalidName, parse_sandbox
+from .names import (
+    DATABASE,
+    RECOVERY_ROLE,
+    RECOVERY_SCHEMA,
+    RECOVERY_SECRET,
+    SECRET_PREFIX,
+    InvalidName,
+    parse_sandbox,
+)
 from .secretstore import SecretStore, store_from_env
 
 DIM = 4
@@ -93,6 +109,9 @@ _VECTOR_COLUMN = sql.SQL(
 _NEAREST = sql.SQL(
     "SELECT id, title, embedding <-> %s::vector AS distance FROM {} ORDER BY 3, 1 LIMIT %s"
 ).format(sql.Identifier(TABLE))
+
+_MARKER_TABLE = sql.SQL("SELECT to_regclass('recovery_marker') IS NOT NULL")
+_MARKER = sql.SQL("SELECT nonce FROM recovery_marker")
 
 
 class NotReady(Exception):
@@ -194,8 +213,12 @@ class Database:
         call_timeout: float = CALL_TIMEOUT,
         abort_fn: Callable[[object], None] = shutdown_socket,
         expect: tuple[str, str] | None = None,
+        follow_secret: bool = False,
     ):
         self.endpoint = endpoint
+        # Recovery mode: the endpoint follows the secret, and nothing is seeded.
+        self.follow_secret = follow_secret
+        self._target = endpoint
         # (role, schema) this sandbox must connect as. A valid credential of another
         # sandbox would otherwise seed and pass /readyz in the wrong schema (Codex C4).
         self.expect = expect
@@ -241,10 +264,32 @@ class Database:
                 pass
         self._conn = None
 
+    def _endpoint_for(self, credential: Mapping) -> Endpoint:
+        if not self.follow_secret:
+            return self.endpoint
+        if not credential.get("host"):
+            raise NotReady(f"secret {self.secret_id} has no host")
+        return dataclasses.replace(
+            self.endpoint, host=credential["host"], port=int(credential.get("port") or 5432)
+        )
+
+    def _follow(self) -> None:
+        """Drop the open connection when the secret names another endpoint. A failed
+        read keeps a working connection: the secret store is not the database."""
+        if not self.follow_secret or self._conn is None:
+            return
+        try:
+            target = self._endpoint_for(self._credential_now(fresh=True))
+        except NotReady:
+            return
+        if target != self._target:
+            self._drop()
+
     def _open(self, *, fresh: bool, watch: Callable[[object], None]):
-        credential = self._credential_now(fresh=fresh)
+        credential = self._credential_now(fresh=fresh or self.follow_secret)
+        self._target = self._endpoint_for(credential)
         conn = self.connect_fn(
-            self.endpoint,
+            self._target,
             credential,
             credential.get("dbname") or DATABASE,
             autocommit=True,
@@ -254,7 +299,8 @@ class Database:
         watch(conn)
         try:
             check_identity(conn, self.expect)
-            ensure_seed(conn)
+            if not self.follow_secret:
+                ensure_seed(conn)
         except Exception:
             conn.close()
             raise
@@ -267,8 +313,10 @@ class Database:
         module docstring."""
         if not self._lock.acquire(timeout=self.lock_wait):
             raise NotReady("busy: an earlier database call has not finished")
-        dog = _Watchdog(self.call_timeout, self.abort_fn)
+        dog = None
         try:
+            self._follow()
+            dog = _Watchdog(self.call_timeout, self.abort_fn)
             for attempt in (0, 1):
                 try:
                     conn = self._conn
@@ -289,7 +337,8 @@ class Database:
                         raise NotReady(safe_reason(exc)) from None
             raise AssertionError("unreachable")
         finally:
-            dog.cancel()
+            if dog is not None:
+                dog.cancel()
             self._lock.release()
 
     def close(self) -> None:
@@ -339,6 +388,14 @@ def check_schema(conn) -> dict:
     if nearest is None:
         raise NotReady(f"table {TABLE} in schema {schema} is empty")
     return {"schema": schema}
+
+
+def check_recovery(conn) -> dict:
+    """Schema check plus the nonce read on this same connection (null: no marker)."""
+    body = check_schema(conn)
+    present = conn.execute(_MARKER_TABLE).fetchone()[0]
+    row = conn.execute(_MARKER).fetchone() if present else None
+    return {**body, "marker": row[0] if row else None}
 
 
 def nearest(conn, vector, k: int) -> list[dict]:
@@ -397,7 +454,7 @@ class App:
         worker = threading.Thread(target=check_bucket, daemon=True)
         worker.start()
         try:
-            body.update(self.db.run(check_schema))
+            body.update(self.db.run(check_recovery if self.db.follow_secret else check_schema))
             body["db"] = "ok"
         except NotReady as exc:
             body["db"] = f"error: {exc}"
@@ -465,14 +522,24 @@ def app_from_env(env: Mapping[str, str]) -> App:
     bucket = env.get("S3_BUCKET") or None
     if check == "on" and not bucket:
         raise ConfigError("S3_BUCKET is not set (BUCKET_CHECK=off is for the kind lab only)")
-    expect = expected_identity(env, secret_id)
-    endpoint = endpoint_from_env(env)
+    recovery = env.get("RECOVERY_APP", "off")
+    if recovery not in ("on", "off"):
+        raise ConfigError("RECOVERY_APP must be on or off")
+    if recovery == "on":
+        if secret_id != RECOVERY_SECRET:
+            raise ConfigError(f"RECOVERY_APP=on needs DB_SECRET_ID={RECOVERY_SECRET}")
+        expect = (RECOVERY_ROLE, RECOVERY_SCHEMA)
+        endpoint = endpoint_from_env({**env, "DB_HOST": "from-secret", "DB_PORT": "5432"})
+    else:
+        expect = expected_identity(env, secret_id)
+        endpoint = endpoint_from_env(env)
     db = Database(
         endpoint,
         store_from_env(env),
         secret_id,
         reload_seconds=float(env.get("SECRET_RELOAD_SECONDS", "5")),
         expect=expect,
+        follow_secret=recovery == "on",
     )
     return App(db, Bucket(bucket if check == "on" else None))
 

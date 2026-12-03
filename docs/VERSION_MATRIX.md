@@ -64,7 +64,7 @@ theo resource ownership trong ADR-0003.
 | `provider-aws-s3` | Selected candidate `v2.7.0` | Golden-path/checkpoint S3 nằm trong approved scope; exact managed resources và lifecycle policy cần design/spec. |
 | `provider-aws-ec2` | Selected; pinned `v2.8.1` by digest in §12 (P8) | Security Group drift experiment cần EC2 API group; không trao quyền quản lý bootstrap VPC/EKS. |
 | `provider-aws-sqs` | Conditional, `UNVERIFIED` | Shared SQS ownership chưa được chốt; chỉ chọn nếu ownership matrix giao lifecycle cho Crossplane. |
-| `provider-aws-rds` | Not selected | ADR-0004 giữ shared RDS ngoài mỗi request; ADR-0008 (ACCEPTED) giao shared RDS cho Terraform module `shared-rds`. Recovery RDS owner vẫn chốt ở P8. |
+| `provider-aws-rds` | Not selected | ADR-0004 giữ shared RDS ngoài mỗi request; ADR-0008 (ACCEPTED) giao shared RDS cho Terraform module `shared-rds`. Recovery RDS owner: Terraform (nguồn) và workflow (trial), ADR-0011 (ACCEPTED 03/12). |
 | `provider-aws-iam` | Not selected | ADR-0008 (ACCEPTED): mọi role workload P4 do Terraform module `rag-identity` tạo sẵn; Crossplane không có quyền IAM. |
 | `provider-aws-eks` | Excluded | Terraform sở hữu EKS theo ADR-0003; cài package này sẽ làm mờ ownership boundary. |
 

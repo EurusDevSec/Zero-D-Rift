@@ -1,10 +1,10 @@
 """``python -m ragsandbox <command>``.
 
 Commands (one image, SPEC-P4 §1): ``db-init``, ``bootstrap``, ``cleanup`` and
-``serve`` (the reference app, ``serve.py``).
+``serve`` (the reference app, ``serve.py``); ``recovery`` is the P8 lab (``recovery.py``).
 
-Exit codes: 0 success, 2 invalid input (name, tenant, configuration), 1 any
-other failure. The platform commands print one JSON summary line on stdout;
+Exit codes: 0 success, 2 invalid input (name, tenant, configuration), 3 a
+recovery guard refused the target, 1 any other failure. The platform commands print one JSON summary line on stdout;
 errors go to stderr without secret values. ``serve`` runs until SIGTERM.
 """
 
@@ -15,7 +15,7 @@ import json
 import os
 import sys
 
-from . import commands
+from . import commands, recovery
 from .errors import safe_reason
 from .names import InvalidName
 from .secretstore import store_from_env
@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--tenant", help="default: $SANDBOX_TENANT")
         p.add_argument("--name", help="default: $SANDBOX_NAME")
     sub.add_parser("serve", help="reference app: /healthz, /readyz, /query")
+    recovery.add_parser(sub)
     args = parser.parse_args(argv)
     env = os.environ
 
@@ -50,8 +51,13 @@ def main(argv: list[str] | None = None) -> int:
             summary = commands.db_init(env, store)
         elif args.command == "bootstrap":
             summary = commands.bootstrap(env, store, args.tenant, args.name)
+        elif args.command == "recovery":
+            summary = recovery.main(args, env, store)
         else:
             summary = commands.cleanup(env, store, args.tenant, args.name)
+    except recovery.Refused as exc:  # fixed texts, no host or secret value
+        print(f"ragsandbox recovery {args.action}: REFUSED: {exc}", file=sys.stderr)
+        return 3
     except InvalidName as exc:
         print(f"ragsandbox {args.command}: invalid input: {exc}", file=sys.stderr)
         return 2

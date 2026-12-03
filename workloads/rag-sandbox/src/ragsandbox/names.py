@@ -24,6 +24,12 @@ TENANTS = ("tenant-a", "tenant-b")
 DATABASE = "rag"
 BOOTSTRAP_ROLE = "rag_bootstrap"
 SECRET_PREFIX = "zero-drift/rag"
+# P8 recovery database (SPEC-P8 D6, D8). This login must never exist on the shared
+# database: it is one of the checks that keep the incident away from it.
+RECOVERY_DATABASE = "recovery"
+RECOVERY_ROLE = "recovery_app"
+RECOVERY_SCHEMA = "recovery"
+RECOVERY_SECRET = "zero-drift/recovery/app"
 BOOTSTRAP_SECRET_DEFAULT = f"{SECRET_PREFIX}/platform/bootstrap"
 
 # 1 to 32 characters: lowercase letter first, lowercase letter or digit last,
