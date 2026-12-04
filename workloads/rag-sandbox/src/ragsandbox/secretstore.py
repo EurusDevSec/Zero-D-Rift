@@ -28,6 +28,9 @@ class SecretStore(Protocol):
     def create(self, name: str, value: dict) -> bool:
         """Create the secret. Return False when it already exists."""
 
+    def update(self, name: str, value: dict) -> None:
+        """Replace the value of an existing secret."""
+
     def delete(self, name: str) -> bool:
         """Delete the secret at once. Return False when it did not exist."""
 
@@ -92,6 +95,16 @@ class FileSecretStore:
             json.dump(value, fh)
         return True
 
+    def update(self, name: str, value: dict) -> None:
+        path = self._path(name)
+        if not path.exists():
+            raise RuntimeError(f"secret {name} not found")
+        new = path.with_suffix(".new")
+        fd = os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(value, fh)
+        os.replace(new, path)  # a reader sees the old or the new value, never half
+
     def delete(self, name: str) -> bool:
         try:
             self._path(name).unlink()
@@ -131,6 +144,9 @@ class AwsSecretStore:
                 return False
             raise
         return True
+
+    def update(self, name: str, value: dict) -> None:
+        self.client.put_secret_value(SecretId=name, SecretString=json.dumps(value))
 
     def delete(self, name: str) -> bool:
         try:

@@ -1,8 +1,9 @@
 ---
 id: ADR-0011
 title: P8 recovery database — owner, incident, mức tự động, đổi secret
-status: PROPOSED
+status: ACCEPTED
 date: 2026-12-02
+accepted: 2026-12-03 (owner, chat)
 decision_source: SPEC-P8 D5–D9 (owner duyệt 02/12, "Duyệt tất cả"); ADR-0004 mục 6–7; ADR-0008
 authority: DOCUMENTATION_ONLY_NO_AWS
 closes: VERSION_MATRIX §3 "Recovery RDS owner vẫn chốt ở P8" (khi ACCEPTED)
@@ -84,5 +85,5 @@ ADR này không cấp quyền apply, đổi IAM hay chạy window AWS nào.
 
 # Status and next action
 
-PROPOSED. Owner chấp nhận ADR này trước khi bắt đầu P8-T3.1 (local). Khi ACCEPTED, VERSION_MATRIX §3
-dòng `provider-aws-rds` ghi "Recovery RDS owner: Terraform (nguồn) và workflow (trial), ADR-0011".
+ACCEPTED 2026-12-03 (owner, trong chat, trước khi bắt đầu P8-T3.1). VERSION_MATRIX §3 dòng
+`provider-aws-rds` ghi "Recovery RDS owner: Terraform (nguồn) và workflow (trial), ADR-0011".

@@ -54,6 +54,15 @@ invalid input or configuration, 1 = other error.
   body, the log and the platform commands' stderr. The raw text would name the
   role ARN (with the account ID) or the database host.
 
+## Recovery lab (P8)
+
+`recovery` (SPEC-P8 P8-T3, ADR-0011) is the database side of the data-recovery lab: `init`,
+`writer`, `reset`, `incident`, `marker`, `switch`, `verify`. `serve` with `RECOVERY_APP=on`
+takes host and port from its secret, reads the secret again every `SECRET_RELOAD_SECONDS`
+(on the next call), drops the connection when the host changes, never creates tables, and
+reports `marker` in `/readyz`. Sandboxes do not set it. Rehearsal with three real PostgreSQL
+servers: `bash experiments/recovery/rehearsal.sh`.
+
 ## Environment
 
 | Variable | Meaning | Default |
