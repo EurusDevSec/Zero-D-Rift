@@ -1,1 +1,1 @@
-SET-AFTER-PUBLISH
+ghcr.io/eurusdevsec/zero-d-rift/rag-sandbox@sha256:8db0619364a2408c932dbbc966ba28b8f528a534c0d835a3f342dbd06f33b0a7
