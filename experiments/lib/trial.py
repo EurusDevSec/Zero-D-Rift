@@ -1,0 +1,452 @@
+#!/usr/bin/env python3
+"""Run bundle and campaign analysis (SPEC-P8 P8-T4.1, EXPERIMENT_PLAN §8-§13, §15).
+
+  trial.py bundle DIR            facts.json + events.jsonl + acceptance.json -> manifest.json,
+                                 then a leak scan of every file and hashes.sha256 (exit 3 on a leak)
+  trial.py analyze ROOT OUT      every manifest under ROOT -> trial_ledger.csv,
+                                 summary_by_experiment.csv, hypothesis_decisions.json,
+                                 pairs.csv, recovery.csv, dataset_freeze.json
+  trial.py synth OUT             a SYNTHETIC campaign for the L1 dry run of analyze
+
+The runner (experiments/run_trial.sh) writes facts.json and events.jsonl; this file
+never calls AWS or Kubernetes. Nothing is hard-coded about a result: every number
+in the outputs comes from a manifest, and SYNTHETIC rows never enter a numerator,
+a denominator or a percentile (§13).
+"""
+import csv
+import datetime as dt
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from export_redact import leaks  # noqa: E402
+
+SCHEMA = "1.1"
+CONTRACT = "0.3.0"
+STATUSES = {"PASS", "FAILED_TIMEOUT", "FAILED_ACCEPTANCE", "FAILED_CAPACITY", "FAILED_IDENTITY",
+            "FAILED_POLICY", "FAILED_CONTROLLER", "FAILED_UNKNOWN", "SAFETY_ABORT", "DRY_RUN_SCHEMA_ONLY"}
+EXCLUSIONS = {"SYNTHETIC_NOT_OFFICIAL", "WARMUP_NOT_OFFICIAL", "DUPLICATE_RUN_ID", "WRONG_ARTIFACT_VERSION",
+              "CLOCK_SKEW_OUT_OF_BOUND", "EVIDENCE_PIPELINE_FAILURE", "OPERATOR_PROTOCOL_VIOLATION",
+              "SAFETY_ABORT_BEFORE_T0"}
+# experiment -> (hypotheses, timeout s, latency target s or None, minimum official sample)
+EXPERIMENTS = {
+    "H1_RAG_PROVISIONING": (["H1", "H3"], 900, 300, 20),
+    "H2_BATCH_READINESS": (["H2", "H3"], 1800, 900, 20),
+    "H4_DRIFT_REMEDIATION": (["H4"], 600, 120, 20),
+    "H6_RECOVERY": (["H6"], 5400, None, 5),
+    "ISOLATION_SUITE": ([], 900, None, 1),
+}
+RUN_ID = re.compile(r"^zdr-[a-z0-9]+-\d{8}T\d{6}Z-\d{3}$")
+
+
+class Refused(Exception):
+    pass
+
+
+def ts(s):
+    return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def load(path, default=None):
+    if not os.path.exists(path):
+        if default is not None:
+            return default
+        raise Refused(f"missing {os.path.basename(path)}")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def events_of(path):
+    out = []
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.strip():
+                    out.append(json.loads(line))
+    return out
+
+
+def first(events, etype):
+    for e in sorted(events, key=lambda e: e["event_at_utc"]):
+        if e["event_type"] == etype:
+            return e["event_at_utc"]
+    return None
+
+
+def secs(a, b):
+    return None if not (a and b) else round((ts(b) - ts(a)).total_seconds(), 3)
+
+
+# ---------------------------------------------------------------------------------- bundle
+
+def decide(facts, events, acceptance):
+    """result_status, t0, end and duration from the registered events (§6, §15.7)."""
+    exp = facts["experiment_id"]
+    timeout = EXPERIMENTS[exp][1]
+    t0 = first(events, "t0")
+    end = first(events, "end")
+    checks = acceptance.get("checks", {})
+    failed = sorted(k for k, v in checks.items() if v != "PASS")
+    if facts.get("data_class") == "SYNTHETIC":
+        return "DRY_RUN_SCHEMA_ONLY", t0, end, secs(t0, end)
+    if facts.get("safety_abort"):
+        return "SAFETY_ABORT", t0, end, secs(t0, end)
+    if not t0 and exp in ("H1_RAG_PROVISIONING", "H2_BATCH_READINESS") and facts.get("request_pushed_at_utc"):
+        return "FAILED_TIMEOUT", None, None, None          # §15.7: never seen by Argo CD
+    if not t0:
+        raise Refused("no t0 event: the start evidence is missing (EVIDENCE_PIPELINE_FAILURE, §11.2)")
+    d = secs(t0, end)
+    if end is None or (d is not None and d > timeout):
+        return "FAILED_TIMEOUT", t0, end, d
+    if failed:
+        return acceptance.get("error_class") or "FAILED_ACCEPTANCE", t0, end, d
+    return "PASS", t0, end, d
+
+
+def classification(facts):
+    if facts.get("data_class") == "SYNTHETIC":
+        return "EXCLUDED", "SYNTHETIC_NOT_OFFICIAL"
+    if facts.get("warmup") or not facts.get("official"):
+        return "EXCLUDED", "WARMUP_NOT_OFFICIAL"
+    code = facts.get("exclusion_reason_code")
+    if code:
+        if code not in EXCLUSIONS:
+            raise Refused(f"exclusion code {code} is not registered (§11.2)")
+        return "EXCLUDED", code
+    return "INCLUDED", None
+
+
+def manifest(d):
+    facts = load(os.path.join(d, "facts.json"))
+    events = events_of(os.path.join(d, "events.jsonl"))
+    acceptance = load(os.path.join(d, "acceptance.json"), {})
+    exp = facts.get("experiment_id")
+    if exp not in EXPERIMENTS:
+        raise Refused(f"unknown experiment_id {exp}")
+    if not RUN_ID.match(facts.get("run_id", "")):
+        raise Refused("run_id does not follow zdr-<exp>-<UTC>-<nnn> (§4.1)")
+    status, t0, end, dur = decide(facts, events, acceptance)
+    incl, code = classification(facts)
+    hyp, timeout, _, _ = EXPERIMENTS[exp]
+    m = {
+        "schema_version": SCHEMA, "contract_version": CONTRACT,
+        "run_id": facts["run_id"], "campaign_id": facts["campaign_id"], "experiment_id": exp,
+        "hypothesis_ids": hyp, "trial_number": facts.get("trial_number"),
+        "data_class": facts.get("data_class", "OBSERVED"), "official": bool(facts.get("official")),
+        "inclusion_status": incl, "exclusion_reason_code": code, "result_status": status,
+        "source": facts.get("source", {}),
+        "environment": facts.get("environment", {}),
+        "workload": dict(facts.get("workload", {}), timeout_seconds=timeout),
+        "timestamps": {"preflight_utc": first(events, "preflight"), "t0_utc": t0, "end_utc": end,
+                       "teardown_complete_utc": first(events, "cleanup_done")},
+        "result": {"duration_seconds": dur, "acceptance_checks": acceptance.get("checks", {}),
+                   "error_class": None if status == "PASS" else status,
+                   "error_code": acceptance.get("error_code"),
+                   "manual_interactions": facts.get("manual_interactions", 0),
+                   "commands_count": facts.get("commands_count", 1),
+                   "automated_actions_count": facts.get("automated_actions_count", 0),
+                   "metrics": acceptance.get("metrics", {})},
+        "cost": facts.get("cost", {"variable_compute_usd_gross": None, "billing_status": "PENDING"}),
+        "window_id": facts.get("window_id"), "window_trial_position": facts.get("window_trial_position"),
+        "tenant_alias": facts.get("tenant_alias"),
+    }
+    for k in ("t0_source", "request_pushed_at_utc", "argocd_first_seen_read_utc", "argocd_previous_read_utc",
+              "argocd_reconciled_at_utc", "argocd_deploy_started_at_utc", "provider_poll_interval_s",
+              "secret_reload_seconds", "h5_pair_id", "h5_pair_class", "h5_pair_kind", "cost_attribution",
+              "arm_instance_aliases", "capacity_type"):
+        if k in facts:
+            m[k] = facts[k]
+    return m
+
+
+def text_files(d):
+    for root, _, files in os.walk(d):
+        for n in sorted(files):
+            if n != "hashes.sha256":
+                yield os.path.join(root, n)
+
+
+def scan(d):
+    hits = []
+    for p in text_files(d):
+        rel = os.path.relpath(p, d).replace("\\", "/")
+        with open(p, encoding="utf-8", errors="replace") as f:
+            raw = f.read()
+        docs = []
+        try:
+            docs = [json.loads(raw)]
+        except ValueError:
+            try:
+                docs = [json.loads(x) for x in raw.splitlines() if x.strip()]
+            except ValueError:
+                docs = [raw]
+        for doc in docs:
+            hits += [(rel,) + h for h in leaks(doc)]
+    return hits
+
+
+def cmd_bundle(d):
+    m = manifest(d)
+    with open(os.path.join(d, "manifest.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(m, f, indent=2, sort_keys=True)
+        f.write("\n")
+    hits = scan(d)
+    if hits:
+        os.remove(os.path.join(d, "manifest.json"))
+        for rel, path, kind, _ in hits[:20]:
+            print(f"LEAK  {rel} {path} {kind}", file=sys.stderr)   # never the text itself
+        return 3
+    lines = []
+    for p in text_files(d):
+        with open(p, "rb") as f:
+            lines.append(f"{hashlib.sha256(f.read()).hexdigest()}  {os.path.relpath(p, d).replace(os.sep, '/')}")
+    with open(os.path.join(d, "hashes.sha256"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    r = m["result"]
+    print(json.dumps({"run_id": m["run_id"], "result_status": m["result_status"],
+                      "inclusion_status": m["inclusion_status"], "duration_seconds": r["duration_seconds"],
+                      "failed_checks": sorted(k for k, v in r["acceptance_checks"].items() if v != "PASS")}))
+    return 0
+
+
+# --------------------------------------------------------------------------------- analyze
+
+def p95(xs):
+    """Nearest rank x[ceil(0.95 n)] on sorted values (§10 rule 3)."""
+    xs = sorted(xs)
+    return xs[math.ceil(0.95 * len(xs)) - 1] if xs else None
+
+
+def median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    if not n:
+        return None
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
+def sd(xs):
+    if len(xs) < 2:
+        return None
+    mu = sum(xs) / len(xs)
+    return math.sqrt(sum((x - mu) ** 2 for x in xs) / (len(xs) - 1))
+
+
+def manifests(root):
+    out, seen = [], set()
+    for r, _, files in os.walk(root):
+        if "manifest.json" in files:
+            m = load(os.path.join(r, "manifest.json"))
+            if m["run_id"] in seen:
+                m = dict(m, inclusion_status="EXCLUDED", exclusion_reason_code="DUPLICATE_RUN_ID")
+            seen.add(m["run_id"])
+            out.append(m)
+    return sorted(out, key=lambda m: (m["experiment_id"], m.get("trial_number") or 0, m["run_id"]))
+
+
+def official(ms):
+    return [m for m in ms if m["data_class"] != "SYNTHETIC" and m["official"] and m["inclusion_status"] == "INCLUDED"]
+
+
+LEDGER = ["schema_version", "contract_version", "run_id", "campaign_id", "experiment_id", "hypothesis_ids",
+          "trial_number", "data_class", "official", "inclusion_status", "exclusion_reason_code", "result_status",
+          "blueprint", "profile_id", "commit_sha", "region", "az", "instance_type", "capacity_type", "t0_utc",
+          "end_utc", "duration_seconds", "timeout_seconds", "manual_interactions", "commands_count",
+          "automated_actions_count", "variable_compute_usd_gross", "fixed_cost_usd_gross", "billing_status",
+          "error_class", "evidence_manifest_sha256"]
+
+
+def ledger_row(m, mdir):
+    w, e, r, c = m.get("workload", {}), m.get("environment", {}), m["result"], m.get("cost", {})
+    with open(os.path.join(mdir, "manifest.json"), "rb") as f:
+        h = hashlib.sha256(f.read()).hexdigest()
+    return {"schema_version": m["schema_version"], "contract_version": m["contract_version"], "run_id": m["run_id"],
+            "campaign_id": m["campaign_id"], "experiment_id": m["experiment_id"],
+            "hypothesis_ids": "|".join(m["hypothesis_ids"]), "trial_number": m.get("trial_number"),
+            "data_class": m["data_class"], "official": m["official"], "inclusion_status": m["inclusion_status"],
+            "exclusion_reason_code": m.get("exclusion_reason_code") or "", "result_status": m["result_status"],
+            "blueprint": w.get("blueprint"), "profile_id": w.get("profile_id"),
+            "commit_sha": m.get("source", {}).get("commit_sha"), "region": e.get("region"), "az": e.get("az"),
+            "instance_type": w.get("instance_type"), "capacity_type": m.get("capacity_type") or w.get("capacity_type"),
+            "t0_utc": m["timestamps"]["t0_utc"], "end_utc": m["timestamps"]["end_utc"],
+            "duration_seconds": r["duration_seconds"], "timeout_seconds": w.get("timeout_seconds"),
+            "manual_interactions": r["manual_interactions"], "commands_count": r["commands_count"],
+            "automated_actions_count": r["automated_actions_count"],
+            "variable_compute_usd_gross": c.get("variable_compute_usd_gross"),
+            "fixed_cost_usd_gross": c.get("fixed_cost_usd_gross"), "billing_status": c.get("billing_status"),
+            "error_class": r.get("error_class") or "", "evidence_manifest_sha256": h}
+
+
+def decisions(ms, pairs):
+    off = official(ms)
+    out = {}
+    for exp, (hyp, _, target, n_min) in EXPERIMENTS.items():
+        rows = [m for m in off if m["experiment_id"] == exp]
+        ok = [m["result"]["duration_seconds"] for m in rows if m["result_status"] == "PASS"]
+        info = {"attempted": len([m for m in ms if m["experiment_id"] == exp and m["data_class"] != "SYNTHETIC"]),
+                "included": len(rows), "success": len(ok), "n_min": n_min,
+                "p50": median(ok), "p95": p95(ok), "min": min(ok) if ok else None,
+                "max": max(ok) if ok else None, "sd": sd(ok), "target_s": target}
+        if exp in ("H1_RAG_PROVISIONING", "H2_BATCH_READINESS"):
+            h = hyp[0]
+            out[h] = dict(info, decision="INCONCLUSIVE" if len(rows) < n_min else
+                          ("PASS" if ok and p95(ok) <= target else "FAIL"),
+                          reason=f"included {len(rows)}/{n_min}; p95 of {len(ok)} successful trials")
+            out["H3_" + ("RAG" if h == "H1" else "BATCH")] = {
+                "success_total": f"{len(ok)}/{len(rows)}",
+                "decision": "INCONCLUSIVE" if len(rows) < n_min else ("PASS" if len(ok) >= 18 else "FAIL")}
+        elif exp == "H4_DRIFT_REMEDIATION":
+            out["H4"] = dict(info, decision="INCONCLUSIVE" if len(rows) < n_min else
+                             ("PASS" if len(ok) == len(rows) and p95(ok) <= target else "FAIL"),
+                             reason="all included trials need a valid end event; nearest-rank p95")
+        elif exp == "H6_RECOVERY":
+            out["H6"] = dict(info, success_total=f"{len(ok)}/{len(rows)}",
+                             decision="INCONCLUSIVE" if len(rows) < n_min else ("PASS" if len(ok) >= 4 else "FAIL"),
+                             rto_s=[m["result"]["metrics"].get("rto_s") for m in rows],
+                             rpo_s=[m["result"]["metrics"].get("rpo_s") for m in rows])
+    spot = [p for p in pairs if p["h5_pair_class"] == "SPOT"]
+    out["H5"] = {"pairs_run": len(pairs), "spot_pairs": len(spot),
+                 "fallback": len([p for p in pairs if p["h5_pair_class"] == "ON_DEMAND_FALLBACK"]),
+                 "incomplete": len([p for p in pairs if p["h5_pair_class"] == "INCOMPLETE"]),
+                 "ratio_spot": ratio(spot),
+                 "ratio_all_complete": ratio([p for p in pairs if p["h5_pair_class"] != "INCOMPLETE"])}
+    r = out["H5"]["ratio_spot"]
+    out["H5"]["decision"] = "INCONCLUSIVE" if len(spot) < 5 or r is None else ("PASS" if r >= 0.40 else "FAIL")
+    return out
+
+
+def ratio(pairs):
+    b = sum(p["baseline_usd"] for p in pairs)
+    o = sum(p["optimized_usd"] for p in pairs)
+    return None if not pairs or b <= 0 else round((b - o) / b, 6)
+
+
+def pair_rows(ms):
+    """H5 pairs from manifests carrying h5_pair_id; a missing or UNATTRIBUTED arm is INCOMPLETE."""
+    arms = {}
+    for m in ms:
+        if m["data_class"] == "SYNTHETIC" or not m.get("h5_pair_id"):
+            continue
+        arm = "baseline" if m["workload"].get("blueprint") == "manual-baseline" else "optimized"
+        arms.setdefault(m["h5_pair_id"], {})[arm] = m
+    rows = []
+    for pid, a in sorted(arms.items()):
+        b, o = a.get("baseline"), a.get("optimized")
+        usd = lambda m: (m or {}).get("cost", {}).get("variable_compute_usd_gross")  # noqa: E731
+        complete = all(x and x["result_status"] == "PASS" and x.get("cost_attribution") == "MATCHED"
+                       and usd(x) is not None for x in (b, o))
+        cls = "INCOMPLETE" if not complete else ("SPOT" if o.get("capacity_type") == "spot" else "ON_DEMAND_FALLBACK")
+        rows.append({"h5_pair_id": pid, "h5_pair_class": cls, "h5_pair_kind": (o or b or {}).get("h5_pair_kind"),
+                     "baseline_usd": float(usd(b)) if complete else None,
+                     "optimized_usd": float(usd(o)) if complete else None,
+                     "pair_ratio": None if not complete else round((float(usd(b)) - float(usd(o))) / float(usd(b)), 6)})
+    return rows
+
+
+def write_csv(path, rows, header):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=header, lineterminator="\n")
+        w.writeheader()
+        for r in rows:
+            w.writerow(r)
+
+
+def cmd_analyze(root, out):
+    os.makedirs(out, exist_ok=True)
+    found = []
+    for r, _, files in os.walk(root):
+        if "manifest.json" in files:
+            found.append(r)
+    ms = manifests(root)
+    by_id = {}
+    for r in found:
+        by_id.setdefault(load(os.path.join(r, "manifest.json"))["run_id"], r)
+    write_csv(os.path.join(out, "trial_ledger.csv"), [ledger_row(m, by_id[m["run_id"]]) for m in ms], LEDGER)
+    pairs = pair_rows(ms)
+    write_csv(os.path.join(out, "pairs.csv"), pairs,
+              ["h5_pair_id", "h5_pair_class", "h5_pair_kind", "baseline_usd", "optimized_usd", "pair_ratio"])
+    rec = [m for m in official(ms) if m["experiment_id"] == "H6_RECOVERY"]
+    write_csv(os.path.join(out, "recovery.csv"),
+              [{"run_id": m["run_id"], "result_status": m["result_status"],
+                "rto_s": m["result"]["metrics"].get("rto_s"), "rpo_s": m["result"]["metrics"].get("rpo_s"),
+                "checksum": m["result"]["acceptance_checks"].get("checksum")} for m in rec],
+              ["run_id", "result_status", "rto_s", "rpo_s", "checksum"])
+    dec = decisions(ms, pairs)
+    summary = []
+    for exp in EXPERIMENTS:
+        rows = [m for m in ms if m["experiment_id"] == exp and m["data_class"] != "SYNTHETIC"]
+        inc = [m for m in rows if m["inclusion_status"] == "INCLUDED" and m["official"]]
+        ok = [m["result"]["duration_seconds"] for m in inc if m["result_status"] == "PASS"]
+        summary.append({"experiment_id": exp, "attempted": len(rows), "included": len(inc),
+                        "excluded": len(rows) - len(inc), "success_total": f"{len(ok)}/{len(inc)}",
+                        "min": min(ok) if ok else None, "max": max(ok) if ok else None, "p50": median(ok),
+                        "p95": p95(ok), "sd": sd(ok)})
+    write_csv(os.path.join(out, "summary_by_experiment.csv"), summary,
+              ["experiment_id", "attempted", "included", "excluded", "success_total", "min", "max", "p50", "p95", "sd"])
+    with open(os.path.join(out, "hypothesis_decisions.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dec, f, indent=2, sort_keys=True)
+        f.write("\n")
+    files = sorted(p for p in os.listdir(out) if p != "dataset_freeze.json")
+    freeze = {"schema_version": SCHEMA, "analysis": "experiments/lib/trial.py",
+              "created_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "inputs": {m["run_id"]: ledger_row(m, by_id[m["run_id"]])["evidence_manifest_sha256"] for m in ms},
+              "outputs": {p: hashlib.sha256(open(os.path.join(out, p), "rb").read()).hexdigest() for p in files}}
+    with open(os.path.join(out, "dataset_freeze.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(freeze, f, indent=2, sort_keys=True)
+        f.write("\n")
+    print(json.dumps({k: v.get("decision") for k, v in dec.items()}, sort_keys=True))
+    return 0
+
+
+# ----------------------------------------------------------------------------------- synth
+
+def cmd_synth(out):
+    """A SYNTHETIC campaign: one bundle per experiment plus one H5 pair, all excluded by design."""
+    base = dt.datetime(2000, 1, 1, tzinfo=dt.timezone.utc)
+    specs = [("h1", "H1_RAG_PROVISIONING", 120), ("h2", "H2_BATCH_READINESS", 400), ("h4", "H4_DRIFT_REMEDIATION", 70),
+             ("h6", "H6_RECOVERY", 1500), ("suite", "ISOLATION_SUITE", 300)]
+    for i, (short, exp, dur) in enumerate(specs, 1):
+        rid = f"zdr-{short}-20000101T0000{i:02d}Z-001"
+        d = os.path.join(out, rid)
+        os.makedirs(d, exist_ok=True)
+        t0 = base + dt.timedelta(hours=i)
+        z = lambda t: t.strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+        with open(os.path.join(d, "facts.json"), "w", encoding="utf-8") as f:
+            json.dump({"run_id": rid, "campaign_id": "synthetic", "experiment_id": exp, "trial_number": 1,
+                       "data_class": "SYNTHETIC", "official": True, "h5_pair_id": "S1" if short == "h2" else None,
+                       "cost_attribution": "MATCHED", "capacity_type": "spot",
+                       "cost": {"variable_compute_usd_gross": "0.01", "billing_status": "SYNTHETIC_NOT_QUERIED"},
+                       "workload": {"blueprint": "BatchTrainingJob" if short == "h2" else exp}}, f)
+        with open(os.path.join(d, "events.jsonl"), "w", encoding="utf-8") as f:
+            for et, t in (("t0", t0), ("end", t0 + dt.timedelta(seconds=dur))):
+                f.write(json.dumps({"schema_version": "1.0", "run_id": rid, "event_at_utc": z(t), "event_type": et,
+                                    "source": "operator", "status": "synthetic", "evidence_ref": "", "synthetic": True}) + "\n")
+        with open(os.path.join(d, "acceptance.json"), "w", encoding="utf-8") as f:
+            json.dump({"checks": {"synthetic": "PASS"}, "metrics": {"rto_s": dur, "rpo_s": 40}}, f)
+        rc = cmd_bundle(d)
+        if rc:
+            return rc
+    return 0
+
+
+def main(argv):
+    try:
+        if len(argv) == 3 and argv[1] == "bundle":
+            return cmd_bundle(argv[2])
+        if len(argv) == 4 and argv[1] == "analyze":
+            return cmd_analyze(argv[2], argv[3])
+        if len(argv) == 3 and argv[1] == "synth":
+            return cmd_synth(argv[2])
+    except Refused as e:
+        print(f"trial: refused: {e}", file=sys.stderr)
+        return 4
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
