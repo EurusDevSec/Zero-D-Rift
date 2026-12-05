@@ -1,0 +1,145 @@
+"""trial.py: bundle decisions, leak refusal, synthetic exclusion, nearest-rank p95 (SPEC-P8 P8-T4.1)."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LIB = os.path.join(HERE, "..", "..", "experiments", "lib")
+sys.path.insert(0, LIB)
+import trial  # noqa: E402
+
+TRIAL = os.path.join(LIB, "trial.py")
+
+
+def write(d, name, obj, lines=False):
+    with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+        if lines:
+            f.write("".join(json.dumps(x) + "\n" for x in obj))
+        else:
+            json.dump(obj, f)
+
+
+def ev(t, at):
+    return {"schema_version": "1.0", "run_id": "x", "event_at_utc": at, "event_type": t, "source": "harness",
+            "status": "", "evidence_ref": "", "synthetic": False}
+
+
+def bundle_dir(root, rid, exp="H1_RAG_PROVISIONING", end="2026-12-05T01:02:00Z", checks=None, official=True,
+               data_class="OBSERVED", extra=None):
+    d = os.path.join(root, rid)
+    os.makedirs(d)
+    facts = {"run_id": rid, "campaign_id": "test", "experiment_id": exp, "trial_number": 1,
+             "data_class": data_class, "official": official, "workload": {"blueprint": "RAGSandbox"}}
+    facts.update(extra or {})
+    write(d, "facts.json", facts)
+    evs = [ev("t0", "2026-12-05T01:00:00Z")] + ([ev("end", end)] if end else [])
+    write(d, "events.jsonl", evs, lines=True)
+    write(d, "acceptance.json", {"checks": checks or {"app_ready": "PASS", "db_query": "PASS"}})
+    return d
+
+
+def run(*args):
+    return subprocess.run([sys.executable, "-I", TRIAL, *args], capture_output=True, text=True)
+
+
+class Bundle(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def manifest(self, d):
+        self.assertEqual(run("bundle", d).returncode, 0)
+        with open(os.path.join(d, "manifest.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_pass_and_duration(self):
+        m = self.manifest(bundle_dir(self.root, "zdr-h1-20261205T010000Z-001"))
+        self.assertEqual((m["result_status"], m["result"]["duration_seconds"], m["inclusion_status"]), ("PASS", 120.0, "INCLUDED"))
+        self.assertTrue(os.path.exists(os.path.join(self.root, "zdr-h1-20261205T010000Z-001", "hashes.sha256")))
+
+    def test_over_timeout_is_failed_timeout_not_excluded(self):
+        m = self.manifest(bundle_dir(self.root, "zdr-h1-20261205T010000Z-002", end="2026-12-05T01:20:00Z"))
+        self.assertEqual((m["result_status"], m["inclusion_status"]), ("FAILED_TIMEOUT", "INCLUDED"))
+
+    def test_no_end_is_timeout(self):
+        m = self.manifest(bundle_dir(self.root, "zdr-h1-20261205T010000Z-003", end=None))
+        self.assertEqual(m["result_status"], "FAILED_TIMEOUT")
+
+    def test_failed_check(self):
+        m = self.manifest(bundle_dir(self.root, "zdr-h1-20261205T010000Z-004", checks={"app_ready": "PASS", "db_query": "FAIL"}))
+        self.assertEqual(m["result_status"], "FAILED_ACCEPTANCE")
+
+    def test_never_seen_by_argo_has_no_t0(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-005", extra={"request_pushed_at_utc": "2026-12-05T00:59:00Z"})
+        write(d, "events.jsonl", [], lines=True)
+        m = self.manifest(d)
+        self.assertEqual((m["result_status"], m["timestamps"]["t0_utc"]), ("FAILED_TIMEOUT", None))
+
+    def test_warmup_is_excluded(self):
+        m = self.manifest(bundle_dir(self.root, "zdr-h1-20261205T010000Z-006", official=False))
+        self.assertEqual(m["exclusion_reason_code"], "WARMUP_NOT_OFFICIAL")
+
+    def test_unregistered_exclusion_refused(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-007", extra={"exclusion_reason_code": "LOOKS_BAD"})
+        self.assertEqual(run("bundle", d).returncode, 4)
+
+    def test_leak_refuses_and_writes_no_manifest(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-008", extra={"note": "node i-0123456789abcdef0"})
+        r = run("bundle", d)
+        self.assertEqual(r.returncode, 3)
+        self.assertNotIn("i-0123456789abcdef0", r.stderr)
+        self.assertFalse(os.path.exists(os.path.join(d, "manifest.json")))
+
+    def test_bad_run_id_refused(self):
+        self.assertEqual(run("bundle", bundle_dir(self.root, "trial-1")).returncode, 4)
+
+
+class Analyze(unittest.TestCase):
+    def test_p95_nearest_rank(self):
+        self.assertEqual(trial.p95(list(range(1, 21))), 19)
+        self.assertEqual(trial.p95([5]), 5)
+        self.assertIsNone(trial.p95([]))
+
+    def test_synthetic_never_counts(self):
+        root = tempfile.mkdtemp()
+        try:
+            self.assertEqual(run("synth", os.path.join(root, "runs")).returncode, 0)
+            self.assertEqual(run("analyze", os.path.join(root, "runs"), os.path.join(root, "out")).returncode, 0)
+            with open(os.path.join(root, "out", "summary_by_experiment.csv"), encoding="utf-8") as f:
+                rows = f.read().splitlines()[1:]
+            self.assertTrue(rows and all(",0,0,0,0/0," in r for r in rows), rows)
+        finally:
+            shutil.rmtree(root)
+
+    def test_decisions_need_the_minimum_sample(self):
+        root = tempfile.mkdtemp()
+        try:
+            for i in range(1, 4):
+                self.assertEqual(run("bundle", bundle_dir(root, f"zdr-h1-20261205T01000{i}Z-00{i}")).returncode, 0)
+            run("analyze", root, os.path.join(root, "out"))
+            with open(os.path.join(root, "out", "hypothesis_decisions.json"), encoding="utf-8") as f:
+                d = json.load(f)
+            self.assertEqual((d["H1"]["decision"], d["H1"]["included"], d["H1"]["p95"]), ("INCONCLUSIVE", 3, 120.0))
+        finally:
+            shutil.rmtree(root)
+
+    def test_pair_unattributed_is_incomplete(self):
+        ms = [{"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "UNATTRIBUTED",
+               "capacity_type": "spot", "workload": {"blueprint": "BatchTrainingJob"},
+               "cost": {"variable_compute_usd_gross": "0.01"}},
+              {"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "MATCHED",
+               "workload": {"blueprint": "manual-baseline"}, "cost": {"variable_compute_usd_gross": "0.09"}}]
+        self.assertEqual(trial.pair_rows(ms)[0]["h5_pair_class"], "INCOMPLETE")
+        ms[0]["cost_attribution"] = "MATCHED"
+        r = trial.pair_rows(ms)[0]
+        self.assertEqual((r["h5_pair_class"], round(r["pair_ratio"], 4)), ("SPOT", 0.8889))
+
+
+if __name__ == "__main__":
+    unittest.main()
