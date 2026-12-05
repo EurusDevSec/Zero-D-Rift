@@ -115,3 +115,19 @@ module "drift_lab" {
   injector_trusted_role_name = var.bootstrap_role_name
   vpc_name_tag               = var.cluster_name
 }
+
+# DRF-95 (SPEC-P8 P8-T3.1, D5, D9, ADR-0011): the recovery lab's source database and
+# roles, only for an approved P8 recovery window (enable_recovery_lab = true). Trial
+# snapshots and restored instances belong to the recovery workflow, not to this state.
+module "recovery_lab" {
+  source = "./modules/recovery-lab"
+  count  = var.enable_recovery_lab ? 1 : 0
+
+  region                     = var.region
+  oidc_provider_arn          = module.cluster.oidc_provider_arn
+  oidc_issuer_url            = module.cluster.oidc_issuer_url
+  operator_trusted_role_name = var.bootstrap_role_name
+  vpc_id                     = module.network.vpc_id
+  db_subnet_group_name       = module.network.db_subnet_group_name
+  node_security_group_id     = module.cluster.node_security_group_id
+}
