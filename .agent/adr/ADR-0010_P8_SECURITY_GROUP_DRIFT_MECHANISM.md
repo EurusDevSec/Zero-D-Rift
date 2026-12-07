@@ -1,7 +1,7 @@
 ---
 id: ADR-0010
 title: P8 cơ chế drift Security Group — provider, mutation, poll, ownership
-status: PROPOSED
+status: ACCEPTED
 date: 2026-12-02
 decision_source: SPEC-P8 D1–D4 (owner duyệt 02/12, "Duyệt tất cả"); P8-T1 B evidence `docs/evidence/p8/P8-T1_PINS_20261202.md`
 authority: DOCUMENTATION_ONLY_NO_AWS
@@ -50,13 +50,20 @@ ADR này không cấp quyền cài đặt, apply Terraform, đổi IAM hay chạ
    `args`. Giá trị thật được ghi vào mọi run manifest H4 và in cạnh mọi con số H4. Bằng chứng runtime là
    dòng log `poll-interval` lúc provider khởi động (cần `--debug`).
 
-## Chờ spike (D1 và giá trị poll, EXPERIMENT_PLAN 0.3.0 (a)–(b))
+## Chốt sau spike (D1 và giá trị poll, EXPERIMENT_PLAN 0.3.0 (a)–(b), owner duyệt 07/12)
 
 6. **Mutation H4 (D1).** Chọn sau spike P8-T1 C, theo luật đã commit trước spike: **chỉ theo
    ownership của reconcile** (có được sửa không, sửa có sạch không, có lặp không), **không bao giờ theo
    tốc độ**. Nếu M1 không được sửa, ADR này đăng ký M2 hoặc M3 làm mutation H4, ghi thay đổi theo ver3
    §15.2, và báo M1 riêng như một giới hạn có evidence.
-7. **Giá trị `--poll`.** SPEC-P8 D2 đề xuất 60 s. Chốt cùng (a)–(b), sau spike.
+   **Kết quả spike 07/12** (window `P8-L3-20261207-01`): M1 `NOT_CORRECTED`; M2 `CORRECTED` 18,2 s
+   (tạo lại, mã rule mới); M3 `CORRECTED` 27,1 s (sửa tại chỗ, giữ mã rule); không lần nào lặp.
+   **Đăng ký M3** (owner duyệt "Duyệt M3, poll 60 s", khoảng 05:00Z): M2 và M3 cùng đạt luật ownership;
+   M3 mô phỏng đúng drift bảo mật (rule có sẵn bị nới nguồn) và được sửa bằng cách kéo chính rule đó
+   về giá trị khai báo. M1 là giới hạn: provider chỉ sở hữu các rule đã khai báo, không sở hữu cả
+   danh sách rule của SG. Định nghĩa t0 và end event: EXPERIMENT_PLAN §15.1 (a).
+7. **Giá trị `--poll`.** **60 s** (`--poll=1m`), owner duyệt 07/12 cùng (a)–(b). Ghi vào mọi manifest
+   H4 (`provider_poll_interval_s`).
 
 # Options considered (cho D1)
 
@@ -80,5 +87,5 @@ ADR này không cấp quyền cài đặt, apply Terraform, đổi IAM hay chạ
 
 # Status and next action
 
-PROPOSED. Phương án B: owner quyết 02/12 không thêm vào spike (giữ A). Sau spike: điền mục 6–7, owner
-duyệt cùng EXPERIMENT_PLAN 0.3.0 (a)–(b), rồi ADR chuyển ACCEPTED trước dry trial đầu tiên của P8-T2 C.
+ACCEPTED 07/12, phương án A, trước dry trial đầu tiên của P8-T2 C. Mục 6–7 đã điền từ spike.
+Việc tiếp: 5 dry trial M3 và test âm (P8-T2 C), evidence P8-T1/P8-T2.
