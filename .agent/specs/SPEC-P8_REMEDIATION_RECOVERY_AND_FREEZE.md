@@ -256,10 +256,12 @@ Pass rule: `RESULT: PASS` for M1–M6 **and** both `docs-qa` probes PASS, in the
 same EKS window, before any P8 change. The batch is not rerun just to repeat
 evidence.
 
-- [ ] `bash experiments/lib/metrics_stack_check.sh --context zdr-eks`, output kept
+- [x] `bash experiments/lib/metrics_stack_check.sh --context zdr-eks`, output kept
       (P7 runbook `P7_L3_WINDOW.md` step B3): `RESULT: PASS` M1…M6 required.
-- [ ] RAG golden-path probe of `docs-qa` for both tenants: **both PASS** required
+      PASS 07/12 (`docs/evidence/p8/P8-T0_EKS_20261207.md`).
+- [x] RAG golden-path probe of `docs-qa` for both tenants: **both PASS** required
       (P7 audit scenario 1: sandboxes were `ACTIVE`, the probe was not recorded).
+      Both PASS 07/12, 7/7 checks each (same file).
 - [ ] P7 audit §3 scenario 1 and §1 updated from this evidence, citing the P7
       platform smoke and batch suite PASS already recorded.
 - [ ] For P7 scenario 2 (not a condition of scenario 1): `export_metrics.sh` once
@@ -291,9 +293,10 @@ loop), never by how fast it was corrected. Times are recorded but do not decide.
 One lab group, one declared inbound rule. Apply each mutation once and record
 what the provider does and when:
 
-- [ ] M1 — add a foreign inbound rule (the ver3 §9.3 mutation).
-- [ ] M2 — revoke the declared rule.
-- [ ] M3 — change the declared rule in place.
+- [x] M1 — add a foreign inbound rule (the ver3 §9.3 mutation). 07/12: NOT_CORRECTED.
+- [x] M2 — revoke the declared rule. 07/12: corrected, 18.2 s, new rule ID.
+- [x] M3 — change the declared rule in place. 07/12: corrected, 27.1 s, same rule ID.
+      Evidence `docs/evidence/p8/P8-T1_DRIFT_SPIKE_20261207.md`.
 
 Record for each: corrected or not, time to correction, events and log lines that
 can serve as "detection", CloudTrail entries, any repeat correction. Evidence:
@@ -306,7 +309,7 @@ outside Git; the evidence holds only alias, UTC time, action and outcome.
 
 - [x] EXPERIMENT_PLAN 0.3.0, D13 items (c)–(i): drafted and approved by the owner
       before window 03/12. Approved 02/12 about 15:15Z (EXPERIMENT_PLAN §15.10, PR #126).
-- [ ] D13 items (a)–(b) (H4 mutation, its end event, the `--poll` value): written
+- [x] D13 items (a)–(b) (H4 mutation, its end event, the `--poll` value): written
       from the spike and approved by the owner right after it, **before the first
       dry trial of P8-T2 C** and before the pilot (a stop point in the window 03/12 runbook;
       without the approval P8-T2 C moves to a later window). If M2 or M3 is
@@ -342,11 +345,14 @@ part C; no H4 dry trial before items (a)–(b) are approved.
 
 **C. L3 lab (2 h)** — with the owner, in an approved window.
 
-- [ ] Five dry trials of each registered mutation; times recorded as smoke.
-- [ ] One trial of a mutation the provider does not own, if the ADR keeps one as
-      a documented finding.
-- [ ] Negative: injector against the node security group is denied.
-- [ ] Delete the lab objects through Git; group gone on AWS; teardown.
+- [x] Five dry trials of each registered mutation; times recorded as smoke.
+      07/12: M3 ×5 timed + 1 excluded (`MUTATION_NOT_OBSERVED`, finding for T4.1)
+      (`docs/evidence/p8/P8-T2_DRIFT_LAB_20261207.md`).
+- [x] One trial of a mutation the provider does not own, if the ADR keeps one as
+      a documented finding. 07/12: M1 NOT_CORRECTED.
+- [x] Negative: injector against the node security group is denied. 07/12: `UnauthorizedOperation`.
+- [x] Delete the lab objects through Git; group gone on AWS; teardown. 07/12: Application deleted (lab exists only
+      in a window, deviation recorded), `p8_lab_security_groups` 0, inventory CLEAN (`docs/evidence/p8/P8_L3_WINDOW_20261207.md`).
 
 ## P8-T3 — RDS data recovery (9 h)
 
@@ -401,14 +407,16 @@ part C; no H4 dry trial before items (a)–(b) are approved.
 
 ### P8-T3.2 — L3 lab (4 h)
 
-- [ ] Window request; source instance created; application healthy; writer on.
-- [ ] Owner predicts RPO from the snapshot time before the first run.
-- [ ] Two dry recoveries end to end; restore duration, reconnect delay, RTO and
-      RPO recorded as smoke; cycle time including cleanup recorded.
-- [ ] Negative: workflow and IAM refuse the shared database name.
-- [ ] One deliberately failed path (for example a wrong security group on
-      restore) to see the failure class and the cleanup.
-- [ ] Cleanup: instances, snapshots, secrets; teardown; inventory.
+- [x] Window request; source instance created; application healthy; writer on. 07/12, window P8-L3-20261207-01.
+- [ ] Owner predicts RPO from the snapshot time before the first run. **Skipped by the owner** 07/12
+      (no prediction questions during the window); moves to the P8-T5 teach-back.
+- [x] Two dry recoveries end to end; restore duration, reconnect delay, RTO and
+      RPO recorded as smoke; cycle time including cleanup recorded. 07/12: two PASS
+      (`docs/evidence/p8/P8-T3_RECOVERY_20261207.md`).
+- [x] Negative: workflow and IAM refuse the shared database name. 07/12: three `ok`.
+- [x] One deliberately failed path (for example a wrong security group on
+      restore) to see the failure class and the cleanup. 07/12: stopped at config check, secret unchanged.
+- [x] Cleanup: instances, snapshots, secrets; teardown; inventory. 07/12: inventory CLEAN, `rds_*` and `secrets` 0.
 
 Stop conditions: those of SPEC-P4, plus: restore not `available` after
 60 minutes; more than two recovery instances alive; any change observed on the

@@ -10,7 +10,7 @@ approved_by: owner
 official_collection_started: false
 amended_at: 2026-11-25
 amendment: "0.2.0: batch path on CPU nodes per ADR-0009 (accepted 17/11); thresholds, samples and formulas unchanged"
-amendment_0_3_0: "2026-12-02 (SPEC-P8 D13, §15): items (c)-(i) APPROVED by the owner 2026-12-02 about 15:15Z (§15.10); items (a)-(b) PENDING_SPIKE, approved after the drift spike, before the first P8-T2 C dry trial. Thresholds and samples unchanged"
+amendment_0_3_0: "2026-12-02 (SPEC-P8 D13, §15): items (c)-(i) APPROVED by the owner 2026-12-02 about 15:15Z (§15.10); items (a)-(b) APPROVED by the owner 2026-12-07 about 05:00Z after the drift spike (H4 = M3, poll 60 s), before the first P8-T2 C dry trial. Thresholds and samples unchanged"
 ```
 
 ## 1. Purpose and evidence boundary
@@ -492,7 +492,7 @@ freeze record exists and the later implementation preconditions are satisfied.
 ```yaml
 amendment: 0.3.0
 source: SPEC-P8 D13 (approved as a rule by the owner 2026-12-02); P8-T1 D
-status: PARTIALLY_APPROVED   # (c)-(i) APPROVED 2026-12-02; (a)-(b) PENDING_SPIKE
+status: APPROVED   # (c)-(i) APPROVED 2026-12-02; (a)-(b) APPROVED 2026-12-07 (H4 = M3, poll 60 s)
 official_collection_started: false
 unchanged: thresholds, minimum samples, timeouts, success rules, exclusion codes, formulas of §7 and §10
 ```
@@ -506,16 +506,39 @@ Timing: items (c)–(i) are approved by the owner **before window 03/12**. Items
 from the drift spike (P8-T1 C) and approved by the owner **right after it, before the first P8-T2 C
 dry trial**; without that approval no H4 dry trial runs.
 
-### 15.1. Items (a)–(b): H4 mutation, end event, poll interval (PENDING_SPIKE)
+### 15.1. Items (a)–(b): H4 mutation, end event, poll interval (APPROVED 2026-12-07)
 
 - **(a)** The registered H4 mutation and its end event. Selection rule, fixed before the spike
   (SPEC-P8 P8-T1 C): the mutation is chosen by reconcile ownership only (is it corrected, is the
   correction clean, does it loop), never by how fast it was corrected. If the registered mutation is
   not the §6 "injected rule" (M1), the change is also recorded under ver3 §15.2 and the M1 result is
-  kept and reported on its own as a limitation. Text: *written after the spike*.
+  kept and reported on its own as a limitation.
+
+  **Spike result** (window `P8-L3-20261207-01`, provider `--poll=1m`, one run each, `official=false`):
+
+  | Mutation | Outcome | Duration | Detection | Repeat corrections |
+  |---|---|---|---|---|
+  | M1 add an unknown rule (tcp 8443) | `NOT_CORRECTED` within 600 s + 300 s | — | — | 0 |
+  | M2 revoke the declared rule | `CORRECTED` (recreated: new rule ID) | 18.2 s | `event:CreatedExternalResource` 10.2 s | 0 |
+  | M3 change the declared rule's source to `192.168.252.0/24` | `CORRECTED` (updated in place: same rule ID) | 27.1 s | `event:UpdatedExternalResource` 18.9 s | 0 |
+
+  **Registered H4 mutation: M3.** M2 and M3 both pass the ownership rule (corrected, clean, no loop);
+  speed was not used. M3 is registered because it models the security-relevant drift (an existing
+  rule silently widened to another source) and its correction is a reconcile of the same rule back
+  to its declared value, not a replacement. M1 is not corrected: the pinned provider owns only the
+  declared rules (`SecurityGroupIngressRule`), not the full rule list of the group. This is reported
+  as a limitation with the spike evidence; §6 "injected rule" is replaced by M3 under ver3 §15.2.
+
+  **Definitions for H4 (M3):** `t0` = `response_utc` of the injector's
+  `ModifySecurityGroupRules` call. End event = the first poll (every 5 s) after `t0` in which the
+  declared rule is present with its declared source again, after at least one poll in which it was
+  not. `duration_s` = end − `t0`. The run is `CORRECTED` only if the state then stays desired for the
+  300 s watch period; a later departure counts in `repeat_corrections` (`CORRECTED_THEN_DIVERGED`).
 - **(b)** The provider `--poll` value, recorded in every H4 run manifest
-  (`provider_poll_interval_s`) and printed next to every H4 number in the report. Text: *written
-  after the spike* (SPEC-P8 D2 proposes 60 s).
+  (`provider_poll_interval_s`) and printed next to every H4 number in the report. **Value: 60 s**
+  (`--poll=1m`, set in the provider's runtime config; jitter fixed in the binary). Detection time is
+  bounded below by the poll, so H4 measures the reconcile mechanism at this setting, not the fastest
+  possible correction.
 
 ### 15.2. Item (c): per-run cost
 
@@ -718,4 +741,4 @@ writer emits them; `schema_version` is raised there.
 | Items | Approved by | When | Evidence |
 |---|---|---|---|
 | (c)–(i) | owner | 2026-12-02, about 15:15Z, before window 03/12 | Owner reply "Duyệt (c)–(i)": the reply button offered by Claude, answering "Bạn duyệt amendment 0.3.0 mục (c)–(i), gồm tối đa 3 cặp dự phòng?". Text approved: PR #126 at `3f9d652`, after Codex review rounds 1–3 (round 3 APPROVE at `68830c0`), `docs/evidence/p8/P8-T1_CODEX_REVIEW_20261202.md` |
-| (a)–(b) | — | pending (after the spike, before the first P8-T2 C dry trial) | — |
+| (a)–(b) | owner | 2026-12-07, about 05:00Z, after the spike and before the first P8-T2 C dry trial | Owner reply "Duyệt M3, poll 60 s": the reply button offered by Claude, answering "Bạn duyệt (a)–(b) với H4 = M3, poll 60 giây?", after the spike table above. Raw record outside Git (`~/zdr-p8-raw/P8-L3-20261207-01/times.txt`) |
