@@ -80,7 +80,11 @@ source_facts() {
 # --- request push and Argo CD t0 (H1, H2) -------------------------------------------
 WT="$HOME/zdr-p8-raw/requests-worktree"
 push_request() { # MESSAGE ; the worktree holds the change; only gitops/requests/ may differ
+    # SPEC-P8 D18: the only direct push to main allowed, and only in a window.
     local files
+    [[ "$1" == "trial($rid): "* ]] || die "refused: a request commit message starts with trial($rid)"
+    [[ "$RUN_ID" =~ ^P[0-9]+-L3-[0-9]{8}-[0-9]{2}$ ]] || die "refused: RUN_ID is not a window run id (P<n>-L3-<date>-<nn>)"
+    (( $(date -u -d "$EXPIRES_AT" +%s 2>/dev/null || echo 0) > $(date -u +%s) )) || die "refused: EXPIRES_AT is past or unreadable"
     files="$(git -C "$WT" status --porcelain | awk '{print $2}')"
     [[ -n "$files" ]] || die "nothing to push"
     grep -qv '^gitops/requests/' <<< "$files" && die "refused: the change touches more than gitops/requests/"
@@ -283,13 +287,25 @@ h4() {
     wait $obs || true
     res="$B/drift/result-$mut.json"; [[ -s "$res" ]] || die "observer wrote no result"
     ev t0 aws "mutation acknowledged" "$(jq -r .t0_utc < "$res")"
-    if [[ "$(jq -r .outcome < "$res")" == CORRECTED ]]; then
+    local outcome; outcome="$(jq -r .outcome < "$res")"
+    if [[ "$outcome" == CORRECTED ]]; then
         ev end aws "declared rule back, valid rules kept" "$(jq -r .end_utc < "$res")"; check remediated PASS
-    else check remediated "FAIL:$(jq -r .outcome < "$res")"; fi
+    elif [[ "$outcome" == MUTATION_NOT_OBSERVED ]]; then
+        # No poll saw the changed state: the end evidence was lost by the collector, not by the
+        # system under test (§11.2 EVIDENCE_PIPELINE_FAILURE). Kept, excluded, never timed; run a make-up.
+        fact exclusion_reason_code '"EVIDENCE_PIPELINE_FAILURE"'; check remediated "FAIL:$outcome"
+        echo "trial: $outcome -> EXCLUDED (EVIDENCE_PIPELINE_FAILURE); run a make-up trial" >&2
+    else check remediated "FAIL:$outcome"; fi
     [[ "$(jq -r '.repeat_corrections // 0' < "$res")" == 0 ]] && check no_loop PASS || check no_loop FAIL
     metric detection_s "$(jq -c '.detection_s // null' < "$res")"
+    metric first_poll_after_t0_s "$(jq -c '.first_poll_after_t0_s // null' < "$res")"
+    metric poll_gap_max_s "$(jq -c '.poll_gap_max_s // null' < "$res")"
     bash infra/p8-window/drift-lab.sh status > "$RAW/status-after.txt" 2>&1 || true
-    grep -q 'drift-lab-declared: Ready=True Synced=True' "$RAW/status-after.txt" && { ev cleanup_done harness "lab Ready and Synced"; check drift_clean_after PASS; } || check drift_clean_after FAIL
+    # Read each condition by name: the order of Ready and Synced is not fixed (07/12 finding 2).
+    local lab; lab="$(grep '^drift-lab-declared: ' "$RAW/status-after.txt" | tr -d '\r')"
+    if [[ " ${lab#*: } " == *" Ready=True "* && " ${lab#*: } " == *" Synced=True "* ]]; then
+        ev cleanup_done harness "lab Ready and Synced"; check drift_clean_after PASS
+    else check drift_clean_after FAIL; fi
 }
 
 # --- H6 ---------------------------------------------------------------------------------

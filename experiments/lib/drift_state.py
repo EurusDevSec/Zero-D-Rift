@@ -14,8 +14,9 @@ Commands (stdin is JSON, stdout is JSON):
   target     rules JSON, --mutation Mx   -> the rule ID to act on (mutate.sh only; never stored)
   foreign    rules JSON                  -> IDs of inbound rules that are not declared (undo only)
   params     (no stdin)                  -> "M1 port, M1 source, M3 source, declared port" for the CLI
-  summarize  JSONL of polls, --mutation Mx --t0 T --stop S
+  summarize  JSONL of polls, --mutation Mx --t0 T --stop S [--interval I]
                                          -> remediation result (t0 = mutation response)
+                                            and the measured poll cadence
   result     --summary F --events F --logs F --stop S -> one evidence row with detection
   events     kubectl events JSON, --since T -> controller events of the lab objects
   loglines   provider log text, --since T  -> first detection/correction log lines
@@ -111,7 +112,22 @@ def params():
     return f'{M1_RULE["from"]} {M1_RULE["cidr"]} {M3_CIDR} {DECLARED["from"]}'
 
 
-def summarize(polls, mutation, t0_utc, stop_s):
+def cadence(after, t0, interval_s=None):
+    """Real poll cadence after t0, measured from the poll times (DRF-98: a nominal
+    5 s loop ran at 7-8 s). first_poll_after_t0_s bounds how fast a correction
+    can be and still be seen; a gap far above the nominal interval widens the
+    measurement uncertainty that EXPERIMENT_PLAN §6 states as one interval."""
+    times = [_utc(p["at_utc"]) for p in after]
+    gaps = sorted((b - a).total_seconds() for a, b in zip(times, times[1:]))
+    return {
+        "poll_interval_nominal_s": interval_s,
+        "first_poll_after_t0_s": round((times[0] - t0).total_seconds(), 3) if times else None,
+        "poll_gap_median_s": round(gaps[(len(gaps) - 1) // 2], 3) if gaps else None,
+        "poll_gap_max_s": round(gaps[-1], 3) if gaps else None,
+    }
+
+
+def summarize(polls, mutation, t0_utc, stop_s, interval_s=None):
     """Remediation result from the polls after t0.
 
     t0 is the time the mutation API returned success (EXPERIMENT_PLAN §6, H4:
@@ -152,6 +168,7 @@ def summarize(polls, mutation, t0_utc, stop_s):
         "declared_rule_aliases": declared_seen,
         "last_desired": bool(after and after[-1]["desired"]),
     }
+    res.update(cadence(after, t0, interval_s))
     if not seen_change:
         res["outcome"] = "MUTATION_NOT_OBSERVED"
     elif end is None:
@@ -243,6 +260,7 @@ def main(argv=None):
     ap.add_argument("--logs")
     ap.add_argument("--since")
     ap.add_argument("--stop", type=float, default=600)
+    ap.add_argument("--interval", type=float, help="nominal poll interval (s), recorded next to the measured cadence")
     ap.add_argument("--at")
     ap.add_argument("--aliases", help="JSON file mapping rule IDs to aliases across polls; keep it outside Git")
     a = ap.parse_args(argv)
@@ -281,7 +299,7 @@ def main(argv=None):
             print(" ".join(foreign_ids(json.loads(raw))))
         elif a.command == "summarize":
             polls = [json.loads(x) for x in raw.splitlines() if x.strip()]
-            print(json.dumps(summarize(polls, a.mutation, a.t0, a.stop), indent=1, sort_keys=True))
+            print(json.dumps(summarize(polls, a.mutation, a.t0, a.stop, a.interval), indent=1, sort_keys=True))
         elif a.command == "events":
             print(json.dumps(events(json.loads(raw), a.since), indent=1))
         else:

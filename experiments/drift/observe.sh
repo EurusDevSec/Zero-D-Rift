@@ -4,7 +4,19 @@
 #   AWS_PROFILE=zdr-tf AWS_REGION=us-east-1 experiments/drift/observe.sh M1 --run-id P8-L3-20261203-01-m1 --out <dir>
 # It polls the lab group every 5 s (EXPERIMENT_PLAN §6) as the owner's read-only
 # session, waits for <out>/mutation-<M>.json from mutate.sh, takes t0 = its
-# response_utc and keeps polling until
+# response_utc.
+#
+# Cadence (DRF-98, finding of window P8-L3-20261207-01): polls start on a fixed
+# clock grid, one tick every 5 s, so the time a poll takes (2-3 s for the AWS CLI)
+# no longer adds to the interval (it ran at 7-8 s with "poll; sleep 5"). While it
+# waits for the mutation it checks the file every 0.2 s and polls at once when
+# the file appears, then re-anchors the grid: the first poll after t0 lands
+# within about a second, so a fast correction is not missed between two polls
+# (MUTATION_NOT_OBSERVED, trial 05). A poll that overruns its tick is not
+# skipped: the next one starts at once. The real cadence is measured from the
+# poll times and written to the result (poll_gap_*_s, first_poll_after_t0_s).
+#
+# After t0 it keeps polling until
 #   - the group is back in the desired state AND the watch period (default 300 s)
 #     has passed without a repeat correction, or
 #   - t0 + stop (600 s) + watch has passed.
@@ -45,6 +57,7 @@ ds() { python -I "$(wp "$here/../lib/drift_state.py")" "$@" | tr -d '\015'; }
 jq() { command jq "$@" | tr -d '\015'; }
 now() { date -u +%Y-%m-%dT%H:%M:%S.%3NZ; }
 epoch() { date -u -d "$1" +%s; }
+ms() { date -u +%s%3N; }
 KCTL=(kubectl --context zdr-eks)
 
 raw="${raw:-$HOME/zdr-p8-raw/$run_id}"
@@ -75,7 +88,8 @@ poll_once() {
 
 started="$(now)"
 echo "observe: $m polling every ${interval}s from $started; waiting for $mfile (max ${wait_max}s)"
-t0=""; deadline=""
+t0=""; deadline=""; late=0
+tick_ms=$(( interval * 1000 )); next="$(ms)"
 while :; do
     poll_once
     nowe="$(date -u +%s)"
@@ -96,11 +110,19 @@ while :; do
         fi
         (( nowe < deadline )) || { echo "observe: hard stop reached"; break; }
     fi
-    sleep "$interval"
+    # Next tick on the fixed grid. An overrun polls at once (never skips a tick).
+    next=$(( next + tick_ms ))
+    n="$(ms)"; if (( n > next )); then late=$(( late + 1 )); next="$n"; fi
+    while (( $(ms) < next )); do
+        # The mutation just returned: poll now and re-anchor the grid on this poll.
+        if [[ -z "$t0" && -s "$mfile" ]]; then next="$(ms)"; break; fi
+        sleep 0.2
+    done
 done
+(( late == 0 )) || echo "observe: $late poll(s) overran their ${interval}s tick (see poll_gap_max_s)" >&2
 
 # Final summary, controller events, provider log window (raw log stays in --raw).
-ds summarize --mutation "$m" --t0 "$t0" --stop "$stop" < "$polls" > "$raw/summary-$m.json"
+ds summarize --mutation "$m" --t0 "$t0" --stop "$stop" --interval "$interval" < "$polls" > "$raw/summary-$m.json"
 if timeout 60 "${KCTL[@]}" -n zdr-drift-lab get events -o json </dev/null > "$raw/events-raw-$m.json" 2>/dev/null; then
     ds events --since "$t0" < "$raw/events-raw-$m.json" > "$raw/events-$m.json"
 else
@@ -114,5 +136,6 @@ else
 fi
 ds result --summary "$(wp "$raw/summary-$m.json")" --events "$(wp "$raw/events-$m.json")" \
     --logs "$(wp "$raw/logs-$m.json")" --stop "$stop" > "$out/result-$m.json"
-jq '{mutation, outcome, t0_utc, end_utc, duration_s, detection_source, detection_s, repeat_corrections, declared_rule_aliases, polls}' \
+jq '{mutation, outcome, t0_utc, end_utc, duration_s, detection_source, detection_s, repeat_corrections, declared_rule_aliases, polls,
+     first_poll_after_t0_s, poll_gap_median_s, poll_gap_max_s}' \
     < "$out/result-$m.json"

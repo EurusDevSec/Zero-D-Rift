@@ -24,9 +24,9 @@ args="$*"
 declared='{"SecurityGroupRuleId":"sgr-0aaaaaaaaaaaaaaa1","IsEgress":false,"IpProtocol":"tcp","FromPort":5432,"ToPort":5432,"CidrIpv4":"192.168.250.0/24","Tags":[{"Key":"zero-drift.io/lab","Value":"drift-sg"}]}'
 egress='{"SecurityGroupRuleId":"sgr-0eeeeeeeeeeeeeee1","IsEgress":true,"IpProtocol":"-1","FromPort":-1,"ToPort":-1,"CidrIpv4":"0.0.0.0/0","Tags":[]}'
 [[ -f "$STUB_STATE" ]] || echo "{\"SecurityGroupRules\":[$declared,$egress]}" > "$STUB_STATE"
-heal() { # the fake provider: 8 s after the last change, restore the declared state with a new rule ID
+heal() { # the fake provider: ${STUB_HEAL_AFTER:-8} s after the last change, restore the declared state with a new rule ID
     local age=$(( $(date +%s) - $(date -r "$STUB_STATE" +%s) ))
-    if (( age >= 8 )) && ! jq -e '[.SecurityGroupRules[] | select(.IsEgress|not)] | length == 1 and .[0].CidrIpv4 == "192.168.250.0/24"' "$STUB_STATE" >/dev/null; then
+    if (( age >= ${STUB_HEAL_AFTER:-8} )) && ! jq -e '[.SecurityGroupRules[] | select(.IsEgress|not)] | length == 1 and .[0].CidrIpv4 == "192.168.250.0/24"' "$STUB_STATE" >/dev/null; then
         echo "{\"SecurityGroupRules\":[${declared/aaaaaaaaaaaaaaa1/bbbbbbbbbbbbbbb2},$egress]}" > "$STUB_STATE"
     fi
 }
@@ -116,6 +116,28 @@ for m in M1 M2 M3; do
         ok "$m no AWS ID in --out or terminal output"
     fi
 done
+
+# --- cadence (DRF-98): a correction 2 s after the change is still seen ---------------
+# The 07/12 loop ("poll; sleep 5", 7-8 s) missed such a fast correction
+# (MUTATION_NOT_OBSERVED, trial 05). The fixed grid polls as soon as the
+# mutation file appears, so the changed state is seen before the fake provider heals it.
+rm -f "$STUB_STATE"; out="$work/fast"; raw="$work/raw-fast"
+STUB_HEAL_AFTER=2 "$O" M3 --run-id t-fast --out "$out" --raw "$raw" --stop 60 --watch 12 --wait 60 > "$work/obs-fast.txt" 2>&1 &
+pid=$!
+sleep 7   # mutate in the middle of a tick, as in a real trial
+STUB_HEAL_AFTER=2 "$M" M3 --run-id t-fast --out "$out" > "$work/mut-fast.txt" 2>&1 || bad "fast mutate: $(cat "$work/mut-fast.txt")"
+wait "$pid" || bad "fast observe exit: $(tail -3 "$work/obs-fast.txt")"
+r="$out/result-M3.json"
+if [[ -s "$r" ]]; then
+    o="$(jq -r .outcome < "$r" | tr -d '\015')"
+    [[ "$o" == CORRECTED ]] && ok "fast correction (2 s) observed: CORRECTED" || bad "fast correction outcome $o"
+    f="$(jq -r .first_poll_after_t0_s < "$r" | tr -d '\015')"
+    awk -v f="$f" 'BEGIN { exit !(f != "null" && f < 2) }' && ok "first poll after t0 at ${f}s (< 2 s)" || bad "first poll after t0 at ${f}s"
+    g="$(jq -r .poll_gap_max_s < "$r" | tr -d '\015')"
+    awk -v g="$g" 'BEGIN { exit !(g != "null" && g <= 6) }' && ok "max poll gap ${g}s (<= 6 s for a 5 s tick)" || bad "max poll gap ${g}s"
+else
+    bad "fast: no result: $(tail -3 "$work/obs-fast.txt")"
+fi
 
 # --- undo after an M1 that is not corrected -------------------------------------
 rm -f "$STUB_STATE"; out="$work/undo"

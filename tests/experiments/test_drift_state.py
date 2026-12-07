@@ -146,6 +146,23 @@ class Summarize(unittest.TestCase):
         self.assertEqual(r["repeat_corrections"], 1)
         self.assertEqual(r["declared_rule_aliases"], ["declared-2", "declared-3"])
 
+    def test_cadence_is_measured_from_poll_times(self):
+        # DRF-98: the window loop ran at 7-8 s for a nominal 5 s; the result must show it.
+        polls = [poll("2026-12-03T09:59:57Z", GOOD), poll("2026-12-03T10:00:00.800Z", M1ON),
+                 poll("2026-12-03T10:00:05.800Z", M1ON), poll("2026-12-03T10:00:13.300Z", GOOD),
+                 poll("2026-12-03T10:00:18.300Z", GOOD)]
+        r = ds.summarize(polls, "M1", self.T, 600, 5)
+        self.assertEqual(r["poll_interval_nominal_s"], 5)
+        self.assertEqual(r["first_poll_after_t0_s"], 0.8)   # polls before t0 do not count
+        self.assertEqual(r["poll_gap_max_s"], 7.5)
+        self.assertEqual(r["poll_gap_median_s"], 5.0)
+
+    def test_cadence_with_one_poll_has_no_gap(self):
+        r = ds.summarize([poll("2026-12-03T10:00:05Z", GOOD)], "M1", self.T, 600)
+        self.assertEqual(r["first_poll_after_t0_s"], 5.0)
+        self.assertIsNone(r["poll_gap_max_s"])
+        self.assertIsNone(r["poll_interval_nominal_s"])
+
 
 class EventsAndLogs(unittest.TestCase):
     def test_events_keep_lab_objects_after_since(self):

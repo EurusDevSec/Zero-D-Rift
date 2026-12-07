@@ -275,14 +275,15 @@ decides D1–D17 and the P8 gross cap.
 
 **B. Pins and sources (1.5 h)**
 
-- [ ] `provider-aws-ec2` at the family's pinned version: digest, the kinds it
+- [x] `provider-aws-ec2` at the family's pinned version: digest, the kinds it
       installs for Security Groups, the fields of `SecurityGroup` and of each
       rule kind, read from the CRDs (not from examples).
-- [ ] Provider poll and sync flags and their defaults; how to set them through a
+- [x] Provider poll and sync flags and their defaults; how to set them through a
       `DeploymentRuntimeConfig`.
-- [ ] RDS: restore parameters, snapshot and instance pricing, engine minor,
+- [x] RDS: restore parameters, snapshot and instance pricing, engine minor,
       time to `available` as documented; Secrets Manager pricing.
-- [ ] VERSION_MATRIX gets a "P8 pins" section.
+- [x] VERSION_MATRIX gets a "P8 pins" section. Done 02/12 (PR #126,
+      `docs/evidence/p8/P8-T1_PINS_20261202.md`); `--poll` value still `SOURCE_VERIFIED` until the pilot log line.
 
 **C. Drift spike on EKS (1.5 h, a short approved window or the tail of another)**
 
@@ -541,6 +542,7 @@ D1 and D13 (a)–(b) are approved as rules: their concrete values are written af
 | D15 | Freeze tag | Annotated tag `campaign-v1` on the frozen commit, pushed by the owner's instruction | ver3 §15.2 | Commit SHA only |
 | D16 | P8 gross cap | 8 USD for all P8 windows and retries; GPU 0 (ADR-0009, quota denied) | §11 | — |
 | D17 | Schedule and windows | Three L3 windows, named like P4 and P7 (run ID `P8-L3-<date>-01`): **window 03/12** (`P8-L3-20261203-01`) P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **window 04/12** (`P8-L3-20261204-01`) recovery lab; **window 05/12** (`P8-L3-20261205-01`) pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost |
+| D18 | Request push by the trial runner (owner 2026-12-07 about 08:15Z, "Cho push, có guard") | `experiments/run_trial.sh` H1 and H2 commit the request and its removal and push them to `main` (two commits per trial). Guards in `push_request`: the change may touch only `gitops/requests/` and must pass `gitops/check.sh`; the message starts with `trial(<run id>)`; `RUN_ID` is a window run id and `EXPIRES_AT` is still ahead. The script cannot see an approval: running it only inside an approved window stays an operator rule. A bounded exception to AGENTS.md §6 "never push directly to `main`"; every other change still goes through a PR | A developer pushing a request is the golden path itself; Argo CD reads `main` | A separate request branch read by Argo CD (a GitOps change just before the freeze); the owner pushes by hand (adds manual interactions to every trial) |
 
 ## 9.2. Traceability
 
