@@ -200,14 +200,22 @@ M=M1; TID="$(cat "$D/tid-$M")"; bash experiments/drift/mutate.sh "$M" --run-id "
 - desired đã giữ đủ 300 s (`--watch`);
 - tới `t0` + 600 s + 300 s.
 
-A in kết quả gồm `outcome`, `duration_s`, `detection_source`, `detection_s`, `repeat_corrections`.
+A in kết quả gồm `outcome`, `duration_s`, `detection_source`, `detection_s`, `repeat_corrections`,
+và nhịp poll đo thật: `first_poll_after_t0_s` (thường dưới 1–2 s), `poll_gap_median_s` (khoảng 5 s), `poll_gap_max_s`.
+Từ DRF-98, observer poll theo lưới đồng hồ cố định 5 s và poll ngay khi mutation trả về. Nếu `poll_gap_max_s` lớn hơn hẳn 5 s,
+ghi vào evidence vì độ bất định của phép đo đã rộng hơn một interval.
 
 Ý nghĩa của `outcome`:
 - `CORRECTED`: đã sửa, không lặp;
 - `NOT_CORRECTED`: chưa sửa trong thời gian chờ;
 - `CORRECTED_AFTER_STOP`: sửa sau mốc dừng 600 s;
 - `CORRECTED_THEN_DIVERGED`: sửa xong rồi lệch lại (loop);
-- `MUTATION_NOT_OBSERVED`: poll 5 s không kịp thấy thay đổi.
+- `MUTATION_NOT_OBSERVED`: không poll nào thấy trạng thái đã đổi (provider sửa trước poll đầu sau `t0`). Đây là lỗi của bộ đo,
+  không phải của hệ thống: `run_trial.sh` giữ trial, gắn `EXCLUDED` mã `EVIDENCE_PIPELINE_FAILURE` (EXPERIMENT_PLAN §11.2),
+  không tính thời gian; chạy một trial bù.
+- `READ_FAILED`: có ít nhất một lần poll sau `t0` đọc lỗi, ví dụ MFA hết hạn hoặc mạng rớt. Không biết trạng thái trong lúc đó,
+  nên không được coi là `CORRECTED` hay `NOT_CORRECTED`. Xử lý giống `MUTATION_NOT_OBSERVED`: `EXCLUDED`
+  `EVIDENCE_PIPELINE_FAILURE`, rồi chạy một trial bù. Review PR #133 H8.
 
 Lặp lại cho M2 (`M=M2`, seq `-02`) rồi M3 (`M=M3`, seq `-03`).
 

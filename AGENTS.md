@@ -130,6 +130,9 @@ mode. A feature can be functionally complete while its learning gate remains ope
 - Never record `PASS`, a metric, or a cost result without command/run evidence.
 - Never discard failed experiment trials; record exclusions with a reason.
 - Never run `git add .`, auto-commit, auto-push, or push directly to `main`.
+  One bounded exception (owner, 2026-12-07): the P8/P9 trial runner pushes
+  `trial(<run id>)` request commits limited to `gitops/requests/` inside an
+  approved window (SPEC-P8 D18).
 - Commit and push only when the user explicitly requests them after reviewing the
   file list and verification result.
 - Use the tiered verification model in `.agent/workflows/main-workflow.md`;
