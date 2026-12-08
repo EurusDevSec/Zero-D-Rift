@@ -49,3 +49,49 @@ state belongs in `workflows/active_context.md`; raw evidence belongs in
 - Workaround/fix:
 - Durable lesson:
 ```
+
+## Window operations: lessons P2–P8 (durable, apply to every AWS window)
+
+Each line: what went wrong → the rule that prevents it.
+
+### Cost and teardown
+- **05/12 forgotten teardown** (P8-L3-20261205-01, about 48 h idle, about 20–22 USD gross; Budgets email found it)
+  → a window never ends without teardown in the same session. If the owner must leave, tear down first and
+  rebuild later (bring-up is about 30 min, cheaper than one idle night). Every window plan names a reminder
+  before its hard stop. The `ExpiresAt` tag is passive: nothing enforces it (TTL reaper outside the cluster
+  is future work).
+- **Teardown is one script, not chat steps** (07/12, `down.sh`): runbook order (drift lab → recovery lab →
+  RAG requests → NodePools and NodeClaims 0 → Kyverno → other apps → root → Argo CD → destroy → inventory),
+  guards on MFA time, stop on any unreadable count, prints counts only. Resumable by step number.
+- **Terraform output parsed by a script needs `-no-color`** (07/12: ANSI codes hid the `Plan:` line and
+  the guard stopped a correct destroy).
+- **Kyverno leaves 8 orphan webhooks every time** (25/11, 26/11, 07/12, G2) → the label delete and the
+  recount to 0 are a fixed teardown step, still recorded as a finding.
+- **Owner IP change blocks kubectl** (EKS public endpoint allowlist): update `endpoint_public_access_cidrs`
+  in `run.tfvars` at every gate. If it already happened at teardown, a direct `terraform destroy` still
+  works; record the skipped in-cluster steps.
+
+### MFA and long runs
+- The MFA session lasts 1 h, but `credential_process` prompts about 15 min before expiry and commands
+  hang. Usable time is about 45 min. Scripts check the cache expiry and refuse to start a step that
+  cannot finish (`dry5.sh`: ≥ 1380 s per trial; teardown ≥ 2400 s, destroy ≥ 2100 s).
+- **Queue the whole remaining run in one chained script before asking for an MFA refresh** (07/12: about
+  30 min idle because the make-up and M1 trials were not queued). The owner refreshes only when no
+  command is running.
+
+### Harness and parsing
+- Parse status by field, not by word order (07/12: `Synced=True Ready=True` vs `Ready=True Synced=True`
+  stopped a dry run).
+- A poll loop must measure its real cadence; a nominal 5 s poll ran at 7–8 s and missed a correction
+  (`MUTATION_NOT_OBSERVED`). Excluded trials get a make-up, never a guessed time.
+
+### Process
+- **Re-read the SPEC checklist before saying a step is not needed** (07/12: Claude said the M1 trial
+  was unnecessary; SPEC P8-T2 C required it).
+- **Say where an instruction comes from** (SPEC item, runbook, demo plan) when asking the owner to do
+  something in a window, e.g. filming cues.
+- During a window: no self-test or prediction questions; a prediction the owner skips is recorded
+  "skipped by owner", never filled in.
+- Push and PR creation need the owner's explicit go-ahead in that turn (07/12: denied without it).
+- Evidence wording states only what was read: write "the lookups returned these calls", not claims
+  about resources that were not queried.
