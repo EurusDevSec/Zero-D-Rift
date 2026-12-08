@@ -445,9 +445,11 @@ shared database; a snapshot or instance without the recovery prefix.
 
 ### P8-T4.2 — Pilot (4 h, one approved window)
 
-- [ ] First, if the owner took the D14 proposal: R1 least privilege applied and
+- [x] First, if the owner took the D14 proposal: R1 least privilege applied and
       the access negatives rerun, before the pilot set. If D14 is deferred, the
       request for window 05/12 states that the campaign role is still broad.
+      **D14 deferred by the owner on 08/12** (see the D14 row). The pilot request
+      in `docs/runbooks/P8_PILOT_WINDOW.md` states that the role is still broad.
 - [ ] Pilot set per D12, all `official=false`, `WARMUP_NOT_OFFICIAL`.
 - [ ] Isolation suite once at the pilot commit.
 - [ ] Cycle-time table: per experiment, `t0` to end, cleanup, inventory, total;
@@ -457,8 +459,8 @@ shared database; a snapshot or instance without the recovery prefix.
 
 ### P8-T4.3 — Preconditions and freeze (3 h)
 
-- [ ] R1 least privilege done before the pilot (P8-T4.2) or its deferral recorded
-      (D14).
+- [x] R1 least privilege done before the pilot (P8-T4.2) or its deferral recorded
+      (D14). Deferral recorded 08/12, D14 row.
 - [ ] Every item of EXPERIMENT_PLAN §2: clean Git and immutable commit; pinned
       versions and digests; Region, zones, instance types, capacity types,
       profile; clock check; inventory, Budget, remaining envelope, teardown
@@ -538,7 +540,7 @@ D1 and D13 (a)–(b) are approved as rules: their concrete values are written af
 | D11 | Harness shape | Bash runners and a small Python analysis script in `experiments/`, no framework, no service | Matches the existing scripts; reproducible offline | pytest harness (ver3 §7 allows either) |
 | D12 | Pilot set | H1 × 2, H2 × 2, H4 × 3, one H5 pair, H6 × 1, suite × 1 | Every runner exercised; small enough for one window | A larger pilot |
 | D13 | Contract 0.3.0 items | (a) H4 mutation and its end event; (b) poll interval as a recorded factor; (c) the per-run cost definition of SPEC-P7 D4; (d) H5: a pair counts toward the five only if its optimized arm ran on Spot, other pairs are reported separately; (e) scale-down end restated without change: the workload Pod object is gone (in any phase), the Node object is gone and the EC2 batch instance is `terminated`; the latest of the three; (f) which trials serve several metrics (five optimized cost arms inside the 20 batch trials; manual batch baseline runs as baseline arms); (g) trial order and tenant alternation; (h) the Argo CD `t0` source; (i) whether a window starts with a declared warm-up run per blueprint, since every window is a new cluster with a cold image cache | Each is a gap or ambiguity in v0.1.0 that would otherwise be decided after seeing data. Timing: (c)–(i) approved before window 03/12; (a)–(b) approved right after the spike, before the first P8-T2 C dry trial (P8-T1 D) | Leave v0.1.0 and decide case by case (not acceptable under ver3 §15.2) |
-| D14 | R1 least privilege | Do it in P8 as the first step of P8-T4.2, before the pilot set, then rerun the access negatives | An IAM change after the freeze would invalidate the precondition "access tests rerun after IAM changes" | At DRF-29, with the campaign on the broad role; the request for window 05/12 and the report state it |
+| D14 | R1 least privilege | Do it in P8 as the first step of P8-T4.2, before the pilot set, then rerun the access negatives | An IAM change after the freeze would invalidate the precondition "access tests rerun after IAM changes" | At DRF-29, with the campaign on the broad role; the request for window 05/12 and the report state it. **Owner 08/12: deferred**, verbatim: "d14 không thu hẹp vì phải chỉnh lại iam role khá nhiều cứ để vậy". The campaign runs on the broad Terraform role. Every window request and the report say so. R1 goes to the limitations and "Hướng phát triển". No IAM change before or after the freeze, so the access tests stay valid. |
 | D15 | Freeze tag | Annotated tag `campaign-v1` on the frozen commit, pushed by the owner's instruction | ver3 §15.2 | Commit SHA only |
 | D16 | P8 gross cap | 8 USD for all P8 windows and retries; GPU 0 (ADR-0009, quota denied) | §11 | — |
 | D17 | Schedule and windows | Three L3 windows, named like P4 and P7 (run ID `P8-L3-<date>-01`): **window 03/12** (`P8-L3-20261203-01`) P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **window 04/12** (`P8-L3-20261204-01`) recovery lab; **window 05/12** (`P8-L3-20261205-01`) pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost |
