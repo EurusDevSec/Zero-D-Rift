@@ -129,6 +129,18 @@ class Summarize(unittest.TestCase):
         self.assertEqual(r["outcome"], "NOT_CORRECTED")
         self.assertIsNone(r["duration_s"])
 
+    def test_failed_read_after_t0_is_read_failed_not_corrected(self):
+        # Review H8: a watch period with failed reads must never come out CORRECTED.
+        polls = [poll("2026-12-03T10:00:05Z", M1ON), poll("2026-12-03T10:01:05Z", GOOD),
+                 {"at_utc": "2026-12-03T10:02:05Z", "read_failed": True}]
+        r = ds.summarize(polls, "M1", self.T, 600)
+        self.assertEqual((r["outcome"], r["read_failures"]), ("READ_FAILED", 1))
+
+    def test_failed_reads_are_not_states(self):
+        polls = [{"at_utc": "2026-12-03T10:00:02Z", "read_failed": True}, poll("2026-12-03T10:00:05Z", M1ON)]
+        r = ds.summarize(polls, "M1", self.T, 600)
+        self.assertEqual((r["polls"], r["mutation_seen"], r["outcome"]), (1, True, "READ_FAILED"))
+
     def test_mutation_never_seen(self):
         self.assertEqual(ds.summarize([poll("2026-12-03T10:00:05Z", GOOD)], "M1", self.T, 600)["outcome"],
                          "MUTATION_NOT_OBSERVED")

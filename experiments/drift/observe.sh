@@ -77,18 +77,20 @@ read -r sg name <<< "$groups"
 
 poll_once() {
     local at reply
-    at="$(now)"
+    poll_ms="$(ms)"; at="$(now)"
     if reply="$(timeout 20 aws ec2 describe-security-group-rules --filters "Name=group-id,Values=$sg" \
             --output json </dev/null 2>/dev/null)"; then
         ds classify --aliases "$(wp "$aliases")" --at "$at" <<< "$reply" >> "$polls"
     else
-        echo "observe: $at poll failed (counted as missing, not as desired)" >&2
+        # Recorded, not skipped: summarize marks the trial READ_FAILED, so an unread watch period is never a PASS (review H8).
+        jq -cn --arg at "$at" '{at_utc:$at, read_failed:true}' >> "$polls"
+        echo "observe: $at poll failed (recorded as read_failed)" >&2
     fi
 }
 
 started="$(now)"
 echo "observe: $m polling every ${interval}s from $started; waiting for $mfile (max ${wait_max}s)"
-t0=""; deadline=""; late=0
+t0=""; deadline=""; late=0; poll_ms=0; again=0
 tick_ms=$(( interval * 1000 )); next="$(ms)"
 while :; do
     poll_once
@@ -97,6 +99,8 @@ while :; do
         if [[ -s "$mfile" ]]; then
             [[ "$(jq -r .outcome < "$mfile")" == ok ]] || die "mutation did not succeed; nothing to observe (see $mfile)"
             t0="$(jq -r .response_utc < "$mfile")"
+            # The mutation returned while this poll was running: that poll started before t0, so poll again now (review M1).
+            (( poll_ms < $(date -u -d "$t0" +%s%3N) )) && again=1
             deadline=$(( $(epoch "$t0") + stop + watch ))
             echo "observe: t0 $t0 (mutation response); hard stop at +$(( stop + watch ))s"
         elif (( nowe - $(epoch "$started") > wait_max )); then
@@ -111,6 +115,7 @@ while :; do
         (( nowe < deadline )) || { echo "observe: hard stop reached"; break; }
     fi
     # Next tick on the fixed grid. An overrun polls at once (never skips a tick).
+    if (( again )); then again=0; next="$(ms)"; continue; fi
     next=$(( next + tick_ms ))
     n="$(ms)"; if (( n > next )); then late=$(( late + 1 )); next="$n"; fi
     while (( $(ms) < next )); do

@@ -139,7 +139,10 @@ def summarize(polls, mutation, t0_utc, stop_s, interval_s=None):
     times the state left desired again after end_utc (a reconcile loop shows up
     here, as does a declared rule replaced more than once)."""
     t0 = _utc(t0_utc)
-    after = sorted((p for p in polls if _utc(p["at_utc"]) >= t0), key=lambda p: p["at_utc"])
+    every = sorted((p for p in polls if _utc(p["at_utc"]) >= t0), key=lambda p: p["at_utc"])
+    # A failed read is not a state: it is counted, and any after t0 makes the trial READ_FAILED (review H8).
+    failed_reads = [p for p in every if p.get("read_failed")]
+    after = [p for p in every if not p.get("read_failed")]
     seen_change = False
     end = None
     for p in after:
@@ -167,9 +170,12 @@ def summarize(polls, mutation, t0_utc, stop_s, interval_s=None):
         "repeat_corrections": flips,
         "declared_rule_aliases": declared_seen,
         "last_desired": bool(after and after[-1]["desired"]),
+        "read_failures": len(failed_reads),
     }
     res.update(cadence(after, t0, interval_s))
-    if not seen_change:
+    if failed_reads:
+        res["outcome"] = "READ_FAILED"
+    elif not seen_change:
         res["outcome"] = "MUTATION_NOT_OBSERVED"
     elif end is None:
         res["outcome"] = "NOT_CORRECTED"

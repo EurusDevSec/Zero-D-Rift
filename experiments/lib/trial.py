@@ -95,13 +95,20 @@ def decide(facts, events, acceptance):
         return "DRY_RUN_SCHEMA_ONLY", t0, end, secs(t0, end)
     if facts.get("safety_abort"):
         return "SAFETY_ABORT", t0, end, secs(t0, end)
+    if facts.get("harness_aborted"):
+        # The runner died (review H6): kept and excluded by its code, never timed.
+        return ("FAILED_UNKNOWN" if t0 else "SAFETY_ABORT"), t0, None, None
     if not t0 and exp in ("H1_RAG_PROVISIONING", "H2_BATCH_READINESS") and facts.get("request_pushed_at_utc"):
         return "FAILED_TIMEOUT", None, None, None          # §15.7: never seen by Argo CD
     if not t0:
         raise Refused("no t0 event: the start evidence is missing (EVIDENCE_PIPELINE_FAILURE, §11.2)")
     d = secs(t0, end)
+    if d is not None and d < 0:
+        raise Refused("end before t0: the time evidence is inconsistent (review M2)")
     if end is None or (d is not None and d > timeout):
         return "FAILED_TIMEOUT", t0, end, d
+    if not checks:
+        raise Refused("no acceptance check recorded: a PASS needs evidence (review M2)")
     if failed:
         return acceptance.get("error_class") or "FAILED_ACCEPTANCE", t0, end, d
     return "PASS", t0, end, d
@@ -308,6 +315,7 @@ def decisions(ms, pairs):
                              decision="INCONCLUSIVE" if len(rows) < n_min else ("PASS" if len(ok) >= 4 else "FAIL"),
                              rto_s=[m["result"]["metrics"].get("rto_s") for m in rows],
                              rpo_s=[m["result"]["metrics"].get("rpo_s") for m in rows])
+    pairs = [p for p in pairs if p["official"]]
     spot = [p for p in pairs if p["h5_pair_class"] == "SPOT"]
     out["H5"] = {"pairs_run": len(pairs), "spot_pairs": len(spot),
                  "fallback": len([p for p in pairs if p["h5_pair_class"] == "ON_DEMAND_FALLBACK"]),
@@ -332,7 +340,10 @@ def pair_rows(ms):
         if m["data_class"] == "SYNTHETIC" or not m.get("h5_pair_id"):
             continue
         arm = "baseline" if m["workload"].get("blueprint") == "manual-baseline" else "optimized"
-        arms.setdefault(m["h5_pair_id"], {})[arm] = m
+        a = arms.setdefault(m["h5_pair_id"], {})
+        if arm in a:
+            raise Refused(f"pair {m['h5_pair_id']} has two {arm} arms: give a make-up arm a new pair id (review H3)")
+        a[arm] = m
     rows = []
     for pid, a in sorted(arms.items()):
         b, o = a.get("baseline"), a.get("optimized")
@@ -340,7 +351,9 @@ def pair_rows(ms):
         complete = all(x and x["result_status"] == "PASS" and x.get("cost_attribution") == "MATCHED"
                        and usd(x) is not None for x in (b, o))
         cls = "INCOMPLETE" if not complete else ("SPOT" if o.get("capacity_type") == "spot" else "ON_DEMAND_FALLBACK")
-        rows.append({"h5_pair_id": pid, "h5_pair_class": cls, "h5_pair_kind": (o or b or {}).get("h5_pair_kind"),
+        # A pair counts for H5 only when both arms are official and included (review H3: warm-up pairs counted).
+        off = all(x and x.get("official") and x.get("inclusion_status") == "INCLUDED" for x in (b, o))
+        rows.append({"h5_pair_id": pid, "official": off, "h5_pair_class": cls, "h5_pair_kind": (o or b or {}).get("h5_pair_kind"),
                      "baseline_usd": float(usd(b)) if complete else None,
                      "optimized_usd": float(usd(o)) if complete else None,
                      "pair_ratio": None if not complete else round((float(usd(b)) - float(usd(o))) / float(usd(b)), 6)})
@@ -357,10 +370,15 @@ def write_csv(path, rows, header):
 
 def cmd_analyze(root, out):
     os.makedirs(out, exist_ok=True)
-    found = []
+    found, orphans = [], []
     for r, _, files in os.walk(root):
         if "manifest.json" in files:
             found.append(r)
+        elif "events.jsonl" in files or "facts.json" in files:
+            orphans.append(os.path.relpath(r, root))
+    if orphans:
+        # A trial directory without a manifest would vanish from the denominators (review H6).
+        raise Refused(f"{len(orphans)} trial directories have no manifest (first: {orphans[0]}); bundle or record them first")
     ms = manifests(root)
     by_id = {}
     for r in found:
@@ -368,7 +386,7 @@ def cmd_analyze(root, out):
     write_csv(os.path.join(out, "trial_ledger.csv"), [ledger_row(m, by_id[m["run_id"]]) for m in ms], LEDGER)
     pairs = pair_rows(ms)
     write_csv(os.path.join(out, "pairs.csv"), pairs,
-              ["h5_pair_id", "h5_pair_class", "h5_pair_kind", "baseline_usd", "optimized_usd", "pair_ratio"])
+              ["h5_pair_id", "official", "h5_pair_class", "h5_pair_kind", "baseline_usd", "optimized_usd", "pair_ratio"])
     rec = [m for m in official(ms) if m["experiment_id"] == "H6_RECOVERY"]
     write_csv(os.path.join(out, "recovery.csv"),
               [{"run_id": m["run_id"], "result_status": m["result_status"],

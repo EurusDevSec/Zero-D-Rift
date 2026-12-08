@@ -141,5 +141,66 @@ class Analyze(unittest.TestCase):
         self.assertEqual((r["h5_pair_class"], round(r["pair_ratio"], 4)), ("SPOT", 0.8889))
 
 
+    def pair(self, official=True, incl="INCLUDED"):
+        return [{"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "MATCHED",
+                 "capacity_type": "spot", "workload": {"blueprint": "BatchTrainingJob"}, "official": official,
+                 "inclusion_status": incl, "cost": {"variable_compute_usd_gross": "0.01"}},
+                {"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "MATCHED",
+                 "workload": {"blueprint": "manual-baseline"}, "official": official, "inclusion_status": incl,
+                 "cost": {"variable_compute_usd_gross": "0.09"}}]
+
+    def test_warmup_pairs_never_reach_h5(self):
+        # Review H3: five warm-up pairs gave H5 PASS before.
+        ms = []
+        for i in range(5):
+            for m in self.pair(official=False, incl="EXCLUDED"):
+                ms.append(dict(m, h5_pair_id=f"P{i}"))
+        rows = trial.pair_rows(ms)
+        self.assertFalse(any(r["official"] for r in rows))
+        d = trial.decisions([], rows)["H5"]
+        self.assertEqual((d["pairs_run"], d["decision"]), (0, "INCONCLUSIVE"))
+
+    def test_two_arms_of_one_kind_are_refused(self):
+        ms = self.pair() + [self.pair()[0]]
+        with self.assertRaises(trial.Refused):
+            trial.pair_rows(ms)
+
+
+class Abort(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def load(self, d):
+        with open(os.path.join(d, "manifest.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_aborted_after_t0_is_failed_unknown_and_excluded(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-001", end=None,
+                       extra={"harness_aborted": True, "exclusion_reason_code": "EVIDENCE_PIPELINE_FAILURE"})
+        self.assertEqual(run("bundle", d).returncode, 0)
+        m = self.load(d)
+        self.assertEqual((m["result_status"], m["inclusion_status"], m["exclusion_reason_code"]),
+                         ("FAILED_UNKNOWN", "EXCLUDED", "EVIDENCE_PIPELINE_FAILURE"))
+
+    def test_end_before_t0_is_refused(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-002", end="2026-12-05T00:59:00Z")
+        self.assertNotEqual(run("bundle", d).returncode, 0)
+
+    def test_no_checks_is_refused(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-003")
+        write(d, "acceptance.json", {"checks": {}})
+        self.assertNotEqual(run("bundle", d).returncode, 0)
+
+    def test_analyze_refuses_a_trial_without_manifest(self):
+        # Review H6: a run that died must not vanish from the denominators.
+        bundle_dir(self.root, "zdr-h1-20261205T010000Z-004")
+        r = run("analyze", self.root, os.path.join(self.root, "out"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no manifest", r.stderr + r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -213,6 +213,9 @@ ghi vào evidence vì độ bất định của phép đo đã rộng hơn một
 - `MUTATION_NOT_OBSERVED`: không poll nào thấy trạng thái đã đổi (provider sửa trước poll đầu sau `t0`). Đây là lỗi của bộ đo,
   không phải của hệ thống: `run_trial.sh` giữ trial, gắn `EXCLUDED` mã `EVIDENCE_PIPELINE_FAILURE` (EXPERIMENT_PLAN §11.2),
   không tính thời gian; chạy một trial bù.
+- `READ_FAILED`: có ít nhất một lần poll sau `t0` đọc lỗi, ví dụ MFA hết hạn hoặc mạng rớt. Không biết trạng thái trong lúc đó,
+  nên không được coi là `CORRECTED` hay `NOT_CORRECTED`. Xử lý giống `MUTATION_NOT_OBSERVED`: `EXCLUDED`
+  `EVIDENCE_PIPELINE_FAILURE`, rồi chạy một trial bù. Review PR #133 H8.
 
 Lặp lại cho M2 (`M=M2`, seq `-02`) rồi M3 (`M=M3`, seq `-03`).
 

@@ -35,7 +35,8 @@ case "$args" in
     "sts assume-role"*) echo '{"AccessKeyId":"AKIATEST","SecretAccessKey":"x","SessionToken":"y"}' ;;
     "ec2 describe-security-groups"*length*) grep -c . "$STUB_GROUPS" || true ;;
     "ec2 describe-security-groups"*) cat "$STUB_GROUPS" ;;
-    "ec2 describe-security-group-rules"*) heal; cat "$STUB_STATE" ;;
+    # STUB_READ_DELAY: the reply reflects the state when the call starts but returns late, like a slow AWS read.
+    "ec2 describe-security-group-rules"*) heal; r="$(cat "$STUB_STATE")"; sleep "${STUB_READ_DELAY:-0}"; echo "$r" ;;
     "eks describe-cluster"*) echo sg-0c0ffee0c0ffee000 ;;
     "ec2 authorize-security-group-ingress"*)
         if [[ "$args" == *"--dry-run"* ]]; then # the negative test: IAM decides, nothing changes
@@ -138,6 +139,19 @@ if [[ -s "$r" ]]; then
 else
     bad "fast: no result: $(tail -3 "$work/obs-fast.txt")"
 fi
+
+# --- review M1: the mutation returns while a slow poll is running ----------------
+# That poll started before t0, so it cannot show the change; the observer must poll again at once instead of
+# waiting for the next tick (before the fix the next poll came about 2.5 s later and the 3 s heal hid the change).
+rm -f "$STUB_STATE"; out="$work/midpoll"; raw="$work/raw-midpoll"
+STUB_READ_DELAY=2.5 STUB_HEAL_AFTER=3 "$O" M3 --run-id t-mid --out "$out" --raw "$raw" --stop 60 --watch 12 --wait 60 > "$work/obs-mid.txt" 2>&1 &
+pid=$!
+for i in $(seq 1 50); do grep -q 'polling every' "$work/obs-mid.txt" 2>/dev/null && break; sleep 0.1; done
+sleep 5.6   # lands inside the second poll (about 5.0-7.5 s)
+STUB_HEAL_AFTER=3 "$M" M3 --run-id t-mid --out "$out" > "$work/mut-mid.txt" 2>&1 || bad "mid-poll mutate: $(cat "$work/mut-mid.txt")"
+wait "$pid" || bad "mid-poll observe exit: $(tail -3 "$work/obs-mid.txt")"
+o="$(jq -r .outcome < "$out/result-M3.json" 2>/dev/null | tr -d '')"
+[[ "$o" == CORRECTED ]] && ok "mutation during a slow poll: polled again at once, CORRECTED" || bad "mid-poll outcome ${o:-none}"
 
 # --- undo after an M1 that is not corrected -------------------------------------
 rm -f "$STUB_STATE"; out="$work/undo"
