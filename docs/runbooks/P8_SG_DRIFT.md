@@ -252,6 +252,9 @@ Không có câu duyệt thì không chạy dry trial nào. Claude không tự su
 
 ### F. Dọn
 
+**Từ 08/12, cả mục F chạy bằng một lệnh:** `bash infra/p8-window/down.sh`, xem `P8_WINDOW_TEARDOWN.md`. Các bước dưới đây là
+những gì script làm, giữ lại để đọc hiểu và để chạy tay khi cần.
+
 1. Xoá lab trước khi xoá provider, rồi đợi SG biến mất trên AWS:
    ```bash
    bash infra/p8-window/drift-lab.sh teardown

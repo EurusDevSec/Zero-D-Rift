@@ -52,8 +52,8 @@ Follow [context governance](../references/context-governance.md). Chronology bef
    trigger for H1/H2)? Ask before finishing PR #133.
 9. Demo video (advisor wants it fast): scenes 2, 3, 5, 6 filmed 07/12; scene 4 in the pilot; scenes 1
    and 7 need no AWS (owner films at home); then editing.
-10. Thesis paperwork (owner sends, Claude prepares): send the report to the advisor; BM03 row 6; compare
-   with the BM-05 template; Ch. 5 preliminary results after P8.
+10. Thesis paperwork: **deferred until P9 is done** (owner, 07/12). Do not draft or suggest it before then.
+   Later: send the report to the advisor; BM03 row 6; compare with the BM-05 template; Ch. 5 results.
 
 ## Next safe action
 
