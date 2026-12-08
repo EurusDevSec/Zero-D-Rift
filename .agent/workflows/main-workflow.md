@@ -201,6 +201,9 @@ because a teach-back is incomplete.
   or missing authority, stop and request owner direction.
 - A fixed two-attempt rule is not appropriate for every infrastructure failure;
   risk and new evidence determine whether another attempt is justified.
+- AWS windows: read `.agent/memory/cold_memory.md` "Window operations" before the
+  gate and before teardown. A window never ends without teardown and
+  `inventory.sh` CLEAN in the same session; teardown runs as one guarded script.
 
 ## Checkpoint and Git policy
 
