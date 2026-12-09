@@ -212,22 +212,35 @@ class Analyze(unittest.TestCase):
     def test_pair_unattributed_is_incomplete(self):
         ms = [{"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "UNATTRIBUTED",
                "capacity_type": "spot", "workload": {"blueprint": "BatchTrainingJob"},
-               "cost": {"variable_compute_usd_gross": "0.01"}},
+               "cost": {"variable_compute_usd_gross": "0.01"}, "result": {"metrics": {"h5_workload_s": 600}}},
               {"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "MATCHED",
-               "workload": {"blueprint": "manual-baseline"}, "cost": {"variable_compute_usd_gross": "0.09"}}]
+               "workload": {"blueprint": "manual-baseline"}, "cost": {"variable_compute_usd_gross": "0.09"},
+               "result": {"metrics": {"h5_workload_s": 600}}}]
         self.assertEqual(trial.pair_rows(ms)[0]["h5_pair_class"], "INCOMPLETE")
         ms[0]["cost_attribution"] = "MATCHED"
         r = trial.pair_rows(ms)[0]
         self.assertEqual((r["h5_pair_class"], round(r["pair_ratio"], 4)), ("SPOT", 0.8889))
 
+    def test_pair_over_the_h5_workload_limit_is_incomplete(self):
+        # §6 H5 cost arm: workload 2,700 s, although the H2 path itself allows 4,500 s.
+        ms = self.pair()
+        ms[0]["result"]["metrics"]["h5_workload_s"] = 2701
+        self.assertEqual(trial.pair_rows(ms)[0]["h5_pair_class"], "INCOMPLETE")
+
+    def test_pilot_arm_without_the_metric_uses_t0_to_job_complete(self):
+        ms = self.pair()
+        del ms[0]["result"]["metrics"]["h5_workload_s"]
+        ms[0]["timestamps"] = {"t0_utc": "2026-12-09T07:07:00Z", "completed_utc": "2026-12-09T07:20:00Z"}
+        self.assertEqual(trial.pair_rows(ms)[0]["h5_pair_class"], "SPOT")
 
     def pair(self, official=True, incl="INCLUDED"):
         return [{"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "MATCHED",
                  "capacity_type": "spot", "workload": {"blueprint": "BatchTrainingJob"}, "official": official,
-                 "inclusion_status": incl, "cost": {"variable_compute_usd_gross": "0.01"}},
+                 "inclusion_status": incl, "cost": {"variable_compute_usd_gross": "0.01"},
+                 "result": {"metrics": {"h5_workload_s": 700}}},
                 {"data_class": "OBSERVED", "h5_pair_id": "P1", "result_status": "PASS", "cost_attribution": "MATCHED",
                  "workload": {"blueprint": "manual-baseline"}, "official": official, "inclusion_status": incl,
-                 "cost": {"variable_compute_usd_gross": "0.09"}}]
+                 "cost": {"variable_compute_usd_gross": "0.09"}, "result": {"metrics": {"h5_workload_s": 650}}}]
 
     def test_warmup_pairs_never_reach_h5(self):
         # Review H3: five warm-up pairs gave H5 PASS before.
@@ -244,6 +257,76 @@ class Analyze(unittest.TestCase):
         ms = self.pair() + [self.pair()[0]]
         with self.assertRaises(trial.Refused):
             trial.pair_rows(ms)
+
+
+class BaselineAndCharts(unittest.TestCase):
+    """P8-T4.1 after the pilot: manual baseline bundles, reserve arms, charts (owner 08/12, before freeze)."""
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def bl(self, rid, end="2026-12-05T02:30:00Z", **extra):
+        facts = {"workload": {"blueprint": "manual-baseline"}, "h5_pair_id": "pilot-1", "cost_attribution": "MATCHED",
+                 "cost": {"variable_compute_usd_gross": "0.08"}, "manual_interactions": 14, "commands_count": 17}
+        facts.update(extra)
+        return bundle_dir(self.root, rid, exp="BASELINE_BATCH_MANUAL", end=end, extra=facts,
+                          checks={"readiness_3600": "PASS", "workload_2700": "PASS", "markers_5": "PASS"})
+
+    def test_batch_baseline_bundle(self):
+        d = self.bl("zdr-bl-20261205T010000Z-001")
+        self.assertEqual(run("bundle", d).returncode, 0)
+        with open(os.path.join(d, "manifest.json"), encoding="utf-8") as f:
+            m = json.load(f)
+        self.assertEqual((m["result_status"], m["hypothesis_ids"], m["result"]["manual_interactions"],
+                          m["workload"]["timeout_seconds"]), ("PASS", ["H5"], 14, 9900))
+
+    def test_batch_baseline_over_the_stop_is_failed_timeout(self):
+        # §5.4: over a stop rule after the baseline start is a failed run, not an exclusion.
+        d = self.bl("zdr-bl-20261205T010000Z-002", end="2026-12-05T03:45:01Z")
+        self.assertEqual(run("bundle", d).returncode, 0)
+        with open(os.path.join(d, "manifest.json"), encoding="utf-8") as f:
+            m = json.load(f)
+        self.assertEqual((m["result_status"], m["inclusion_status"]), ("FAILED_TIMEOUT", "INCLUDED"))
+
+    def test_reserve_arm_stays_out_of_h2(self):
+        d = bundle_dir(self.root, "zdr-h5-20261205T010000Z-006", exp="H5_RESERVE_OPTIMIZED", end="2026-12-05T01:05:00Z",
+                       checks={"training_started": "PASS"}, extra={"h5_pair_id": "r6", "h5_pair_kind": "reserve"})
+        self.assertEqual(run("bundle", d).returncode, 0)
+        self.assertEqual(run("analyze", self.root, os.path.join(self.root, "out")).returncode, 0)
+        with open(os.path.join(self.root, "out", "hypothesis_decisions.json"), encoding="utf-8") as f:
+            dec = json.load(f)
+        self.assertEqual((dec["H2"]["attempted"], dec["H2"]["included"]), (0, 0))
+
+    def test_cost_timeline_inside_a_bundle_is_not_an_orphan_trial(self):
+        # Pilot 09/12: the H5 arm's cost/timeline/events.jsonl made analyze refuse the whole campaign.
+        d = self.bl("zdr-bl-20261205T010000Z-004")
+        os.makedirs(os.path.join(d, "cost", "timeline"))
+        write(os.path.join(d, "cost", "timeline"), "events.jsonl", [{"event": "launch"}], lines=True)
+        self.assertEqual(run("bundle", d).returncode, 0)
+        r = run("analyze", self.root, os.path.join(self.root, "out"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_charts_are_written_hashed_and_deterministic(self):
+        for i in range(1, 3):
+            self.assertEqual(run("bundle", bundle_dir(self.root, f"zdr-h1-20261205T01000{i}Z-00{i}")).returncode, 0)
+        self.assertEqual(run("bundle", self.bl("zdr-bl-20261205T010000Z-003")).returncode, 0)
+        outs = []
+        for k in ("a", "b"):
+            o = os.path.join(self.root, "out-" + k)
+            self.assertEqual(run("analyze", self.root, o).returncode, 0)
+            outs.append(o)
+        for name in ("chart_durations.svg", "chart_h5_pairs.svg", "chart_recovery.svg"):
+            with open(os.path.join(outs[0], name), "rb") as f1, open(os.path.join(outs[1], name), "rb") as f2:
+                a = f1.read()
+                self.assertEqual(a, f2.read(), name)
+            self.assertTrue(a.startswith(b"<svg"), name)
+            self.assertNotIn(b"<script", a)
+        with open(os.path.join(outs[0], "dataset_freeze.json"), encoding="utf-8") as f:
+            self.assertIn("chart_h5_pairs.svg", json.load(f)["outputs"])
+        with open(os.path.join(outs[0], "chart_durations.svg"), encoding="utf-8") as f:
+            self.assertIn("H1 RAGSandbox provisioning: 2 successful trials", f.read())
 
 
 class Abort(unittest.TestCase):

@@ -283,6 +283,77 @@ trial h1 21
 [[ $RC != 0 && "$OUT" == *"request worktree is dirty"* ]] && ok "F3: any other change in the worktree still stops the trial" || bad "F3 other dirt: rc=$RC"
 rm -f "$WTR/gitops/stray.txt"
 
+# --- H5 runners and the manual baseline (after the pilot, before freeze; owner 08/12) -------------------------
+# A sheet as the recorder closes it (BASELINE_INTERACTION_SHEET.md). Times are offsets in seconds from now.
+sheet() { # FILE T0 NODE_READY JOB_CREATED STARTED COMPLETE IDLE_START IDLE_END T1 [extra action text]
+  local f="$1"; shift; local t=() o; for o in "$@"; do [[ "$o" =~ ^-?[0-9]+$ ]] && t+=("$(date -u -d "$o sec" +%Y-%m-%dT%H:%M:%SZ)"); done
+  { printf 'baseline_run_id: BL-BATCH-20261209T110000Z\ntenant: tenant-a\n'
+    printf 'T0_utc: %s\nnode_ready_utc: %s\njob_created_utc: %s\ntraining_started_utc: %s\njob_complete_utc: %s\n' "${t[@]:0:5}"
+    printf 'idle_start_utc: %s\nidle_end_utc: %s\nT1_utc: %s\n' "${t[@]:5:3}"
+    printf 'markers: 5\ncheckpoints: 12\nqueue_after: 0 0\ninventory_after: 0 0\nresult: PASS\n\n'
+    printf '| # | UTC | Bước | Lệnh | interactions | commands | automated actions | wait (s) | lỗi |\n|---:|---|---|---|---:|---:|---:|---:|---|\n'
+    printf '| 1 | 11:00:01 | 1 | preflight, two reads | 2 | 3 | 0 | 0 | |\n'
+    printf '| 2 | 11:01:00 | 2 | run-instances %s | 1 | 1 | 0 | 0 | |\n' "${@: -1}"
+    printf '| 3 | 11:02:00 | 3 | wait node; a | b pipe | 1 | 2 | 0 | 600 | first wait timed out, ran again |\n'
+    printf '| 4 | 11:40:00 | 6 | idle window | 0 | 0 | 0 | 1800 | |\n'; } > "$f"
+}
+SH="$(mp "$T/sheet-ok.md")"; sheet "$SH" 3 600 700 760 1300 1400 3200 3500 ""
+CAMPAIGN=offline-h5 trial baseline_manual 1 batch "$SH"
+BLMAN="$MAN"
+if [[ $RC == 0 && -n "$MAN" && "$(mf .experiment_id)" == BASELINE_BATCH_MANUAL && "$(mf .result_status)" == PASS \
+      && "$(mf .preflight.state_class)" == batch_baseline && "$(mf .preflight.checks.no_baseline_instance)" == PASS \
+      && "$(mf .result.manual_interactions)" == 4 && "$(mf .result.commands_count)" == 6 && "$(mf .result.wait_seconds)" == 2400 \
+      && "$(mf .errors_count)" == 1 && "$(mf .workload.blueprint)" == manual-baseline && "$(mf .tenant_alias)" == tenant-a \
+      && "$(mf .run_id)" == zdr-bl-* && -s "$BUN/interactions.md" && "$(mf .timestamps.started_utc)" != null ]]; then
+  ok "baseline_manual: closed sheet -> PASS bundle with counts read from the right (pipe in the action text)"
+else bad "baseline_manual: rc=$RC $( [[ -n $MAN ]] && jq -c '{s:.result_status,c:.result.acceptance_checks,i:.result.manual_interactions,p:.preflight}' < "$MAN") $(tail -3 <<< "$OUT")"; fi
+miss="$(fields8 "$BLMAN" 2>&1 | tr -d '\r')"
+[[ "$miss" == none ]] && ok "§8: every field present in the manual baseline manifest" || bad "§8 baseline: missing $miss"
+# Over a §5.4 stop rule after the start: a failed run, kept and included (not excluded).
+sheet "$SH" 3 600 700 760 3500 3600 5400 7300 ""
+CAMPAIGN=offline-h5 trial baseline_manual 2 batch "$SH"
+[[ $RC == 0 && "$(mf .result_status)" == FAILED_ACCEPTANCE && "$(mf .inclusion_status)" == EXCLUDED \
+   && "$(mf .result.acceptance_checks.workload_2700)" == FAIL:2800s\>2700s && "$(mf .result.acceptance_checks.teardown_1800)" == FAIL:1900s\>1800s ]] \
+  && ok "baseline_manual: over the workload and teardown stops -> FAILED_ACCEPTANCE (§5.4)" \
+  || bad "baseline stop rules: rc=$RC $(jq -c '.result.acceptance_checks' < "$MAN" 2>/dev/null)"
+# The baseline started before the state check: not a trial.
+sheet "$SH" -60 600 700 760 1300 1400 3200 3500 ""
+OFFICIAL=1 CAMPAIGN=offline-h5 trial baseline_manual 3 batch "$SH"
+[[ $RC == 0 && "$(mf .exclusion_reason_code)" == OPERATOR_PROTOCOL_VIOLATION ]] \
+  && ok "baseline_manual: T0 before the preflight -> OPERATOR_PROTOCOL_VIOLATION" || bad "baseline early T0: rc=$RC $(mf .exclusion_reason_code 2>/dev/null)"
+# An H5 baseline arm: the pair is recorded; two failed EC2 reads never make a MATCHED cost.
+sheet "$SH" 3 600 700 760 1300 1400 3200 3500 ""
+CAMPAIGN=offline-h5 trial baseline_manual 4 batch "$SH" pilot-9
+[[ $RC == 0 && "$(mf .h5_pair_id)" == pilot-9 && "$(mf .cost_attribution)" == UNATTRIBUTED && "$(mf .result.metrics.h5_workload_s)" == 600 ]] \
+  && ok "baseline_manual with PAIR: pair id, workload time, no MATCHED cost from failed reads" \
+  || bad "baseline pair: rc=$RC $(jq -c '{p:.h5_pair_id, a:.cost_attribution, m:.result.metrics}' < "$MAN" 2>/dev/null) $(tail -3 <<< "$OUT")"
+# The runner waits until the recorder closes the sheet.
+sheet "$SH" 3 600 700 760 1300 1400 3200 3500 ""; sed -i 's/^result: PASS$/result:/' "$SH"
+( sleep 4; sed -i 's/^result:$/result: PASS/' "$SH" ) &
+s0=$(date +%s); CAMPAIGN=offline-h5 trial baseline_manual 5 batch "$SH"; s1=$(date +%s)
+[[ $RC == 0 && "$(mf .result_status)" == PASS && $((s1 - s0)) -ge 4 ]] \
+  && ok "baseline_manual: waits for the closed sheet before reading it" || bad "baseline wait: rc=$RC took $((s1 - s0))s"
+# THREAT_MODEL T12 applies to the sheet too: an instance ID written in it quarantines the bundle.
+sheet "$SH" 3 600 700 760 1300 1400 3200 3500 "i-0123456789abcdef0"
+CAMPAIGN=offline-h5-leak trial baseline_manual 6 batch "$SH"
+[[ $RC == 3 && -z "$MAN" && "$(ls "$BUN")" == QUARANTINED.json ]] \
+  && ok "T12: an instance ID in the sheet quarantines the baseline bundle" || bad "baseline leak: rc=$RC files=$(ls "$BUN" 2>/dev/null | tr '\n' ' ')"
+# H5 optimized arms: a planned arm is an H2 trial; a reserve arm serves H5 only (§15.3).
+CAMPAIGN=offline-h5 trial h5_pair 22 p6 reserve
+[[ $RC == 0 && "$(mf .experiment_id)" == H5_RESERVE_OPTIMIZED && "$(mf .h5_pair_kind)" == reserve && "$(mf .run_id)" == zdr-h5-* \
+   && "$(mf .result_status)" == PASS && "$(mf .tenant_alias)" == tenant-b && "$(mf .result.metrics.h5_workload_s)" != null && "$(reqs)" == 0 ]] \
+  && ok "h5_pair reserve: H5_RESERVE_OPTIMIZED, kind reserve, workload time, request removed" \
+  || bad "h5_pair reserve: rc=$RC $( [[ -n $MAN ]] && jq -c '{e:.experiment_id,k:.h5_pair_kind,s:.result_status}' < "$MAN") $(tail -3 <<< "$OUT")"
+CAMPAIGN=offline-h5 trial h5_pair 23 p1 planned
+[[ $RC == 0 && "$(mf .experiment_id)" == H2_BATCH_READINESS && "$(mf .h5_pair_kind)" == planned && "$(mf .h5_pair_id)" == p1 ]] \
+  && ok "h5_pair planned: one of the H2 trials, pair recorded" || bad "h5_pair planned: rc=$RC $(tail -3 <<< "$OUT")"
+trial h5_pair 24 p1 spare
+[[ $RC == 2 && "$OUT" == *"KIND planned or reserve"* ]] && ok "h5_pair: an unknown KIND is refused" || bad "h5_pair kind: rc=$RC"
+if (cd "$REPO" && python -I experiments/lib/trial.py analyze "$(mp "$REPO/experiments/runs/offline-h5")" "$(mp "$T/out-h5")") >/dev/null 2>&1 \
+   && [[ -s "$T/out-h5/chart_h5_pairs.svg" && "$(grep -c '^p6,' "$T/out-h5/pairs.csv")" == 1 ]]; then
+  ok "analyze accepts the H5 and baseline bundles (cost folders inside bundles) and writes the charts"
+else bad "analyze of the H5 bundles refused"; fi
+
 # T12: every manifest proves the scanner sees a synthetic marker; a bundle holding a secret leaves the repository.
 MAN="$H2MAN"
 [[ "$(mf .evidence.redaction.marker_selftest)" == PASS && "$(mf .evidence.redaction.hits)" == 0 \

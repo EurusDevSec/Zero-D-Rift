@@ -427,7 +427,7 @@ shared database; a snapshot or instance without the recovery prefix.
 
 ### P8-T4.1 — Runners and analysis (6 h)
 
-- [ ] Runners: `h1_rag`, `h2_batch` (also H3 and scale-down), `h4_drift`,
+- [x] Runners: `h1_rag`, `h2_batch` (also H3 and scale-down), `h4_drift`,
       `h5_pair` (baseline arm and optimized arm), `h6_recovery`,
       `baseline_manual` (sheet intake), `suite`. Each: preflight state check per
       EXPERIMENT_PLAN §4.2, clock check, inventory before, `t0`, end or timeout,
@@ -436,6 +436,10 @@ shared database; a snapshot or instance without the recovery prefix.
       (state class per experiment, a wrong state stops before `t0` as `SAFETY_ABORT_BEFORE_T0`) added
       before the pilot. **Owner 08/12, "Chỉ phần ảnh hưởng window":** `h5_pair` and `baseline_manual`
       come after the pilot and before freeze (P8-T4.3); the pilot H5 baseline arm is typed the P7 way.
+      09/12 after the pilot, branch `hoang/drf-99-p8-t4-h5-runners`: `h5_pair N PAIR planned|reserve` (the H2 path
+      with the pair; a reserve arm is `H5_RESERVE_OPTIMIZED`, outside the H2/H3 sample, §15.3) and
+      `baseline_manual N rag|batch SHEET [PAIR]` (preflight `batch_baseline` or `cold_request`, waits for the closed
+      sheet, §5.4 stop rules as checks, counts from the sheet, H5 arm cost by §15.2). Offline tests 40/40.
 - [x] `t0` for H1/H2: the time Argo CD first reports the target revision, read
       from its API; a refresh request before it is harness automation and is
       counted as an automated action. 08/12, PR #133 (`argo_t0`, refresh counted in `automated_actions_count`).
@@ -445,9 +449,12 @@ shared database; a snapshot or instance without the recovery prefix.
 - [x] Redaction and secret scan with a synthetic marker secret (THREAT_MODEL T12). 08/12: identifier and
       secret patterns over every bundle file; each bundle first proves a fresh marker is detected; a hit moves
       the files to the raw folder and leaves `QUARANTINED.json` (kinds only), which `analyze` refuses.
-- [ ] Analysis script: ledger, summary, hypothesis decisions, charts, pair table,
+- [x] Analysis script: ledger, summary, hypothesis decisions, charts, pair table,
       recovery table; nearest-rank p95; `x/20` success format; no literal result.
       08/12: all but the charts (PR #133). Charts after the pilot, before freeze (owner 08/12).
+      09/12: `chart_durations.svg` (H1, H2, H4 against target and p95), `chart_h5_pairs.svg`, `chart_recovery.svg`
+      (RTO and RPO in two panels), deterministic and hashed in `dataset_freeze.json`. The pair table also needs the
+      H5 workload within 2,700 s (§6). Fix: a cost folder inside a bundle no longer makes `analyze` refuse the campaign.
 - [x] Dry run of the whole analysis on a synthetic dataset; a test proves
       synthetic rows are excluded (EXPERIMENT_PLAN §13). 08/12, PR #133 (`trial.py synth`, `test_synthetic_never_counts`).
 
@@ -466,9 +473,8 @@ shared database; a snapshot or instance without the recovery prefix.
 - [x] Isolation suite once at the pilot commit. 09/12: 81/82, the one FAIL is harness finding F1.
 - [x] Cycle-time table: per experiment, `t0` to end, cleanup, inventory, total;
       observed, not estimated. 09/12 evidence, "Trials and cycle times".
-- [ ] Harness defects fixed; each fix recorded. No target, timeout or rule
-      changes. F1–F5 of the pilot fixed on branch `hoang/drf-99-p8-t4-2-harness-fixes`
-      with offline tests and mutation checks; tick when merged.
+- [x] Harness defects fixed; each fix recorded. No target, timeout or rule
+      changes. F1–F5 of the pilot fixed with offline tests and mutation checks, PR #139 (merged 09/12).
 
 ### P8-T4.3 — Preconditions and freeze (3 h)
 
