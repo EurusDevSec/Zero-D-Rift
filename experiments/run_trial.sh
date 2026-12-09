@@ -7,7 +7,8 @@
 #     h2 N [PAIR]     BatchTrainingJob, same tenants; PAIR = H5 pair id (records the cost arm)
 #     h4 N MUT        drift: observe.sh + mutate.sh of the registered mutation (M2 or M3)
 #     h6 N            recovery: recover.sh trial (asks the owner twice; run it in the owner's terminal)
-#     suite N CONTROL isolation suite, enforced phase, with the control file of the same run
+#     suite N CONTROL isolation suite, enforced phase; the control file's run_id must be <RUN_ID>-<name>-control
+#                     and the suite runs as <RUN_ID>-<name> (pilot 09/12, F1)
 #
 # Before t0 a preflight checks the state class of EXPERIMENT_PLAN §4.2 (cold_request, batch_optimized,
 # drift_clean, recovery_clean); a wrong state stops the trial as SAFETY_ABORT_BEFORE_T0 (no official trial).
@@ -174,16 +175,27 @@ push_request() { # MESSAGE ; the worktree holds the change; only gitops/requests
     files="$(git -C "$WT" status --porcelain | awk '{print $2}')"
     [[ -n "$files" ]] || die "nothing to push"
     grep -qv '^gitops/requests/' <<< "$files" && die "refused: the change touches more than gitops/requests/"
-    (cd "$WT" && bash gitops/check.sh >/dev/null 2>&1) || die "gitops/check.sh fails on the request change"
+    # Without MSYS_NO_PATHCONV: check.sh hands /c/... paths to Windows Python, which then fails (pilot 09/12, F2).
+    (cd "$WT" && env -u MSYS_NO_PATHCONV bash gitops/check.sh >/dev/null 2>&1) || die "gitops/check.sh fails on the request change"
     # Explicit checks: set -e does not reach inside the $(push_request ...) subshell (review M6).
     git -C "$WT" add -A gitops/requests || die "git add failed"
     git -C "$WT" commit -q -m "$1" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" || die "git commit failed"
     git -C "$WT" push -q origin HEAD:main || die "push to main failed"
     git -C "$WT" rev-parse HEAD
 }
+discard_unpushed() { # untracked trial request files: written by a trial that stopped before its push (pilot 09/12, F3)
+    local f
+    [[ -d "$WT" ]] || return 0
+    git -C "$WT" status --porcelain -- gitops/requests 2>/dev/null | awk '$1 == "??" {print $2}' \
+        | grep -E -- '^gitops/requests/[a-z0-9-]+-h[12]-[0-9]{3}\.yaml$' | while read -r f; do
+        rm -f -- "$WT/$f" && echo "run_trial: removed unpushed request file $f" >&2
+    done || true   # no match is not an error (set -e, pipefail)
+}
 worktree() {
     if [[ ! -d "$WT" ]]; then git worktree add -q --detach "$WT" origin/main; fi
     git -C "$WT" fetch -q origin main && git -C "$WT" checkout -q --detach origin/main
+    # A file that was never pushed is not on main, so removing it changes nothing in Git or in the cluster.
+    discard_unpushed
     [[ -z "$(git -C "$WT" status --porcelain)" ]] || die "request worktree is dirty"
 }
 argo_t0() { # COMMIT TIMEOUT -> t0 events and facts; returns 1 if never seen
@@ -436,6 +448,9 @@ h4() {
     metric detection_s "$(jq -c '.detection_s // null' < "$res")"
     metric first_poll_after_t0_s "$(jq -c '.first_poll_after_t0_s // null' < "$res")"
     metric poll_gap_max_s "$(jq -c '.poll_gap_max_s // null' < "$res")"
+    # Pilot 09/12, F5: the uncertainty of the measured end and the slowest AWS read, next to the cadence.
+    metric end_bracket_s "$(jq -c '.end_bracket_s // null' < "$res")"
+    metric poll_call_max_s "$(jq -c '.poll_call_max_s // null' < "$res")"
     bash infra/p8-window/drift-lab.sh status > "$RAW/status-after.txt" 2>&1 || true
     # Read each condition by name: the order of Ready and Synced is not fixed (07/12 finding 2).
     local lab; lab="$(grep '^drift-lab-declared: ' "$RAW/status-after.txt" | tr -d '\r' || true)"
@@ -471,10 +486,16 @@ h6() {
 
 # --- isolation suite ----------------------------------------------------------------------
 suite() {
-    local control="${1:?suite N CONTROL.json}" rc=0
+    local control="${1:?suite N CONTROL.json}" rc=0 crid
     fact experiment_id '"ISOLATION_SUITE"'; fact workload '{"blueprint":"isolation-suite","profile_id":"p5-suite"}'
+    # The enforced suite accepts only the control file of <its RUN_ID>-control. The trial id carries its start
+    # second, so no control file could match it (pilot 09/12, F1): the suite RUN_ID comes from the control file,
+    # which must belong to this window. The trial id stays the run id of the bundle.
+    crid="$(jq -r '.run_id // empty' < "$control" 2>/dev/null || true)"
+    [[ "$crid" == "$RUN_ID-"*-control ]] || die "control file: run_id must be $RUN_ID-<name>-control (got '${crid:-unreadable}')"
+    fact suite_run_id "\"${crid%-control}\""
     ev t0 harness "suite started"
-    MODE=eks CTX=zdr-eks NET_PHASE=enforced CONTROL="$control" RUN_ID="$rid" OUT="$B/acceptance-suite.json" \
+    MODE=eks CTX=zdr-eks NET_PHASE=enforced CONTROL="$control" RUN_ID="${crid%-control}" OUT="$B/acceptance-suite.json" \
         bash tests/isolation/run.sh > "$RAW/suite.log" 2>&1 || rc=$?
     ev end harness "suite finished exit=$rc"
     (( rc == 0 )) && check suite PASS || check suite "FAIL:exit=$rc"
@@ -492,6 +513,7 @@ on_exit() {
     echo "run_trial: aborted (rc=$rc); writing a partial bundle" >&2
     # In a subshell: a die inside it must not end this handler before the bundle is written.
     [[ -n "$REQ_FILE" ]] && { ( remove_request ) || echo "run_trial: REQUEST STILL ON main: remove $REQ_FILE by hand" >&2; }
+    [[ -z "$REQ_FILE" ]] && discard_unpushed
     local had_t0=false; grep -q '"event_type":"t0"' "$B/events.jsonl" 2>/dev/null && had_t0=true
     fact harness_aborted true
     if [[ -n "$ABORT_CODE" ]]; then fact exclusion_reason_code "\"$ABORT_CODE\""

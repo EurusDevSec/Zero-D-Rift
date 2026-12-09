@@ -31,14 +31,15 @@ mkdir -p "$REPO/gitops/platform/apps" "$REPO/gitops/platform/providers"
 printf 'spec:\n  source:\n    chart: keda\n    targetRevision: 2.21.1\n' > "$REPO/gitops/platform/apps/50-keda.yaml"
 printf 'spec:\n  package: xpkg.example/x/provider-aws-s3@sha256:%064d\n' 3 > "$REPO/gitops/platform/providers/providers.yaml"
 stub() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$REPO/$1"; chmod +x "$REPO/$1"; }
-stub gitops/check.sh 'exit 0'
+# The real check.sh hands /c/... paths to Windows Python and fails when MSYS_NO_PATHCONV is set (pilot 09/12, F2).
+stub gitops/check.sh '[[ -n "${MSYS_NO_PATHCONV:-}" ]] && { echo "FAIL  python got a /c/ path"; exit 1; }; [[ "${CASE:-}" == check_fail ]] && exit 1; exit 0'
 stub gitops/tests/batch-suite.sh '[[ "${CASE:-}" == queue_busy ]] && echo "visible=2 inflight=0" || echo "visible=0 inflight=0"'
 stub infra/p4-window/window.sh 'echo "p4 $*" >> "$STATE/calls"; [[ "$1" == probe ]] && { [[ "${CASE:-}" == slowprobe ]] && sleep 2 && echo "RESULT: FAIL" || echo "RESULT: PASS"; }; exit 0'
 stub infra/p6-window/window.sh 'echo "p6 $*" >> "$STATE/calls"; exit 0'
 stub infra/p8-window/drift-lab.sh 'echo "drift-lab: Ready=True Synced=True"
 [[ "${CASE:-}" == drift_dirty ]] && echo "drift-lab-declared: Synced=False Ready=True" || echo "drift-lab-declared: Synced=True Ready=True"'
 # suite_secret: the suite output carries the synthetic marker secret (THREAT_MODEL T12).
-stub tests/isolation/run.sh 'if [[ "${CASE:-}" == suite_secret ]]; then echo "{\"summary\":{\"pass\":3},\"note\":\"ZDR-SYNTHETIC-SECRET-0123456789abcdef\"}" > "$OUT"
+stub tests/isolation/run.sh 'echo "$RUN_ID" > "$STATE/suite_run_id"; if [[ "${CASE:-}" == suite_secret ]]; then echo "{\"summary\":{\"pass\":3},\"note\":\"ZDR-SYNTHETIC-SECRET-0123456789abcdef\"}" > "$OUT"
 else echo "{\"summary\":{\"pass\":3,\"fail\":0}}" > "$OUT"; fi; exit 0'
 # observe.sh: prints its start line, waits for the mutation file, writes the result of the case.
 stub experiments/drift/observe.sh 'm=$1; shift; while (( $# )); do case "$1" in --out) out=$2; shift 2;; *) shift;; esac; done
@@ -116,6 +117,10 @@ chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH" AWS_PROFILE=zdr-tf AWS_REGION=us-east-1 RUN_ID=P8-L3-20261208-01 \
        EXPIRES_AT="$(date -u -d '+2 hour' +%Y-%m-%dT%H:%M:%SZ)" CAMPAIGN=offline-test POSITION=1
 
+# Control file of the suite: the enforced suite takes its RUN_ID from it (pilot 09/12, F1).
+mp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+CTL="$(mp "$T/control.json")"
+printf '{"run_id":"%s-suite-control","mode":"eks","net_phase":"control"}\n' "$RUN_ID" > "$CTL"
 # Run one trial. Sets RC, OUT, BUN (the bundle directory), MAN (its manifest, or empty).
 trial() {
   : > "$STATE/calls"
@@ -127,13 +132,13 @@ mf()   { jq -r "$1" < "$MAN" | tr -d '\r'; }
 reqs() { git -C "$ORIGIN" ls-tree --name-only main gitops/requests/ | grep -cE -- '-h[12]-[0-9]{3}\.yaml$'; }
 
 # 1. suite with only the shared docs-qa sandbox: trial count 0, not "0\n0" (review B1).
-trial suite 1 /dev/null
+trial suite 1 "$CTL"
 if [[ $RC == 0 && -n "$MAN" && "$(jq -r .trial_ragsandboxes < "$BUN/inventory-before.json")" == 0 \
       && "$(jq -r .ragsandboxes < "$BUN/inventory-before.json")" == 1 && "$(mf .result_status)" == PASS ]]; then
   ok "suite: trial count 0 next to the shared docs-qa sandbox, bundle PASS"; else bad "suite: rc=$RC $(tail -3 <<< "$OUT")"; fi
 
 # 2. a failed read is READ_FAILED, never 0 (review B1).
-CASE=nc_readfail trial suite 2 /dev/null
+CASE=nc_readfail trial suite 2 "$CTL"
 [[ $RC == 0 && "$(jq -r .nodeclaims < "$BUN/inventory-before.json")" == READ_FAILED ]] && ok "inventory: failed read is READ_FAILED" || bad "inventory read fail: rc=$RC"
 
 # 3. H1 end to end: request pushed, Argo t0, ready, probe, request removed, P4 cleanup.
@@ -184,7 +189,6 @@ if (cd "$REPO" && python -I experiments/lib/trial.py analyze "$(cygpath -m "$REP
   ok "analyze accepts all bundles (no trial without a manifest)"; else bad "analyze refused the bundles"; fi
 
 # --- before the pilot window (owner 08/12): §8 manifest, §4.2 preflight, T12 secret scan ---------------------
-mp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
 # Every logical field of EXPERIMENT_PLAN §8 is present (null allowed where it does not apply).
 fields8() {
   python -I - "$(mp "$1")" <<'PY'
@@ -252,12 +256,39 @@ OFFICIAL=1 trial h1 13
   && ok "preflight: a trial request left on main stops H1 (cold_request)" || bad "preflight leftover: rc=$RC $(jq -c .preflight < "$MAN" 2>/dev/null)"
 ( cd "$T/left" && git rm -q gitops/requests/tenant-b-h2-099.yaml && git commit -q -m clean && git push -q origin HEAD:main ) > "$T/left.log" 2>&1
 
+# --- pilot 09/12 findings --------------------------------------------------------------------------------------
+# F1: the enforced suite ran with the RUN_ID of its control file (tests 1 and 2 above), not with the trial id.
+[[ "$(tr -d '\r' < "$STATE/suite_run_id" 2>/dev/null)" == "$RUN_ID-suite" ]] \
+  && ok "F1: suite runs with the control file's RUN_ID ($RUN_ID-suite)" || bad "F1: suite RUN_ID was '$(cat "$STATE/suite_run_id" 2>/dev/null)'"
+printf '{"run_id":"P8-L3-20990101-01-suite-control"}\n' > "$T/other-control.json"; rm -f "$STATE/suite_run_id"
+OFFICIAL=1 trial suite 15 "$(mp "$T/other-control.json")"
+[[ $RC != 0 && -n "$MAN" && "$(mf .exclusion_reason_code)" == SAFETY_ABORT_BEFORE_T0 && ! -e "$STATE/suite_run_id" ]] \
+  && ok "F1: a control file of another window stops the suite before t0" || bad "F1 other window: rc=$RC $(tail -2 <<< "$OUT")"
+# F2: H1 (test 3) pushed through the stub check.sh that fails under MSYS_NO_PATHCONV, so the runner unset it.
+[[ -n "$H1MAN" && "$(jq -r .result_status < "$H1MAN" | tr -d '\r')" == PASS ]] \
+  && ok "F2: gitops/check.sh runs without MSYS_NO_PATHCONV (H1 pushed through it)" || bad "F2: H1 did not pass the request check"
+# F3: a trial that stops before its push leaves no request file behind, and the next trial runs.
+WTR="$HOME/zdr-p8-raw/requests-worktree"
+before="$(git -C "$ORIGIN" rev-parse main)"
+OFFICIAL=1 CASE=check_fail trial h1 17
+left="$(git -C "$WTR" status --porcelain 2>/dev/null | tr -d '\r')"
+[[ $RC != 0 && "$(mf .exclusion_reason_code)" == SAFETY_ABORT_BEFORE_T0 && -z "$left" && "$(git -C "$ORIGIN" rev-parse main)" == "$before" ]] \
+  && ok "F3: a failed request check stops H1 before the push and leaves the worktree clean" || bad "F3 abort: rc=$RC left='$left'"
+printf 'kind: RAGSandbox\n' > "$WTR/gitops/requests/tenant-a-h1-018.yaml"   # as after a kill -9 between write and push
+trial h1 19
+[[ $RC == 0 && "$(mf .result_status)" == PASS && "$OUT" == *"removed unpushed request file gitops/requests/tenant-a-h1-018.yaml"* ]] \
+  && ok "F3: an unpushed request file left by a killed trial is removed, the next H1 passes" || bad "F3 next trial: rc=$RC $(tail -3 <<< "$OUT")"
+touch "$WTR/gitops/stray.txt"
+trial h1 21
+[[ $RC != 0 && "$OUT" == *"request worktree is dirty"* ]] && ok "F3: any other change in the worktree still stops the trial" || bad "F3 other dirt: rc=$RC"
+rm -f "$WTR/gitops/stray.txt"
+
 # T12: every manifest proves the scanner sees a synthetic marker; a bundle holding a secret leaves the repository.
 MAN="$H2MAN"
 [[ "$(mf .evidence.redaction.marker_selftest)" == PASS && "$(mf .evidence.redaction.hits)" == 0 \
    && "$(mf '.evidence.redaction.secret_patterns | index("synthetic-marker")')" == 0 ]] \
   && ok "T12: manifest records the marker self-test PASS and 0 hits" || bad "T12 redaction record: $(jq -c .evidence.redaction < "$MAN")"
-CAMPAIGN=offline-leak CASE=suite_secret trial suite 14 /dev/null
+CAMPAIGN=offline-leak CASE=suite_secret trial suite 14 "$CTL"
 q="$(ls -d "$HOME/zdr-p8-raw/$RUN_ID/"zdr-suite-*-014/quarantined-bundle 2>/dev/null | head -1)"
 if [[ $RC == 3 && -z "$MAN" && "$(ls "$BUN")" == QUARANTINED.json && -s "$q/acceptance-suite.json" \
       && "$(jq -r '.kinds | index("synthetic-marker") != null' < "$BUN/QUARANTINED.json")" == true \

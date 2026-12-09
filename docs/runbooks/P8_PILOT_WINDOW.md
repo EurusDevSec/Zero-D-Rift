@@ -72,6 +72,14 @@ Tổng ước khoảng 3,9 giờ, trong window 5 giờ. Nếu tới freeze-new-c
 `run_trial.sh` dừng trước `t0` khi trạng thái §4.2 sai: lỗi ghi `preflight (§4.2): state ... not met: <check>=FAIL...`, run được giữ với mã `SAFETY_ABORT_BEFORE_T0`. Sửa đúng check đó (ví dụ request cũ còn trên main, queue chưa trống) rồi chạy trial kế tiếp với số mới, không chạy lại số cũ.
 Thoát mã 3 nghĩa là bundle có dạng identifier hoặc secret (T12): file đã chuyển sang `~/zdr-p8-raw/<RUN_ID>/<run_id>/quarantined-bundle/`, trong repo chỉ còn `QUARANTINED.json` (chỉ có loại và tên file). Không commit thư mục đó. Ghi run vào evidence bằng tay, rồi chạy tiếp.
 
+**Sửa sau pilot 09/12** (evidence `P8-T4.2_PILOT_20261209.md`, F1–F5):
+- Suite: chạy pha control với `RUN_ID=<window>-suite-control`, rồi đưa đúng file đó cho `run_trial.sh suite N <file>`.
+  Runner lấy `RUN_ID` của suite từ file control, và từ chối (trước `t0`) file control của window khác.
+- H1, H2: trial hỏng trước lúc push không còn để lại file request; trial sau tự bỏ file chưa push đó.
+- Bộ quét T12 bỏ qua đúng địa chỉ IMDS cố định; mọi IPv4 khác vẫn bị quarantine.
+- H4: xem `end_bracket_s` và `poll_call_max_s` trong `P8_SG_DRIFT.md` S2.
+- Script hàng đợi của window xếp arm baseline H5 ngay sau suite (bài học xếp lịch trong `.agent/memory/cold_memory.md`).
+
 ## 4. Sau window
 
 | Khi | Việc | Ai |
