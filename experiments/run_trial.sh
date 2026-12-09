@@ -9,9 +9,12 @@
 #     h6 N            recovery: recover.sh trial (asks the owner twice; run it in the owner's terminal)
 #     suite N CONTROL isolation suite, enforced phase, with the control file of the same run
 #
+# Before t0 a preflight checks the state class of EXPERIMENT_PLAN §4.2 (cold_request, batch_optimized,
+# drift_clean, recovery_clean); a wrong state stops the trial as SAFETY_ABORT_BEFORE_T0 (no official trial).
 # Writes experiments/runs/<CAMPAIGN>/<run_id>/: facts.json, events.jsonl,
 # acceptance.json, inventory-before.json, inventory-after.json, then
-# `trial.py bundle` adds manifest.json and hashes.sha256 (and refuses on a leak).
+# `trial.py bundle` adds manifest.json (every §8 field) and hashes.sha256. On an identifier or secret
+# hit (THREAT_MODEL T12) the bundle moves to the raw folder and only QUARANTINED.json stays.
 # H1 and H2 push the request commit to main (only gitops/requests/, checked
 # before the push), ask Argo CD for one normal refresh, and take t0 from the
 # first API read that shows the commit (§15.7). Raw reads with IDs stay in
@@ -50,15 +53,21 @@ check() { CHECKS="$(jq -c --arg k "$1" --arg v "$2" '.[$k] = $v' <<< "$CHECKS")"
 metric() { METRICS="$(jq -c --arg k "$1" --argjson v "$2" '.[$k] = $v' <<< "$METRICS")"; }
 
 inventory() { # -> JSON of counts; READ_FAILED is kept as a string, never 0
-    local c
+    local c rag btj
     # A successful read prints its line count (0 for an empty list); a failed read prints "READ_FAILED" (review B1).
     c() { local o; if o="$("$@" 2>/dev/null)"; then grep -c . <<< "$o" || true; else echo '"READ_FAILED"'; fi; }
-    jq -cn --argjson rag "$(c "${K[@]}" get ragsandbox -A -o name)" --argjson btj "$(c "${K[@]}" get batchtrainingjob -A -o name)" \
+    # Trial objects (h1-NNN, h2-NNN) apart from the shared docs-qa sandboxes of the allowlist (§4.1, §4.2).
+    names() { local o; if o="$("$@" 2>/dev/null)"; then printf '%s\n' "$o"; else echo READ_FAILED; fi; }
+    cnt() { [[ "$1" == READ_FAILED ]] && { echo '"READ_FAILED"'; return; }; grep -cE "${2:-.}" <<< "$1" || true; }
+    rag="$(names "${K[@]}" get ragsandbox -A -o name)"; btj="$(names "${K[@]}" get batchtrainingjob -A -o name)"
+    jq -cn --argjson rag "$(cnt "$rag")" --argjson btj "$(cnt "$btj")" \
+        --argjson trag "$(cnt "$rag" '/h1-[0-9]{3}$')" --argjson tbtj "$(cnt "$btj" '/h2-[0-9]{3}$')" \
         --argjson nc "$(c "${K[@]}" get nodeclaims -o name)" \
         --arg ki "$(timeout 60 aws ec2 describe-instances --filters Name=tag-key,Values=karpenter.sh/nodepool \
             Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down \
             --query 'length(Reservations[].Instances[])' --output text </dev/null 2>/dev/null | tr -d '\r' || echo READ_FAILED)" \
-        --arg at "$(now)" '{at:$at, ragsandboxes:$rag, batchtrainingjobs:$btj, nodeclaims:$nc, karpenter_instances:$ki}'
+        --arg at "$(now)" '{at:$at, ragsandboxes:$rag, batchtrainingjobs:$btj, trial_ragsandboxes:$trag,
+                            trial_batchtrainingjobs:$tbtj, nodeclaims:$nc, karpenter_instances:$ki}'
 }
 
 clock_check() { # local clock against an AWS HTTPS Date header (1 s resolution); stop over 2 s
@@ -76,7 +85,77 @@ source_facts() {
     fact source "$(jq -cn --arg c "$(git rev-parse HEAD)" --argjson d "$dirty" \
         --arg rag "$(grep -m1 -o 'rag-sandbox@sha256:[0-9a-f]\{64\}' gitops/platform/rgd/rag-sandbox.yaml)" \
         --arg bt "$(grep -m1 -o 'batch-training@sha256:[0-9a-f]\{64\}' gitops/platform/rgd/batch-training-job.yaml)" \
-        '{commit_sha:$c, git_dirty:$d, versions:{"rag-sandbox":$rag, "batch-training":$bt}}')"
+        --argjson ch "$(charts)" --argjson pv "$(providers)" \
+        '{commit_sha:$c, git_dirty:$d, versions:{"rag-sandbox":$rag, "batch-training":$bt}, charts:$ch, providers:$pv}')"
+}
+charts() { # chart name -> pinned version, from the Argo CD Applications of the platform
+    local f ch v out='{}'
+    for f in gitops/platform/apps/*.yaml; do
+        [[ -f "$f" ]] || continue
+        ch="$(sed -n 's/^ *chart: *//p' "$f" | head -1 | tr -d '\r')"; v="$(sed -n 's/^ *targetRevision: *//p' "$f" | head -1 | tr -d '\r')"
+        [[ -n "$ch" ]] && out="$(jq -c --arg k "$ch" --arg v "$v" '.[$k] = $v' <<< "$out")"
+    done
+    echo "$out"
+}
+providers() { # Crossplane provider package -> digest
+    local l out='{}'
+    while read -r l; do
+        [[ -n "$l" ]] && out="$(jq -c --arg k "$(sed 's#.*/##; s#@.*##' <<< "$l")" --arg v "${l##*@}" '.[$k] = $v' <<< "$out")"
+    done < <(cat gitops/platform/providers/*.yaml gitops/drift-lab/provider/*.yaml 2>/dev/null | sed -n 's/^ *package: *//p' | tr -d '\r')
+    echo "$out"
+}
+kube_version() { # server version (no identifier in it); READ_FAILED when the read fails
+    local v; v="$("${K[@]}" version -o json 2>/dev/null | jq -r '.serverVersion.gitVersion // empty' 2>/dev/null || true)"
+    echo "${v:-READ_FAILED}"
+}
+zone_of() { # NODE -> its zone label, or unknown
+    local z; z="$("${K[@]}" get node "$1" -o jsonpath='{.metadata.labels.topology\.kubernetes\.io/zone}' 2>/dev/null || true)"
+    echo "${z:-unknown}"
+}
+setenv() { FACTS="$(jq -c --arg k "$1" --arg v "$2" '.environment[$k] = $v' <<< "$FACTS")"; }
+input_of() { # FILE -> input_size and input_sha256 into workload (§8 Workload)
+    FACTS="$(jq -c --arg h "$(sha256sum "$1" | cut -d' ' -f1)" --argjson n "$(wc -c < "$1" | tr -d ' ')" \
+        '.workload.input_sha256 = $h | .workload.input_size = ($n | tostring) + " bytes (request manifest)"' <<< "$FACTS")"
+}
+deleted() { FACTS="$(jq -c --arg d "$1" '.deleted = ((.deleted // []) + [$d])' <<< "$FACTS")"; }
+
+# --- preflight: state classification of EXPERIMENT_PLAN §4.2, before t0 -----------------------
+# A wrong state before t0 makes no official trial (§4.2): the run stops, is kept, and is excluded as
+# SAFETY_ABORT_BEFORE_T0 by the exit trap. A failed read is never a PASS.
+preflight() {
+    local inv="$B/inventory-before.json" cls pf='{}' bad="" v
+    pfc() { pf="$(jq -c --arg k "$1" --arg v "$2" '.[$k] = $v' <<< "$pf")"; [[ "$2" == PASS || "$2" == DELEGATED* ]] || bad+=" $1=$2"; }
+    zero() { v="$(jq -r ".$1" < "$inv")"; [[ "$v" == 0 ]] && pfc "$2" PASS || pfc "$2" "FAIL:$v"; }
+    onmain() { # trial request files on origin/main (the cluster may lag behind Git)
+        git fetch -q origin main 2>/dev/null || { echo READ_FAILED; return; }
+        git ls-tree --name-only origin/main gitops/requests/ | grep -cE -- '-h[12]-[0-9]{3}\.yaml$' || true
+    }
+    case $exp in
+        h1|suite) cls=cold_request
+            zero trial_ragsandboxes no_trial_ragsandbox; zero trial_batchtrainingjobs no_trial_batchtrainingjob
+            v="$(onmain)"; [[ "$v" == 0 ]] && pfc no_trial_request_on_main PASS || pfc no_trial_request_on_main "FAIL:$v" ;;
+        h2) cls=batch_optimized
+            zero trial_ragsandboxes no_trial_ragsandbox; zero trial_batchtrainingjobs no_trial_batchtrainingjob
+            zero nodeclaims no_batch_nodeclaim; zero karpenter_instances no_karpenter_instance
+            v="$(onmain)"; [[ "$v" == 0 ]] && pfc no_trial_request_on_main PASS || pfc no_trial_request_on_main "FAIL:$v"
+            v="$(MODE=eks CTX=zdr-eks OUT=/dev/null bash gitops/tests/batch-suite.sh stats 2>/dev/null || echo READ_FAILED)"
+            [[ "$v" == "visible=0 inflight=0"* ]] && pfc queue_empty PASS || pfc queue_empty "FAIL:$v" ;;
+        h4) cls=drift_clean
+            bash infra/p8-window/drift-lab.sh status > "$RAW/status-before.txt" 2>&1 || true
+            local k l; for k in drift-lab drift-lab-declared; do
+                # No line (status failed) is a FAIL, not an exit of the runner under set -e.
+                l="$(grep "^$k: " "$RAW/status-before.txt" | tr -d '\r' || true)"
+                [[ " ${l#*: } " == *" Ready=True "* && " ${l#*: } " == *" Synced=True "* ]] && pfc "${k}_ready_synced" PASS \
+                    || pfc "${k}_ready_synced" "FAIL:${l:-absent}"
+            done ;;
+        h6) cls=recovery_clean
+            # recover.sh refuses to start while a snapshot or instance of an earlier trial exists (SPEC-P8 D5).
+            pfc no_recovery_leftovers "DELEGATED:recover.sh SRC_READY" ;;
+    esac
+    fact preflight "$(jq -cn --arg c "$cls" --argjson p "$pf" --arg r "$([[ -z "$bad" ]] && echo PASS || echo FAIL)" \
+        '{state_class:$c, checks:$p, result:$r}')"
+    ev preflight harness "clock checked; state $cls $([[ -z "$bad" ]] && echo PASS || echo FAIL)"
+    [[ -z "$bad" ]] || { ABORT_CODE=SAFETY_ABORT_BEFORE_T0; die "preflight (§4.2): state $cls not met:$bad"; }
 }
 
 # --- request push and Argo CD t0 (H1, H2) -------------------------------------------
@@ -148,6 +227,7 @@ h1() {
     "${K[@]}" -n "$tenant" get ragsandbox "$name" -o name >/dev/null 2>&1 && die "request $tenant/$name already exists (cold_request violated)"
     worktree
     printf 'apiVersion: kro.run/v1alpha1\nkind: RAGSandbox\nmetadata:\n  name: %s\n  namespace: %s\nspec:\n  bootstrapAttempt: 0\n' "$name" "$tenant" > "$WT/$f"
+    input_of "$WT/$f"
     c="$(push_request "trial($rid): request $tenant/$name")"
     REQ_FILE="$f"; REQ_KIND=ragsandbox; REQ_NAME="$name"
     fact request_pushed_at_utc "\"$(now)\""; ev request_pushed git pushed
@@ -158,7 +238,11 @@ h1() {
             local st av
             st="$("${K[@]}" -n "$tenant" get ragsandbox "$name" -o jsonpath='{.status.state}' 2>/dev/null || true)"
             av="$("${K[@]}" -n "$tenant" get deploy "rag-$name" -o jsonpath='{.status.availableReplicas}' 2>/dev/null || true)"
-            if [[ "$st" == ACTIVE && "${av:-0}" -ge 1 ]]; then ready="$(now)"; ev app_ready kubernetes "ACTIVE, available=$av" "$ready"; fi
+            if [[ "$st" == ACTIVE && "${av:-0}" -ge 1 ]]; then
+                ready="$(now)"; ev app_ready kubernetes "ACTIVE, available=$av" "$ready"
+                local pn; pn="$("${K[@]}" -n "$tenant" get pods -o jsonpath='{range .items[*]}{.metadata.name} {.spec.nodeName}{"\n"}{end}' 2>/dev/null | awk -v p="rag-$name-" 'index($1, p) == 1 {print $2; exit}')"
+                setenv az "$( [[ -n "$pn" ]] && zone_of "$pn" || echo unknown)"
+            fi
         else
             out="$(bash infra/p4-window/window.sh probe sandbox "$tenant" "$name" 2>&1 || true)"
             actions=$((actions + 1))
@@ -194,7 +278,9 @@ h1_cleanup() { # Then wait for prune, then the platform cleanup Job.
     local name="h1-$seq3"
     remove_request || { check cleanup "FAIL:remove_push"; return; }
     wait_gone ragsandbox "$name" 60 || echo "run_trial: ragsandbox $tenant/$name not confirmed gone" >&2
+    deleted "request ragsandbox $tenant/$name (Git, pruned by Argo CD)"
     if bash infra/p4-window/window.sh cleanup "$tenant" "$name" > "$RAW/cleanup.log" 2>&1; then
+        deleted "P4 cleanup Job $tenant/$name (sandbox database and role)"
         ev cleanup_done harness "request pruned, cleanup Job complete"; check cleanup PASS
     else check cleanup FAIL; fi
 }
@@ -209,11 +295,10 @@ h2() {
     f="gitops/requests/$tenant-$name.yaml"; bucket="zero-drift-batch-$tenant-$name"; pfx="runs/$name/1/"
     fact experiment_id '"H2_BATCH_READINESS"'
     [[ -n "$pair" ]] && { fact h5_pair_id "\"$pair\""; fact h5_pair_kind '"planned"'; }
-    local st; st="$(MODE=eks CTX=zdr-eks OUT=/dev/null bash gitops/tests/batch-suite.sh stats 2>/dev/null || echo READ_FAILED)"
-    [[ "$st" == "visible=0 inflight=0"* ]] || die "queue not empty ($st): purge first (D3)"
-    [[ "$(inventory | jq -r '"\(.batchtrainingjobs) \(.nodeclaims)"')" == "0 0" ]] || die "a batch request or node exists (batch_optimized violated)"
+    # Queue empty, no batch request and no batch node: checked by preflight (§4.2 batch_optimized, D3).
     worktree
     printf 'apiVersion: kro.run/v1alpha1\nkind: BatchTrainingJob\nmetadata:\n  name: %s\n  namespace: %s\nspec:\n  steps: 300\n  runAttempt: 1\n  failProfile: normal\n' "$name" "$tenant" > "$WT/$f"
+    input_of "$WT/$f"
     c="$(push_request "trial($rid): request $tenant/$name")"
     REQ_FILE="$f"; REQ_KIND=batchtrainingjob; REQ_NAME="$name"
     fact request_pushed_at_utc "\"$(now)\""; ev request_pushed git pushed
@@ -231,8 +316,9 @@ h2() {
             if [[ -n "$p" ]]; then
                 node="$p"
                 # jsonpath prints no final newline, so read from a here-string, never from < <(...) (review B2).
-                local nl; nl="$("${K[@]}" get node "$node" -o jsonpath='{.metadata.labels.karpenter\.sh/capacity-type} {.metadata.labels.node\.kubernetes\.io/instance-type}' 2>/dev/null)" || nl="READ_FAILED READ_FAILED"
-                read -r cap itype <<< "$nl" || true
+                local nl az; nl="$("${K[@]}" get node "$node" -o jsonpath='{.metadata.labels.karpenter\.sh/capacity-type} {.metadata.labels.node\.kubernetes\.io/instance-type} {.metadata.labels.topology\.kubernetes\.io/zone}' 2>/dev/null)" || nl="READ_FAILED READ_FAILED READ_FAILED"
+                read -r cap itype az <<< "$nl" || true
+                setenv az "${az:-unknown}"
                 pid="$("${K[@]}" get node "$node" -o jsonpath='{.spec.providerID}' 2>/dev/null || true)"
                 ev pod_running kubernetes "capacity=$cap type=$itype"
             fi
@@ -262,7 +348,7 @@ h2() {
     [[ -n "$done_at" ]] && check job_complete PASS || check job_complete FAIL
     [[ -n "$node" ]] && check karpenter_node PASS || check karpenter_node FAIL
     fact capacity_type "\"${cap:-unknown}\""
-    fact workload "$(jq -cn --arg c "${cap:-unknown}" --arg t "${itype:-unknown}" '{blueprint:"BatchTrainingJob", profile_id:"batch-cpu-small-v1", instance_type:$t, capacity_type:$c, idle_window_seconds:0}')"
+    FACTS="$(jq -c --arg c "${cap:-unknown}" --arg t "${itype:-unknown}" '.workload += {blueprint:"BatchTrainingJob", profile_id:"batch-cpu-small-v1", instance_type:$t, capacity_type:$c, idle_window_seconds:0}' <<< "$FACTS")"
     ks="$(s3keys "$bucket" "$pfx")"
     local miss=""; for k in TRAINING_STARTED SUCCEEDED MESSAGE_DELETED; do grep -q "^$k	" <<< "$ks" || miss+=" $k"; done
     [[ -z "$miss" && "$(grep -c '^artifact/' <<< "$ks" || true)" == 1 ]] && check markers_and_one_artifact PASS || check markers_and_one_artifact "FAIL:$miss"
@@ -294,7 +380,9 @@ h2_cleanup() {
     remove_request || { check cleanup "FAIL:remove_push"; return; }
     wait_gone batchtrainingjob "$name" 60 || echo "run_trial: batchtrainingjob $tenant/$name not confirmed gone" >&2
     wait_gone scaledjob "batch-$name" 24 || echo "run_trial: scaledjob $tenant/batch-$name not confirmed gone" >&2
+    deleted "request batchtrainingjob $tenant/$name (Git, pruned by Argo CD)"
     if bash infra/p6-window/window.sh cleanup "$tenant" "$name" > "$RAW/cleanup.log" 2>&1; then
+        deleted "P6 cleanup Job $tenant/$name (queue messages and run prefix)"
         ev cleanup_done harness "request pruned, cleanup Job complete"; check cleanup PASS
     else check cleanup FAIL; fi
 }
@@ -332,6 +420,8 @@ h4() {
     wait $obs || true
     res="$B/drift/result-$mut.json"; [[ -s "$res" ]] || die "observer wrote no result"
     ev t0 aws "mutation acknowledged" "$(jq -r .t0_utc < "$res")"
+    local det; det="$(jq -r '.detection_utc // empty' < "$res")"
+    [[ -n "$det" ]] && ev detected aws "$(jq -r '.detection_source // "first evidence of detection"' < "$res")" "$det"
     local outcome; outcome="$(jq -r .outcome < "$res")"
     if [[ "$outcome" == CORRECTED ]]; then
         ev end aws "declared rule back, valid rules kept" "$(jq -r .end_utc < "$res")"; check remediated PASS
@@ -342,12 +432,13 @@ h4() {
         echo "trial: $outcome -> EXCLUDED (EVIDENCE_PIPELINE_FAILURE); run a make-up trial" >&2
     else check remediated "FAIL:$outcome"; fi
     [[ "$(jq -r '.repeat_corrections // 0' < "$res")" == 0 ]] && check no_loop PASS || check no_loop FAIL
+    fact remediation_count "$(jq -c --arg o "$outcome" '(if $o == "CORRECTED" then 1 else 0 end) + (.repeat_corrections // 0)' < "$res")"
     metric detection_s "$(jq -c '.detection_s // null' < "$res")"
     metric first_poll_after_t0_s "$(jq -c '.first_poll_after_t0_s // null' < "$res")"
     metric poll_gap_max_s "$(jq -c '.poll_gap_max_s // null' < "$res")"
     bash infra/p8-window/drift-lab.sh status > "$RAW/status-after.txt" 2>&1 || true
     # Read each condition by name: the order of Ready and Synced is not fixed (07/12 finding 2).
-    local lab; lab="$(grep '^drift-lab-declared: ' "$RAW/status-after.txt" | tr -d '\r')"
+    local lab; lab="$(grep '^drift-lab-declared: ' "$RAW/status-after.txt" | tr -d '\r' || true)"
     if [[ " ${lab#*: } " == *" Ready=True "* && " ${lab#*: } " == *" Synced=True "* ]]; then
         ev cleanup_done harness "lab Ready and Synced"; check drift_clean_after PASS
     else check drift_clean_after FAIL; fi
@@ -357,7 +448,7 @@ h4() {
 h6() {
     local r
     fact experiment_id '"H6_RECOVERY"'; fact secret_reload_seconds 5
-    fact workload '{"blueprint":"recovery-lab","profile_id":"rds-snapshot-restore-v1","instance_type":"db.t4g.micro"}'
+    fact workload '{"blueprint":"recovery-lab","profile_id":"rds-snapshot-restore-v1","instance_type":"db.t4g.micro","storage":"gp3"}'
     OUT="$RAW/.." bash experiments/recovery/recover.sh trial "$rid" || true
     r="$RAW/result.json"
     [[ -s "$RAW/events.jsonl" ]] || die "recover.sh wrote no events"
@@ -373,8 +464,9 @@ h6() {
         check checksum PASS; check reconnect PASS
         metric rto_s "$(jq .rto_s < "$r")"; metric rpo_s "$(jq .rpo_s < "$r")"
         metric approval_wait_in_rto_s "$(jq '.approval_wait_in_rto_s // null' < "$r")"
+        fact wait_seconds "$(jq '.approval_wait_in_rto_s // 0' < "$r")"
     else check checksum FAIL; check reconnect FAIL; fi
-    if bash experiments/recovery/recover.sh cleanup "$rid" > "$RAW/cleanup.log" 2>&1; then ev cleanup_done harness "trial instance and snapshot deleted"; check cleanup PASS; else check cleanup FAIL; fi
+    if bash experiments/recovery/recover.sh cleanup "$rid" > "$RAW/cleanup.log" 2>&1; then deleted "restored instance, trial snapshot and its secret"; ev cleanup_done harness "trial instance and snapshot deleted"; check cleanup PASS; else check cleanup FAIL; fi
 }
 
 # --- isolation suite ----------------------------------------------------------------------
@@ -406,6 +498,7 @@ on_exit() {
     elif [[ $had_t0 == true ]]; then fact exclusion_reason_code '"EVIDENCE_PIPELINE_FAILURE"'
     else fact safety_abort true; fact exclusion_reason_code '"SAFETY_ABORT_BEFORE_T0"'; fi
     check harness "FAIL:aborted rc=$rc"
+    if [[ -e "$B/QUARANTINED.json" ]]; then exit "$rc"; fi
     write_bundle || echo "run_trial: bundle refused for $B: check it by hand" >&2
     exit "$rc"
 }
@@ -414,7 +507,17 @@ write_bundle() {
     [[ $exp == h6 ]] && fact manual_interactions 2
     jq . <<< "$FACTS" > "$B/facts.json"
     jq -n --argjson c "$CHECKS" --argjson m "$METRICS" '{checks:$c, metrics:$m}' > "$B/acceptance.json"
-    python -I experiments/lib/trial.py bundle "$(cygpath -m "$B" 2>/dev/null || echo "$B")"
+    local rc=0
+    python -I experiments/lib/trial.py bundle "$(cygpath -m "$B" 2>/dev/null || echo "$B")" \
+        --quarantine "$(cygpath -m "$RAW/quarantined-bundle" 2>/dev/null || echo "$RAW/quarantined-bundle")" || rc=$?
+    if (( rc == 3 )); then
+        # THREAT_MODEL T12: nothing of a leaking bundle stays in the repository, but the run is not dropped:
+        # QUARANTINED.json makes `trial.py analyze` refuse until the run is recorded by hand.
+        FINISHED=1
+        echo "run_trial: identifier or secret in the bundle: files moved to the raw folder, $B/QUARANTINED.json left" >&2
+        exit 3
+    fi
+    return $rc
 }
 trap on_exit EXIT
 # Ctrl-C or a kill also goes through on_exit, so a pushed request is removed and the run is kept.
@@ -426,10 +529,11 @@ fact official "$([[ "${OFFICIAL:-0}" == 1 ]] && echo true || echo false)"
 fact warmup "$([[ "${WARMUP:-0}" == 1 ]] && echo true || echo false)"
 fact window_id "\"$RUN_ID\""; fact window_trial_position "$POSITION"
 clock_check; source_facts
-fact environment "$(jq -cn --arg t "$( [[ $exp == h1 || $exp == h2 ]] && echo "$tenant" || echo none)" '{account_alias:"zdr-sandbox", region:"us-east-1", cluster_alias:"zdr-eks", tenant_alias:$t}')"
+fact environment "$(jq -cn --arg t "$( [[ $exp == h1 || $exp == h2 ]] && echo "$tenant" || echo none)" --arg kv "$(kube_version)" \
+    '{account_alias:"zdr-sandbox", region:"us-east-1", az:null, cluster_alias:"zdr-eks", tenant_alias:$t, kubernetes_version:$kv}')"
 [[ $exp == h1 || $exp == h2 ]] && fact tenant_alias "\"$tenant\""
 inventory > "$B/inventory-before.json"
-ev preflight harness "clock and state checked"
+preflight
 "$exp" "$@"
 inventory > "$B/inventory-after.json"
 write_bundle
