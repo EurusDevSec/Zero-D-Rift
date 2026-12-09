@@ -78,12 +78,27 @@ Each line: what went wrong → the rule that prevents it.
 - **Queue the whole remaining run in one chained script before asking for an MFA refresh** (07/12: about
   30 min idle because the make-up and M1 trials were not queued). The owner refreshes only when no
   command is running.
+- **The owner away means no MFA refresh** (pilot 09/12: owner out about 1.5 h, queue stopped twice on the
+  MFA guard). Before the owner leaves, queue the automatic trials that fit the remaining MFA time.
+
+### Scheduling (pilot 09/12, owner-approved)
+- **The manual baseline arm (H5, about 70 min with the 30 min node hold) goes at the start of the window,
+  right after the suite.** Never last: every delay (a hotfix, MFA lapsing while the owner is away, a bad
+  launch) piles onto it, and the freeze-new-create rule then cuts it. On 09/12 it was dropped and pair
+  `pilot-1` stayed INCOMPLETE.
+- Do not take the H5 time from the pilot (the baseline arm never ran). Plan P9 with the P7 measurement of
+  02/12 (about 1 h 15 min for the arm).
 
 ### Harness and parsing
 - Parse status by field, not by word order (07/12: `Synced=True Ready=True` vs `Ready=True Synced=True`
   stopped a dry run).
 - A poll loop must measure its real cadence; a nominal 5 s poll ran at 7–8 s and missed a correction
   (`MUTATION_NOT_OBSERVED`). Excluded trials get a make-up, never a guessed time.
+- Offline stubs do not run Windows-native tools: `export MSYS_NO_PATHCONV=1` in a runner broke the real
+  `gitops/check.sh` it calls (pilot 09/12, F2). A pre-window dry run must call every external script once
+  for real.
+- Before saying a background trial died, read its events file, not `ps` (09/12: Git Bash `ps` did not
+  list a running trial; the extra launch was refused by preflight, as designed).
 
 ### Process
 - **Re-read the SPEC checklist before saying a step is not needed** (07/12: Claude said the M1 trial
