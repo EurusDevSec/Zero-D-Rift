@@ -1,7 +1,7 @@
 # Campaign freeze record `campaign-v1` (EXPERIMENT_PLAN §2, §12.2; SPEC-P8 P8-T4.3)
 
-> Status: **DRAFT, waiting for owner approval.** Nothing below is frozen until the owner approval line at the end is
-> filled with its UTC timestamp and the annotated tag `campaign-v1` (D15) points at the commit that holds this file.
+> Status: **APPROVED by the owner 2026-12-09 about 15:15Z** (§8). The campaign is frozen at the commit that holds
+> this file; the annotated tag `campaign-v1` (D15) is created on that merge commit only on the owner's instruction.
 > After the first official trial, a material change makes a new campaign version (§12.2); it never edits this file.
 
 ## 1. Contract and code
@@ -154,5 +154,6 @@ Go/no-go: envelope 100 USD, remaining about 75 USD (Bills 08/12: about 78 USD le
 
 ## 8. Owner approval
 
-Owner approval (UTC timestamp, verbatim): **pending**.
+Owner approval: 2026-12-09, recorded at 15:15:38Z, verbatim: "Duyệt, push PR" (answer to: "Bạn duyệt bản ghi freeze
+campaign-v1 để mình ghi giờ duyệt, push và mở PR?").
 Tag: annotated `campaign-v1` on the merge commit of this file, created and pushed only on the owner's instruction (D15).

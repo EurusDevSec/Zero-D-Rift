@@ -493,6 +493,8 @@ shared database; a snapshot or instance without the recovery prefix.
       no-go against the remaining envelope. Freeze record §6: four windows plus one reserve window, about
       12.0 USD (14.5 with reserve), proposed cap 17 USD, go subject to the Bills of 10/12.
 - [ ] Freeze record; owner approval with timestamp; Git tag per D15.
+      09/12: record `docs/experiments/FREEZE_RECORD_campaign-v1.md`, owner approval 15:15:38Z ("Duyệt, push PR").
+      Box closes when the annotated tag `campaign-v1` is on the merge commit (owner's instruction).
 
 ## P8-T5 — Acceptance: evidence, review, teach-back (3 h)
 
