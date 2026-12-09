@@ -86,8 +86,11 @@ Each line: what went wrong → the rule that prevents it.
   right after the suite.** Never last: every delay (a hotfix, MFA lapsing while the owner is away, a bad
   launch) piles onto it, and the freeze-new-create rule then cuts it. On 09/12 it was dropped and pair
   `pilot-1` stayed INCOMPLETE.
-- Do not take the H5 time from the pilot (the baseline arm never ran). Plan P9 with the P7 measurement of
-  02/12 (about 1 h 15 min for the arm).
+- H5 baseline arm measured 09/12 (window -02): 45.7 min runner start to bundle, 41.2 min T0 to T1. P9 plans
+  50 min. Refresh MFA right after the idle hold, before step 7: a 14:03 refresh had about 2 min left at 14:46.
+- The owner types the manual runbook in their own terminal, not the app Terminal tab; they may run several
+  steps in a row. Ask for the pasted output at the idle hold and fill the sheet from it; never copy a line
+  that shows a node name.
 
 ### Harness and parsing
 - Parse status by field, not by word order (07/12: `Synced=True Ready=True` vs `Ready=True Synced=True`
@@ -96,7 +99,9 @@ Each line: what went wrong → the rule that prevents it.
   (`MUTATION_NOT_OBSERVED`). Excluded trials get a make-up, never a guessed time.
 - Offline stubs do not run Windows-native tools: `export MSYS_NO_PATHCONV=1` in a runner broke the real
   `gitops/check.sh` it calls (pilot 09/12, F2). A pre-window dry run must call every external script once
-  for real.
+  for real. Same again in window -02 (09/12): a gate script with that export made Windows `jq` fail inside
+  `plan_assert.sh`. Never export it in a window script; set it only on a single call whose argument starts with `/` (as
+  `inventory.sh` does for `/aws/eks`).
 - Before saying a background trial died, read its events file, not `ps` (09/12: Git Bash `ps` did not
   list a running trial; the extra launch was refused by preflight, as designed).
 

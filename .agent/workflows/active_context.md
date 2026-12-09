@@ -2,13 +2,13 @@
 project: Zero D-Rift
 status: P8_IN_PROGRESS
 active_phase: P8 (P7 technically accepted; P8 labs run on EKS 07/12)
-active_task: P8-T4.1 harness (DRF-98, PR #133 draft); then T4.2 pilot window, T4.3 freeze, T5 teach-back
+active_task: P8-T4.3 freeze record waiting for owner approval and tag `campaign-v1`; then T5 audit, review, teach-back
 active_feature: drift remediation, RDS recovery, campaign freeze (SPEC-P8)
 active_spec: .agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md
 current_learning: .agent/learning/CURRENT_STATUS.md
 mode: Speed (Claude implements, owner approves)
 authority: NO_INSTALL_NO_AWS_APPLY_UNTIL_TASK_GATES
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-09
 ---
 
 # Active Context
@@ -57,10 +57,11 @@ Follow [context governance](../references/context-governance.md). Chronology bef
 
 ## Next safe action
 
-1. Finish T4.1 on PR #133 (local only, no AWS), Codex only if it gates a false PASS.
-2. 08/12: owner reads Bills (both windows, incident total); Claude runs delayed inventory and records.
-3. Owner decides D14 and approves the pilot window; Claude prepares the request, gate and the
-   promoted teardown script. Then T4.3 freeze record and tag `campaign-v1` on owner instruction.
+1. Owner reviews `docs/experiments/FREEZE_RECORD_campaign-v1.md` (run plan, pair mapping, P9 cap 17 USD) and
+   approves with a timestamp; tag `campaign-v1` on the merge commit only on the owner's instruction.
+2. 10/12: delayed inventory `down.sh 8 8` for windows 09/12 -01 and -02; owner reads Bills; ledger and
+   freeze record §6 updated with the real figures.
+3. T5: acceptance audit, review by a separate Claude session (freeze record included), owner teach-back.
 4. After P8: update report Ch. 5 with preliminary P8 results; the paper is not raised before P8 is done.
 
 ## Owner working rules (also in Claude memory)

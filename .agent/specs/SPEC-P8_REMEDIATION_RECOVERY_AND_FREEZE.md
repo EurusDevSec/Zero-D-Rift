@@ -465,11 +465,12 @@ shared database; a snapshot or instance without the recovery prefix.
       request for window 05/12 states that the campaign role is still broad.
       **D14 deferred by the owner on 08/12** (see the D14 row). The pilot request
       in `docs/runbooks/P8_PILOT_WINDOW.md` states that the role is still broad.
-- [ ] Pilot set per D12, all `official=false`, `WARMUP_NOT_OFFICIAL`.
+- [x] Pilot set per D12, all `official=false`, `WARMUP_NOT_OFFICIAL`.
       **09/12 (`P8-L3-20261209-01`):** H1 ×2, H2 ×2, H4 ×3 (M3), H6 ×1 and suite ×1 ran; the manual
-      H5 baseline arm was dropped by the freeze rule, so pair `pilot-1` is INCOMPLETE. Box stays open
-      until the baseline arm has run once on EKS (owner decides where: next window or campaign start).
-      Evidence `docs/evidence/p8/P8-T4.2_PILOT_20261209.md`.
+      H5 baseline arm was dropped by the freeze rule, so pair `pilot-1` was INCOMPLETE.
+      **09/12 (`P8-L3-20261209-02`, owner chose a second window):** the baseline arm ran PASS with the new
+      runner `baseline_manual` (24 interactions, 49 commands, workload 310 s); pair `pilot-1` is `SPOT`.
+      Evidence `docs/evidence/p8/P8-T4.2_PILOT_20261209.md`, `P8-T4.2_PILOT_BASELINE_20261209.md`.
 - [x] Isolation suite once at the pilot commit. 09/12: 81/82, the one FAIL is harness finding F1.
 - [x] Cycle-time table: per experiment, `t0` to end, cleanup, inventory, total;
       observed, not estimated. 09/12 evidence, "Trials and cycle times".
@@ -480,15 +481,20 @@ shared database; a snapshot or instance without the recovery prefix.
 
 - [x] R1 least privilege done before the pilot (P8-T4.2) or its deferral recorded
       (D14). Deferral recorded 08/12, D14 row.
-- [ ] Every item of EXPERIMENT_PLAN §2: clean Git and immutable commit; pinned
+- [x] Every item of EXPERIMENT_PLAN §2: clean Git and immutable commit; pinned
       versions and digests; Region, zones, instance types, capacity types,
       profile; clock check; inventory, Budget, remaining envelope, teardown
       owner; positive smoke for each path; timeouts, success checks, exclusion
       codes, evidence paths; no open redaction finding.
-- [ ] EXPERIMENT_PLAN 0.3.0 (approved in P8-T1 D) unchanged since its approval.
-- [ ] Window plan and priced estimate for P9 from the cycle-time table; go or
-      no-go against the remaining envelope.
+      09/12: `docs/experiments/FREEZE_RECORD_campaign-v1.md` §2, with what each P9 gate rechecks. Gap recorded:
+      the F1–F5 fixes and the manual RAG baseline runner have not run on EKS (warm-ups, one declared H4 smoke).
+- [x] EXPERIMENT_PLAN 0.3.0 (approved in P8-T1 D) unchanged since its approval. Last change `c5ebd53` (07/12).
+- [x] Window plan and priced estimate for P9 from the cycle-time table; go or
+      no-go against the remaining envelope. Freeze record §6: four windows plus one reserve window, about
+      12.0 USD (14.5 with reserve), proposed cap 17 USD, go subject to the Bills of 10/12.
 - [ ] Freeze record; owner approval with timestamp; Git tag per D15.
+      09/12: record `docs/experiments/FREEZE_RECORD_campaign-v1.md`, owner approval 15:15:38Z ("Duyệt, push PR").
+      Box closes when the annotated tag `campaign-v1` is on the merge commit (owner's instruction).
 
 ## P8-T5 — Acceptance: evidence, review, teach-back (3 h)
 
