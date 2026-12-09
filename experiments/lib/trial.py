@@ -8,7 +8,8 @@
                                  RAWDIR and only QUARANTINED.json (kinds and file names, no values) stays
   trial.py analyze ROOT OUT      every manifest under ROOT -> trial_ledger.csv,
                                  summary_by_experiment.csv, hypothesis_decisions.json,
-                                 pairs.csv, recovery.csv, dataset_freeze.json
+                                 pairs.csv, recovery.csv, chart_durations.svg, chart_h5_pairs.svg,
+                                 chart_recovery.svg, dataset_freeze.json
   trial.py synth OUT             a SYNTHETIC campaign for the L1 dry run of analyze
 
 The runner (experiments/run_trial.sh) writes facts.json and events.jsonl; this file
@@ -44,7 +45,14 @@ EXPERIMENTS = {
     "H4_DRIFT_REMEDIATION": (["H4"], 600, 120, 20),
     "H6_RECOVERY": (["H6"], 5400, None, 5),
     "ISOLATION_SUITE": ([], 900, None, 1),
+    # Manual baselines (§5): RAG ends at the later of readiness and DB query (5,400 s); batch is the H5 baseline arm,
+    # ending when its cost window closes; the stop is the sum of the §5.4 limits (3,600 + 2,700 + 1,800 + 1,800 s).
+    "BASELINE_RAG_MANUAL": ([], 5400, None, 5),
+    "BASELINE_BATCH_MANUAL": (["H5"], 9900, None, 5),
+    # Optimized arm of a reserve pair (§15.3): the H2 path, H5 only, never in the H2/H3 sample.
+    "H5_RESERVE_OPTIMIZED": (["H5"], 1800, None, 0),
 }
+BATCH_PATH = ("H2_BATCH_READINESS", "H5_RESERVE_OPTIMIZED")
 RUN_ID = re.compile(r"^zdr-[a-z0-9]+-\d{8}T\d{6}Z-\d{3}$")
 # THREAT_MODEL T12: secret shapes searched in the raw text of every bundle file (keys included).
 # The first one is the synthetic marker: each bundle proves the scanner still sees it before trusting a clean scan.
@@ -66,7 +74,8 @@ IMDS_ADDRESS = re.compile(r"(?<![\d.])169\.254\.169\.254(?![\d.])")
 SHARED = ["eks-cluster", "platform-controllers", "shared-rds", "docs-qa-sandboxes"]
 RETAIN = {"H1_RAG_PROVISIONING": SHARED, "H2_BATCH_READINESS": SHARED, "ISOLATION_SUITE": SHARED,
           "H4_DRIFT_REMEDIATION": SHARED + ["drift-lab-declared-group"],
-          "H6_RECOVERY": SHARED + ["recovery-source-instance"]}
+          "H6_RECOVERY": SHARED + ["recovery-source-instance"], "H5_RESERVE_OPTIMIZED": SHARED,
+          "BASELINE_RAG_MANUAL": SHARED, "BASELINE_BATCH_MANUAL": SHARED}
 
 
 class Refused(Exception):
@@ -124,7 +133,7 @@ def decide(facts, events, acceptance):
     if facts.get("harness_aborted"):
         # The runner died (review H6): kept and excluded by its code, never timed.
         return ("FAILED_UNKNOWN" if t0 else "SAFETY_ABORT"), t0, None, None
-    if not t0 and exp in ("H1_RAG_PROVISIONING", "H2_BATCH_READINESS") and facts.get("request_pushed_at_utc"):
+    if not t0 and exp in ("H1_RAG_PROVISIONING",) + BATCH_PATH and facts.get("request_pushed_at_utc"):
         return "FAILED_TIMEOUT", None, None, None          # §15.7: never seen by Argo CD
     if not t0:
         raise Refused("no t0 event: the start evidence is missing (EVIDENCE_PIPELINE_FAILURE, §11.2)")
@@ -185,7 +194,7 @@ def manifest(d):
         "preflight": facts.get("preflight"),
         "timestamps": {"preflight_utc": first(events, "preflight"), "t0_utc": t0,
                        "detected_utc": first(events, "detected"), "ready_utc": first(events, "app_ready"),
-                       "started_utc": end if exp == "H2_BATCH_READINESS" else None,
+                       "started_utc": end if exp in BATCH_PATH else first(events, "training_started"),
                        "completed_utc": first(events, "job_complete"), "scale_down_utc": first(events, "scale_down_end"),
                        "recovery_utc": end if exp == "H6_RECOVERY" else None, "end_utc": end,
                        "teardown_complete_utc": first(events, "cleanup_done"),
@@ -212,7 +221,7 @@ def manifest(d):
     for k in ("t0_source", "request_pushed_at_utc", "argocd_first_seen_read_utc", "argocd_previous_read_utc",
               "argocd_reconciled_at_utc", "argocd_deploy_started_at_utc", "provider_poll_interval_s",
               "secret_reload_seconds", "h5_pair_id", "h5_pair_class", "h5_pair_kind", "cost_attribution",
-              "arm_instance_aliases", "capacity_type"):
+              "arm_instance_aliases", "capacity_type", "baseline_runbook_run_id", "errors_count"):
         if k in facts:
             m[k] = facts[k]
     return m
@@ -223,8 +232,10 @@ def cleanup_of(d, exp, facts):
     A READ_FAILED count makes the orphan count null (unknown), never 0."""
     after = load(os.path.join(d, "inventory-after.json"), {})
     keys = ["trial_ragsandboxes", "trial_batchtrainingjobs"]
-    if exp == "H2_BATCH_READINESS":
+    if exp in BATCH_PATH:
         keys += ["nodeclaims", "karpenter_instances"]
+    if exp == "BASELINE_BATCH_MANUAL":
+        keys += ["nodeclaims", "karpenter_instances", "baseline_instances"]
     orphans = None
     if after:
         vals = [after.get(k) for k in keys]
@@ -361,8 +372,9 @@ def sd(xs):
 
 def manifests(root):
     out, seen = [], set()
-    for r, _, files in os.walk(root):
+    for r, dirs, files in os.walk(root):
         if "manifest.json" in files:
+            dirs[:] = []
             m = load(os.path.join(r, "manifest.json"))
             if m["run_id"] in seen:
                 m = dict(m, inclusion_status="EXCLUDED", exclusion_reason_code="DUPLICATE_RUN_ID")
@@ -464,8 +476,12 @@ def pair_rows(ms):
     for pid, a in sorted(arms.items()):
         b, o = a.get("baseline"), a.get("optimized")
         usd = lambda m: (m or {}).get("cost", {}).get("variable_compute_usd_gross")  # noqa: E731
+        # §6 H5 cost arm: the workload completes within 2,700 s; the H2 path allows 4,500 s, so check it here.
+        # A bundle written before the metric existed (pilot 09/12) falls back to t0 -> Job complete.
+        wl = lambda m: (m or {}).get("result", {}).get("metrics", {}).get("h5_workload_s", secs(  # noqa: E731
+            (m or {}).get("timestamps", {}).get("t0_utc"), (m or {}).get("timestamps", {}).get("completed_utc")))
         complete = all(x and x["result_status"] == "PASS" and x.get("cost_attribution") == "MATCHED"
-                       and usd(x) is not None for x in (b, o))
+                       and usd(x) is not None and wl(x) is not None and wl(x) <= 2700 for x in (b, o))
         cls = "INCOMPLETE" if not complete else ("SPOT" if o.get("capacity_type") == "spot" else "ON_DEMAND_FALLBACK")
         # A pair counts for H5 only when both arms are official and included (review H3: warm-up pairs counted).
         off = all(x and x.get("official") and x.get("inclusion_status") == "INCLUDED" for x in (b, o))
@@ -474,6 +490,146 @@ def pair_rows(ms):
                      "optimized_usd": float(usd(o)) if complete else None,
                      "pair_ratio": None if not complete else round((float(usd(b)) - float(usd(o))) / float(usd(b)), 6)})
     return rows
+
+
+# ----------------------------------------------------------------------------------- charts
+# Static SVG for the report (P8-T4.1 "charts"). Deterministic: same manifests -> same bytes, so the chart hashes
+# in dataset_freeze.json mean something. No dependency beyond the standard library. One y-axis per panel; colors are
+# the first two slots of a validated categorical palette (CVD and normal-vision separation PASS); every mark has a
+# <title> tooltip and a value label, and the CSV next to each chart is its table view.
+INK, INK2, GRID, BLUE, ORANGE = "#191919", "#666666", "#e5e5e5", "#257de0", "#f47230"
+
+
+def esc(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def nice_max(v):
+    if not v or v <= 0:
+        return 1.0
+    e = 10 ** math.floor(math.log10(v))
+    for m in (1, 2, 2.5, 5, 10):
+        if v <= m * e:
+            return m * e
+    return 10 * e
+
+
+def fmt(v):
+    return f"{v:.4f}".rstrip("0").rstrip(".") if isinstance(v, float) and v < 1 else f"{v:g}"
+
+
+def svg(w, h, body, title):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+            f'font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="{esc(title)}">\n'
+            f'<rect width="{w}" height="{h}" fill="#ffffff"/>\n{body}</svg>\n')
+
+
+def panel(x, y, w, h, title, unit, ymax, marks, refs=()):
+    """One panel: title, recessive grid with 4 steps, y labels, marks (already SVG) and dashed reference lines."""
+    top = nice_max(ymax)
+    out = [f'<text x="{x}" y="{y - 10}" font-size="13" font-weight="600" fill="{INK}">{esc(title)}</text>']
+    for i in range(5):
+        v = top * i / 4
+        gy = y + h - h * i / 4
+        out.append(f'<line x1="{x}" x2="{x + w}" y1="{gy:.1f}" y2="{gy:.1f}" stroke="{GRID}" stroke-width="1"/>')
+        out.append(f'<text x="{x - 6}" y="{gy + 4:.1f}" font-size="11" fill="{INK2}" text-anchor="end">{fmt(v)}</text>')
+    out.append(f'<text x="{x - 6}" y="{y - 10}" font-size="11" fill="{INK2}" text-anchor="end">{esc(unit)}</text>')
+    for label, v in refs:
+        if v is not None and v <= top:
+            ry = y + h - h * v / top
+            out.append(f'<line x1="{x}" x2="{x + w}" y1="{ry:.1f}" y2="{ry:.1f}" stroke="{INK2}" stroke-width="1" '
+                       f'stroke-dasharray="4 3"/>')
+            out.append(f'<text x="{x + w}" y="{ry - 4:.1f}" font-size="11" fill="{INK2}" text-anchor="end">'
+                       f'{esc(label)} {fmt(v)}</text>')
+    return "\n".join(out + [m(x, y, w, h, top) for m in marks]) + "\n"
+
+
+def dots(points):
+    """points: (label, value, counted) in trial order. Filled = official and included; hollow = not counted."""
+    def draw(x, y, w, h, top):
+        out, n = [], max(len(points), 1)
+        for i, (label, v, counted) in enumerate(points):
+            cx = x + w * (i + 0.5) / n
+            cy = y + h - h * v / top
+            fill = BLUE if counted else "#ffffff"
+            out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5" fill="{fill}" stroke="{BLUE}" stroke-width="2">'
+                       f'<title>{esc(label)}: {fmt(v)}{"" if counted else " (not counted)"}</title></circle>')
+        return "\n".join(out)
+    return draw
+
+
+def bar(x0, w, y, h, v, top, color, tip):
+    """A bar anchored to the baseline with a 4 px rounded data end and its value above it."""
+    bh = max(h * v / top, 1.0)
+    yt, yb, r = y + h - bh, y + h, min(4.0, bh, w / 2)
+    d = (f"M{x0:.1f},{yb:.1f} V{yt + r:.1f} Q{x0:.1f},{yt:.1f} {x0 + r:.1f},{yt:.1f} H{x0 + w - r:.1f} "
+         f"Q{x0 + w:.1f},{yt:.1f} {x0 + w:.1f},{yt + r:.1f} V{yb:.1f} Z")
+    return (f'<path d="{d}" fill="{color}"><title>{esc(tip)}</title></path>\n'
+            f'<text x="{x0 + w / 2:.1f}" y="{yt - 4:.1f}" font-size="10" fill="{INK}" text-anchor="middle">{fmt(v)}</text>')
+
+
+def write_charts(out, ms, pairs):
+    """chart_durations.svg (H1, H2, H4), chart_h5_pairs.svg, chart_recovery.svg (RTO and RPO, two panels)."""
+    real = [m for m in ms if m["data_class"] != "SYNTHETIC"]
+    counted = {m["run_id"] for m in official(ms)}
+
+    def series(exp, key=None):
+        pts = []
+        for m in real:
+            if m["experiment_id"] != exp:
+                continue
+            v = m["result"]["metrics"].get(key) if key else (
+                m["result"]["duration_seconds"] if m["result_status"] == "PASS" else None)
+            if isinstance(v, (int, float)):
+                pts.append((f'{m["run_id"]} {m["result_status"]}', float(v), m["run_id"] in counted))
+        return pts
+
+    body, y = [], 40
+    for exp, name in (("H1_RAG_PROVISIONING", "H1 RAGSandbox provisioning"), ("H2_BATCH_READINESS", "H2 batch readiness"),
+                      ("H4_DRIFT_REMEDIATION", "H4 drift remediation")):
+        pts = series(exp)
+        ok = [v for _, v, c in pts if c]
+        target = EXPERIMENTS[exp][2]
+        body.append(panel(60, y, 560, 140, f"{name}: {len(pts)} successful trial{'' if len(pts) == 1 else 's'}", "s",
+                          max([v for _, v, _ in pts] + [target]), [dots(pts)],
+                          refs=[("target", target), ("p95", p95(ok))]))
+        y += 200
+    body.append(f'<text x="60" y="{y - 24}" font-size="11" fill="{INK2}">Filled: official and included. '
+                f'Hollow: warm-up, pilot or excluded (not counted).</text>\n'
+                f'<text x="60" y="{y - 8}" font-size="11" fill="{INK2}">Failed trials have no duration; '
+                f'they are in trial_ledger.csv.</text>\n')
+    with open(os.path.join(out, "chart_durations.svg"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(svg(680, y, "".join(body), "Trial durations against target"))
+
+    done = [p for p in pairs if p["h5_pair_class"] != "INCOMPLETE"]
+    top = nice_max(max([p["baseline_usd"] for p in done] + [p["optimized_usd"] for p in done] + [0.0001]))
+    marks = []
+    slot = 560 / max(len(done), 1)
+    for i, p in enumerate(done):
+        x0 = 60 + slot * i + slot * 0.2
+        bw = min(slot * 0.28, 40)
+        marks.append(bar(x0, bw, 60, 180, p["baseline_usd"], top, BLUE, f'{p["h5_pair_id"]} baseline USD'))
+        marks.append(bar(x0 + bw + 2, bw, 60, 180, p["optimized_usd"], top, ORANGE,
+                         f'{p["h5_pair_id"]} optimized USD ({p["h5_pair_class"]})'))
+        marks.append(f'<text x="{x0 + bw + 1:.1f}" y="256" font-size="11" fill="{INK}" text-anchor="middle">'
+                     f'{esc(p["h5_pair_id"])}{"" if p["official"] else " (not counted)"}</text>')
+    legend = (f'<rect x="60" y="272" width="10" height="10" rx="2" fill="{BLUE}"/>'
+              f'<text x="76" y="281" font-size="11" fill="{INK}">baseline (manual, On-Demand)</text>'
+              f'<rect x="260" y="272" width="10" height="10" rx="2" fill="{ORANGE}"/>'
+              f'<text x="276" y="281" font-size="11" fill="{INK}">optimized (KEDA + Karpenter)</text>\n')
+    note = (f'<text x="60" y="300" font-size="11" fill="{INK2}">{len(done)} complete pairs of {len(pairs)}; '
+            f'incomplete pairs have no cost bars (pairs.csv).</text>\n')
+    body = panel(60, 60, 560, 180, "H5 variable compute per pair", "USD", top, [lambda *a: "\n".join(marks)])
+    with open(os.path.join(out, "chart_h5_pairs.svg"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(svg(680, 320, body + legend + note, "H5 variable compute per pair"))
+
+    rto, rpo = series("H6_RECOVERY", "rto_s"), series("H6_RECOVERY", "rpo_s")
+    body = (panel(60, 40, 560, 140, f"H6 RTO: {len(rto)} trial{'' if len(rto) == 1 else 's'}", "s", max([v for _, v, _ in rto] + [1]), [dots(rto)])
+            + panel(60, 240, 560, 140, f"H6 RPO: {len(rpo)} trial{'' if len(rpo) == 1 else 's'}", "s", max([v for _, v, _ in rpo] + [1]), [dots(rpo)])
+            + f'<text x="60" y="410" font-size="11" fill="{INK2}">Filled: official and included. Hollow: not counted. '
+              f'Table: recovery.csv.</text>\n')
+    with open(os.path.join(out, "chart_recovery.svg"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(svg(680, 430, body, "H6 recovery time and data loss"))
 
 
 def write_csv(path, rows, header):
@@ -487,9 +643,12 @@ def write_csv(path, rows, header):
 def cmd_analyze(root, out):
     os.makedirs(out, exist_ok=True)
     found, orphans = [], []
-    for r, _, files in os.walk(root):
+    for r, dirs, files in os.walk(root):
         if "manifest.json" in files:
             found.append(r)
+            # Folders inside a bundle (the cost timeline of an H5 arm has its own events.jsonl) are part of it,
+            # not trials of their own (pilot 09/12: the H5 arm made the analysis refuse the campaign).
+            dirs[:] = []
         elif "events.jsonl" in files or "facts.json" in files or "QUARANTINED.json" in files:
             orphans.append(os.path.relpath(r, root))
     if orphans:
@@ -524,7 +683,8 @@ def cmd_analyze(root, out):
     with open(os.path.join(out, "hypothesis_decisions.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(dec, f, indent=2, sort_keys=True)
         f.write("\n")
-    files = sorted(p for p in os.listdir(out) if p != "dataset_freeze.json")
+    write_charts(out, ms, pairs)
+    files =sorted(p for p in os.listdir(out) if p != "dataset_freeze.json")
     freeze = {"schema_version": SCHEMA, "analysis": "experiments/lib/trial.py",
               "created_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "inputs": {m["run_id"]: ledger_row(m, by_id[m["run_id"]])["evidence_manifest_sha256"] for m in ms},

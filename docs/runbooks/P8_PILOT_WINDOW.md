@@ -89,6 +89,38 @@ Thoát mã 3 nghĩa là bundle có dạng identifier hoặc secret (T12): file �
 | ngày hôm sau | Inventory trễ `down.sh 8 8`; đọc Bills | Claude chạy, bạn đọc Bills |
 | sau đó | P8-T4.3: preconditions, kế hoạch P9 từ bảng cycle time, freeze, tag `campaign-v1` | Claude soạn, bạn duyệt |
 
+## 4b. Window bổ sung P8-L3-20261209-02: arm baseline H5 (owner 09/12 chọn "Window -02 hôm nay")
+
+Pilot 09/12 (-01) bỏ arm baseline vì luật freeze-new-create, nên cặp `pilot-1` còn INCOMPLETE. Window này chỉ chạy arm đó,
+bằng runner `baseline_manual` mới, để đóng ô pilot của P8-T4.2 trước freeze.
+
+```
+WINDOW REQUEST — P8 pilot, arm baseline H5
+RunId:             P8-L3-20261209-02
+Kết thúc cứng:     bắt đầu + 3 giờ; freeze-new-create: bắt đầu + 2 giờ; nhắc dọn: kết thúc cứng − 45 phút
+Git revision:      main sau khi merge PR runner H5 (h5_pair, baseline_manual, chart); ghi SHA ở cổng
+Plan:              chỉ base (96), không bật drift lab và recovery lab; plan_assert PASS
+IAM:               role Terraform vẫn rộng (D14 hoãn); không đổi IAM
+Việc:              một arm baseline: `run_trial.sh baseline_manual 1 batch <phiếu> pilot-1`, WARMUP=1, không OFFICIAL.
+                   Bạn gõ BASELINE_BATCH_MANUAL.md (tenant-a), Claude ghi phiếu
+Ước tính:          base ≈ 0,5 USD/giờ × ≈ 2,5 giờ ≈ 1,25 USD; node m5.large On-Demand ≈ 1 giờ ≈ 0,1 USD → ≈ 1,35 USD
+Trần window:       1,5 USD gross
+P8 đã tiêu:        ≈ 4,9–6,3 USD (evidence pilot 09/12) → sau window ≈ 6,3–7,7, dưới trần P8 8 USD
+Teardown owner:    HoangLV; `bash infra/p8-window/down.sh`, rồi `RESULT: CLEAN` trong cùng session
+Owner duyệt:       "Duyệt window P8-L3-20261209-02, trần 1,5 USD" (gõ trong chat)
+```
+
+| # | Việc | Ước (phút) |
+|---|---|---|
+| 0 | Cổng: `inventory.sh` CLEAN, `check.sh` PASS, IP trong `run.tfvars`, plan base 96 và `plan_assert.sh` PASS | 15 |
+| 1 | Apply base; `up.sh` bước 1–5 (Argo CD, annotate, platform-config, `batch-config`, purge) | 30 |
+| 2 | Runner `baseline_manual` in `READY`; bạn gõ bước 0–7 của `BASELINE_BATCH_MANUAL.md` | 75 |
+| 3 | Runner đọc phiếu, cost của arm (§15.2) ngay sau terminate | 5 |
+| 4 | `down.sh`, `RESULT: CLEAN` | 25 |
+
+Pair `pilot-1`: arm optimized là `zdr-h2-20261209T070659Z-002` (window -01), arm baseline ở window này. Hai arm khác
+window: §15.6 muốn cùng window "khi khả thi". Với pilot (không tính), đây là độ lệch được ghi lại, không phải luật mới.
+
 ## 5. Hoàn tác
 
 Window đã dựng thì dọn bằng `P8_WINDOW_TEARDOWN.md`. Đơn này chỉ là tài liệu: bỏ đơn thì revert commit thêm file này.

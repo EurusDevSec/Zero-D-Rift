@@ -9,9 +9,16 @@
 #     h6 N            recovery: recover.sh trial (asks the owner twice; run it in the owner's terminal)
 #     suite N CONTROL isolation suite, enforced phase; the control file's run_id must be <RUN_ID>-<name>-control
 #                     and the suite runs as <RUN_ID>-<name> (pilot 09/12, F1)
+#     h5_pair N PAIR KIND
+#                     optimized arm of H5 pair PAIR (§15.3, §15.5): the H2 path with the pair recorded. KIND planned
+#                     is one of the 20 H2 trials; KIND reserve serves H5 only (experiment H5_RESERVE_OPTIMIZED)
+#     baseline_manual N PATH SHEET [PAIR]
+#                     manual baseline (§5), PATH rag or batch: preflight, then waits while the owner runs
+#                     BASELINE_<PATH>_MANUAL.md and the recorder fills SHEET (BASELINE_INTERACTION_SHEET.md);
+#                     when SHEET has T1_utc and result, reads it into the bundle. PAIR: H5 baseline arm (batch)
 #
 # Before t0 a preflight checks the state class of EXPERIMENT_PLAN §4.2 (cold_request, batch_optimized,
-# drift_clean, recovery_clean); a wrong state stops the trial as SAFETY_ABORT_BEFORE_T0 (no official trial).
+# batch_baseline, drift_clean, recovery_clean); a wrong state stops the trial as SAFETY_ABORT_BEFORE_T0.
 # Writes experiments/runs/<CAMPAIGN>/<run_id>/: facts.json, events.jsonl,
 # acceptance.json, inventory-before.json, inventory-after.json, then
 # `trial.py bundle` adds manifest.json (every §8 field) and hashes.sha256. On an identifier or secret
@@ -27,14 +34,26 @@ cd "$(dirname "$0")/.."
 REPO="$(pwd -P)"
 die() { echo "run_trial: $*" >&2; exit 2; }
 exp="${1:-}"; n="${2:-}"; shift 2 || true
-[[ "$exp" =~ ^(h1|h2|h4|h6|suite)$ && "$n" =~ ^[0-9]{1,3}$ ]] || { sed -n 2,13p "$0"; exit 2; }
+[[ "$exp" =~ ^(h1|h2|h4|h6|suite|h5_pair|baseline_manual)$ && "$n" =~ ^[0-9]{1,3}$ ]] || { sed -n 2,20p "$0"; exit 2; }
+BL_PATH=""
+if [[ $exp == baseline_manual ]]; then
+    BL_PATH="${1:-}"; [[ "$BL_PATH" == rag || "$BL_PATH" == batch ]] || die "baseline_manual N rag|batch SHEET [PAIR]"
+    [[ -f "${2:-}" ]] || die "baseline_manual: SHEET ${2:-<none>} does not exist (copy the template first)"
+    [[ -z "${3:-}" || "$BL_PATH" == batch ]] || die "baseline_manual: a PAIR is a batch baseline arm only (§5.3)"
+fi
+H5_KIND=""
+if [[ $exp == h5_pair ]]; then
+    [[ "${1:-}" =~ ^[a-z0-9-]{1,20}$ ]] || die "h5_pair N PAIR planned|reserve (PAIR: lowercase, digits, hyphens)"
+    H5_KIND="${2:-}"; [[ "$H5_KIND" == planned || "$H5_KIND" == reserve ]] || die "h5_pair: KIND planned or reserve (§15.3)"
+fi
 : "${AWS_PROFILE:?}" "${AWS_REGION:?}" "${RUN_ID:?window run id}" "${EXPIRES_AT:?}" "${CAMPAIGN:?campaign id}" "${POSITION:?position in window}"
 [[ "$CAMPAIGN" =~ ^[a-z0-9-]{3,40}$ ]] || die "CAMPAIGN: lowercase, digits, hyphens"
 K=(kubectl --context zdr-eks)
 now() { date -u +%Y-%m-%dT%H:%M:%S.%3NZ; }
 since() { echo $(( $(date -u +%s) - $(date -u -d "$1" +%s) )); }
 seq3="$(printf %03d "$((10#$n))")"
-rid="zdr-$exp-$(date -u +%Y%m%dT%H%M%SZ)-$seq3"
+declare -A SHORT=([h5_pair]=h5 [baseline_manual]=bl)   # run IDs allow [a-z0-9] only (§4.1)
+rid="zdr-${SHORT[$exp]:-$exp}-$(date -u +%Y%m%dT%H%M%SZ)-$seq3"
 B="$REPO/experiments/runs/$CAMPAIGN/$rid"; RAW="$HOME/zdr-p8-raw/$RUN_ID/$rid"
 [[ -e "$B" ]] && die "$B exists (raw evidence is immutable)"
 mkdir -p "$B" "$RAW"
@@ -67,8 +86,11 @@ inventory() { # -> JSON of counts; READ_FAILED is kept as a string, never 0
         --arg ki "$(timeout 60 aws ec2 describe-instances --filters Name=tag-key,Values=karpenter.sh/nodepool \
             Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down \
             --query 'length(Reservations[].Instances[])' --output text </dev/null 2>/dev/null | tr -d '\r' || echo READ_FAILED)" \
+        --arg bi "$(timeout 60 aws ec2 describe-instances --filters Name=tag:zero-drift.io/role,Values=baseline \
+            Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down \
+            --query 'length(Reservations[].Instances[])' --output text </dev/null 2>/dev/null | tr -d '\r' || echo READ_FAILED)" \
         --arg at "$(now)" '{at:$at, ragsandboxes:$rag, batchtrainingjobs:$btj, trial_ragsandboxes:$trag,
-                            trial_batchtrainingjobs:$tbtj, nodeclaims:$nc, karpenter_instances:$ki}'
+                            trial_batchtrainingjobs:$tbtj, nodeclaims:$nc, karpenter_instances:$ki, baseline_instances:$bi}'
 }
 
 clock_check() { # local clock against an AWS HTTPS Date header (1 s resolution); stop over 2 s
@@ -131,11 +153,19 @@ preflight() {
         git fetch -q origin main 2>/dev/null || { echo READ_FAILED; return; }
         git ls-tree --name-only origin/main gitops/requests/ | grep -cE -- '-h[12]-[0-9]{3}\.yaml$' || true
     }
-    case $exp in
-        h1|suite) cls=cold_request
+    local pclass="$exp"; [[ $exp == baseline_manual ]] && pclass="bl_$BL_PATH"
+    case $pclass in
+        h1|suite|bl_rag) cls=cold_request
             zero trial_ragsandboxes no_trial_ragsandbox; zero trial_batchtrainingjobs no_trial_batchtrainingjob
             v="$(onmain)"; [[ "$v" == 0 ]] && pfc no_trial_request_on_main PASS || pfc no_trial_request_on_main "FAIL:$v" ;;
-        h2) cls=batch_optimized
+        bl_batch) cls=batch_baseline
+            # §4.2, §5.3 step 1: no batch node, no batch request, queue empty, no baseline instance of an earlier run.
+            zero trial_batchtrainingjobs no_trial_batchtrainingjob; zero nodeclaims no_batch_nodeclaim
+            zero karpenter_instances no_karpenter_instance; zero baseline_instances no_baseline_instance
+            v="$(onmain)"; [[ "$v" == 0 ]] && pfc no_trial_request_on_main PASS || pfc no_trial_request_on_main "FAIL:$v"
+            v="$(MODE=eks CTX=zdr-eks OUT=/dev/null bash gitops/tests/batch-suite.sh stats 2>/dev/null || echo READ_FAILED)"
+            [[ "$v" == "visible=0 inflight=0"* ]] && pfc queue_empty PASS || pfc queue_empty "FAIL:$v" ;;
+        h2|h5_pair) cls=batch_optimized
             zero trial_ragsandboxes no_trial_ragsandbox; zero trial_batchtrainingjobs no_trial_batchtrainingjob
             zero nodeclaims no_batch_nodeclaim; zero karpenter_instances no_karpenter_instance
             v="$(onmain)"; [[ "$v" == 0 ]] && pfc no_trial_request_on_main PASS || pfc no_trial_request_on_main "FAIL:$v"
@@ -155,6 +185,7 @@ preflight() {
     esac
     fact preflight "$(jq -cn --arg c "$cls" --argjson p "$pf" --arg r "$([[ -z "$bad" ]] && echo PASS || echo FAIL)" \
         '{state_class:$c, checks:$p, result:$r}')"
+    fact preflight_at_utc "\"$(now)\""
     ev preflight harness "clock checked; state $cls $([[ -z "$bad" ]] && echo PASS || echo FAIL)"
     [[ -z "$bad" ]] || { ABORT_CODE=SAFETY_ABORT_BEFORE_T0; die "preflight (§4.2): state $cls not met:$bad"; }
 }
@@ -305,8 +336,8 @@ s3keys() { # BUCKET PREFIX -> key<TAB>LastModified, or READ_FAILED
 h2() {
     local pair="${1:-}" name="h2-$seq3" f c t0 bucket pfx ks started="" job="" node="" pid="" cap="" itype="" done_at=""
     f="gitops/requests/$tenant-$name.yaml"; bucket="zero-drift-batch-$tenant-$name"; pfx="runs/$name/1/"
-    fact experiment_id '"H2_BATCH_READINESS"'
-    [[ -n "$pair" ]] && { fact h5_pair_id "\"$pair\""; fact h5_pair_kind '"planned"'; }
+    fact experiment_id "\"${EXP_ID[$exp]}\""
+    [[ -n "$pair" ]] && { fact h5_pair_id "\"$pair\""; fact h5_pair_kind "\"${H5_KIND:-planned}\""; }
     # Queue empty, no batch request and no batch node: checked by preflight (§4.2 batch_optimized, D3).
     worktree
     printf 'apiVersion: kro.run/v1alpha1\nkind: BatchTrainingJob\nmetadata:\n  name: %s\n  namespace: %s\nspec:\n  steps: 300\n  runAttempt: 1\n  failProfile: normal\n' "$name" "$tenant" > "$WT/$f"
@@ -359,6 +390,8 @@ h2() {
     [[ -n "$started" ]] && check training_started PASS || check training_started FAIL
     [[ -n "$done_at" ]] && check job_complete PASS || check job_complete FAIL
     [[ -n "$node" ]] && check karpenter_node PASS || check karpenter_node FAIL
+    # H5 cost arm (§6, §15.5): the workload must complete within 2,700 s of t0; the pair table reads this metric.
+    [[ -n "$pair" && -n "$done_at" ]] && metric h5_workload_s "$(( $(date -u -d "$done_at" +%s) - $(date -u -d "$t0" +%s) ))"
     fact capacity_type "\"${cap:-unknown}\""
     FACTS="$(jq -c --arg c "${cap:-unknown}" --arg t "${itype:-unknown}" '.workload += {blueprint:"BatchTrainingJob", profile_id:"batch-cpu-small-v1", instance_type:$t, capacity_type:$c, idle_window_seconds:0}' <<< "$FACTS")"
     ks="$(s3keys "$bucket" "$pfx")"
@@ -408,6 +441,128 @@ h2_cost() { # T0 INSTANCE — §15.2: claim list and EC2 list compared as sets b
     unset claims ec2
     if bash experiments/lib/collect_timeline.sh --context zdr-eks --start "${start%.*}Z" --end "$end" --run-id "$rid" \
             --out "$B/cost" --arm optimized --pair-id "$(jq -r .h5_pair_id <<< "$FACTS")" --roles batch > "$RAW/collect.log" 2>&1 \
+       && c="$(python -I experiments/lib/cost_calc.py run "$(cygpath -m "$B/cost/cost/cost_input.json" 2>/dev/null || echo "$B/cost/cost/cost_input.json")" 2>>"$RAW/collect.log")"; then
+        fact cost "$(jq -c '{variable_compute_usd_gross: (.variable_compute_usd // .run.variable_compute_usd), billing_status: "PENDING", source: "cost_calc.py"}' <<< "$c")"
+    else
+        fact cost '{"variable_compute_usd_gross": null, "billing_status": "PENDING", "source": "cost_calc refused"}'
+    fi
+}
+
+# --- H5 optimized arm ------------------------------------------------------------------------
+# The H2 path with the pair recorded (§15.5). A planned pair's arm is one of the 20 H2 trials (experiment
+# H2_BATCH_READINESS); a reserve pair's arm serves H5 only and is kept out of the H2/H3 sample (§15.3).
+# N is the batch request number from the run plan: a reserve arm takes a number no H2 trial uses.
+h5_pair() { h2 "$1"; }
+
+# --- manual baseline (sheet intake) ------------------------------------------------------------
+# EXPERIMENT_PLAN §5: the owner types the runbook; the recorder fills the sheet (BASELINE_INTERACTION_SHEET.md).
+# This runner does the preflight before the owner starts, waits for the sheet to be closed (T1_utc and result),
+# then turns it into events, checks of the §5.4 stop rules and the interaction counts. Every time comes from the
+# sheet (source "operator"); the runner adds its own inventory before and after, and for an H5 baseline arm the
+# cost of the instance the runbook launched (§15.2).
+sheet_kv() { sed -n "s/^$1: *//p" "$SHEET" | head -1 | tr -d '\r' | sed 's/[[:space:]]*$//'; }
+utc_ok() { [[ "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; }
+gap() { # A B -> B - A in seconds, empty if either time is missing
+    utc_ok "$1" && utc_ok "$2" && echo $(( $(date -u -d "$2" +%s) - $(date -u -d "$1" +%s) )) || true
+}
+within() { # NAME SECONDS LIMIT  (§5.4: over the limit is a failed run, not an exclusion)
+    if [[ -z "$2" ]]; then check "$1" "FAIL:time missing"; elif (( $2 <= $3 )); then check "$1" PASS; else check "$1" "FAIL:${2}s>${3}s"; fi
+}
+baseline_manual() {
+    local path="$1" pair="${3:-}" t0 t1 v waited=0 lim
+    SHEET="$2"
+    fact experiment_id "\"${EXP_ID[$exp]}\""
+    if [[ $path == batch ]]; then
+        # blueprint manual-baseline: the pair table reads it as the baseline arm (trial.py pair_rows).
+        fact workload '{"blueprint":"manual-baseline","profile_id":"batch-cpu-small-v1","instance_type":"m5.large","capacity_type":"on-demand","idle_window_seconds":1800}'
+        lim=9900   # §5.4: readiness 3,600 + workload 2,700 + idle 1,800 + teardown 1,800
+    else
+        fact workload '{"blueprint":"manual-baseline-rag","profile_id":"rag-docs-v1","instance_type":"m6i.large","capacity_type":"on-demand"}'
+        lim=5400   # §5.4 manual_rag_timeout_seconds
+    fi
+    [[ -n "$pair" ]] && { fact h5_pair_id "\"$pair\""; fact h5_pair_kind '"planned"'; }
+    echo "$(date -u +%T)Z  READY  preflight PASS: the owner starts step 1 of BASELINE_${path^^}_MANUAL.md now"
+    # Wait for the recorder to close the sheet. Passive: the owner's terminal does the work.
+    until [[ -n "$(sheet_kv T1_utc)" && "$(sheet_kv result)" =~ ^(PASS|FAILED) ]]; do
+        (( waited > lim + 1800 )) && break
+        sleep 10; waited=$((waited + 10))
+    done
+    cp "$SHEET" "$B/interactions.md"
+    t0="$(sheet_kv T0_utc)"; t1="$(sheet_kv T1_utc)"
+    v="$(sheet_kv baseline_run_id)"
+    [[ "$v" =~ ^BL-(BATCH|RAG)-[0-9]{8}T[0-9]{6}Z$ ]] && fact baseline_runbook_run_id "\"$v\"" || check sheet_run_id "FAIL:${v:-missing}"
+    v="$(sheet_kv tenant)"; [[ "$v" == tenant-a || "$v" == tenant-b ]] && { fact tenant_alias "\"$v\""; setenv tenant_alias "$v"; }
+    sheet_rows
+    if ! utc_ok "$t0"; then
+        # No start time: with no recorded step the baseline never started; with steps, the start evidence is lost.
+        check sheet_t0 "FAIL:${t0:-missing}"; fact safety_abort true
+        if (( $(jq .manual_interactions <<< "$FACTS") > 0 )); then fact exclusion_reason_code '"EVIDENCE_PIPELINE_FAILURE"'
+        else fact exclusion_reason_code '"SAFETY_ABORT_BEFORE_T0"'; fi
+        return 0
+    fi
+    # The baseline starts after the state check, never before it (§4.2): otherwise the run is not a trial.
+    if [[ "$t0" < "$(jq -r .preflight_at_utc <<< "$FACTS" | cut -c1-19)Z" ]]; then
+        fact exclusion_reason_code '"OPERATOR_PROTOCOL_VIOLATION"'; echo "run_trial: T0_utc is before the preflight" >&2
+    fi
+    ev t0 operator "step 1 started (sheet)" "$t0"
+    [[ "$(sheet_kv result)" == PASS ]] && check sheet_result PASS || check sheet_result "FAIL:$(sheet_kv result)"
+    if [[ $path == batch ]]; then baseline_batch "$t0" "$t1"; else baseline_rag "$t0" "$t1"; fi
+    if utc_ok "$t1"; then ev cleanup_done operator "inventory clean (sheet)" "$t1"; fi
+    v="$(sheet_kv inventory_after)"; [[ "$v" =~ ^0\ 0$ ]] && check sheet_inventory_clean PASS || check sheet_inventory_clean "FAIL:${v:-missing}"
+    deleted "manual baseline resources of the runbook (removed by the owner, step 7)"
+    [[ -n "$pair" ]] && utc_ok "$t1" && baseline_cost "$t0" "$t1"
+    return 0
+}
+sheet_rows() { # the table rows: | # | UTC | step | action | interactions | commands | automated | wait (s) | error |
+    # Columns are read from the right, so a "|" inside the action text cannot shift the numbers.
+    local r; r="$(tr -d '\r' < "$SHEET" | awk -F'|' '$2 ~ /^ *[0-9]+ *$/ && NF >= 10 {
+            i += $(NF-5); c += $(NF-4); a += $(NF-3); w += $(NF-2); e += ($(NF-1) ~ /[^ ]/); n++ }
+        END { printf "{\"rows\":%d,\"i\":%d,\"c\":%d,\"a\":%d,\"w\":%d,\"e\":%d}", n, i, c, a, w, e }')"
+    (( $(jq .i <<< "$r") > 0 )) && check sheet_rows PASS || check sheet_rows "FAIL:no interaction recorded"
+    fact manual_interactions "$(jq .i <<< "$r")"; fact commands_count "$(jq .c <<< "$r")"
+    fact automated_actions_count "$(jq .a <<< "$r")"; fact wait_seconds "$(jq .w <<< "$r")"
+    fact errors_count "$(jq .e <<< "$r")"
+}
+baseline_batch() { # T0 T1 — §5.3 steps 2-7, §5.4 stop rules
+    local t0=$1 t1=$2 nr jc js jd is ie v
+    nr="$(sheet_kv node_ready_utc)"; jc="$(sheet_kv job_created_utc)"; js="$(sheet_kv training_started_utc)"
+    jd="$(sheet_kv job_complete_utc)"; is="$(sheet_kv idle_start_utc)"; ie="$(sheet_kv idle_end_utc)"
+    utc_ok "$nr" && ev node_ready operator "baseline node Ready (sheet)" "$nr"
+    utc_ok "$js" && ev training_started operator "TRAINING_STARTED marker (sheet)" "$js"
+    utc_ok "$jd" && ev job_complete operator "Job complete (sheet)" "$jd"
+    within readiness_3600 "$(gap "$t0" "$nr")" 3600
+    within workload_2700 "$(gap "$jc" "$jd")" 2700
+    v="$(gap "$is" "$ie")"; [[ -n "$v" ]] && (( v >= 1800 )) && check idle_window_1800 PASS || check idle_window_1800 "FAIL:${v:-missing}s"
+    within teardown_1800 "$(gap "$ie" "$t1")" 1800
+    v="$(sheet_kv markers)"; [[ "$v" == 5 ]] && check markers_5 PASS || check markers_5 "FAIL:${v:-missing}"
+    v="$(sheet_kv checkpoints)"; [[ "$v" =~ ^[0-9]+$ ]] && (( v >= 1 )) && check checkpoints PASS || check checkpoints "FAIL:${v:-missing}"
+    v="$(sheet_kv queue_after)"; [[ "$v" =~ ^0\ 0$ ]] && check queue_after_empty PASS || check queue_after_empty "FAIL:${v:-missing}"
+    [[ -n "$jd" ]] && metric h5_workload_s "$(gap "$jc" "$jd")"
+    # The H5 cost arm ends when the cost window closes: the inventory is clean after the idle window (§6).
+    utc_ok "$t1" && ev end operator "cost window closed: instance terminated, inventory clean (sheet)" "$t1"
+    return 0
+}
+baseline_rag() { # T0 T1 — §5.2: end is the later of readiness and the DB query
+    local t0=$1 t1=$2 rd dq
+    rd="$(sheet_kv ready_utc)"; dq="$(sheet_kv db_query_pass_utc)"
+    utc_ok "$rd" && { ev app_ready operator "readiness pass (sheet)" "$rd"; check app_ready PASS; } || check app_ready FAIL
+    utc_ok "$dq" && { ev db_query_pass operator "independent DB query pass (sheet)" "$dq"; check db_query PASS; } || check db_query FAIL
+    if utc_ok "$rd" && utc_ok "$dq"; then ev end operator "later of readiness and DB query" "$( [[ "$dq" > "$rd" ]] && echo "$dq" || echo "$rd")"; fi
+    return 0
+}
+baseline_cost() { # T0 T1 — §15.2: the runbook's instance (RunId tag) and the baseline-role EC2 list, as sets
+    local start=$1 end=$2 blr claims ec2 c
+    blr="$(jq -r '.baseline_runbook_run_id // empty' <<< "$FACTS")"
+    claims="$(timeout 60 aws ec2 describe-instances --filters "Name=tag:RunId,Values=$blr" --output json </dev/null 2>/dev/null \
+        | jq -r '.Reservations[].Instances[].InstanceId' | sort -u)" || claims="READ_FAILED"
+    ec2="$(timeout 60 aws ec2 describe-instances --filters Name=tag:zero-drift.io/role,Values=baseline --output json </dev/null 2>/dev/null \
+        | jq -r --arg s "$start" --arg e "$end" '.Reservations[].Instances[] | select((.LaunchTime|sub("\\+00:00$";"Z")) >= $s and .LaunchTime <= $e) | .InstanceId' | sort -u)" || ec2="READ_FAILED"
+    # Two failed reads are equal strings, never a match.
+    if [[ -n "$blr" && -n "$claims" && "$claims" != READ_FAILED && "$claims" == "$ec2" ]]; then fact cost_attribution '"MATCHED"'
+    else fact cost_attribution '"UNATTRIBUTED"'; fi
+    unset claims ec2
+    if bash experiments/lib/collect_timeline.sh --context zdr-eks --start "$start" --end "$end" --run-id "$rid" \
+            --out "$B/cost" --arm baseline --pair-id "$(jq -r .h5_pair_id <<< "$FACTS")" --roles baseline > "$RAW/collect.log" 2>&1 \
        && c="$(python -I experiments/lib/cost_calc.py run "$(cygpath -m "$B/cost/cost/cost_input.json" 2>/dev/null || echo "$B/cost/cost/cost_input.json")" 2>>"$RAW/collect.log")"; then
         fact cost "$(jq -c '{variable_compute_usd_gross: (.variable_compute_usd // .run.variable_compute_usd), billing_status: "PENDING", source: "cost_calc.py"}' <<< "$c")"
     else
@@ -524,9 +679,11 @@ on_exit() {
     write_bundle || echo "run_trial: bundle refused for $B: check it by hand" >&2
     exit "$rc"
 }
+fact_default() { FACTS="$(jq -c --arg k "$1" --argjson v "$2" 'if has($k) then . else .[$k] = $v end' <<< "$FACTS")"; }
 write_bundle() {
-    fact automated_actions_count "$actions"; fact manual_interactions 0; fact commands_count 1
-    [[ $exp == h6 ]] && fact manual_interactions 2
+    # A manual baseline has its counts from the sheet; the runners count their own automated actions.
+    [[ $exp == h6 ]] && fact_default manual_interactions 2
+    fact_default automated_actions_count "$actions"; fact_default manual_interactions 0; fact_default commands_count 1
     jq . <<< "$FACTS" > "$B/facts.json"
     jq -n --argjson c "$CHECKS" --argjson m "$METRICS" '{checks:$c, metrics:$m}' > "$B/acceptance.json"
     local rc=0
@@ -544,16 +701,18 @@ write_bundle() {
 trap on_exit EXIT
 # Ctrl-C or a kill also goes through on_exit, so a pushed request is removed and the run is kept.
 trap 'exit 130' INT; trap 'exit 143' TERM
-declare -A EXP_ID=([h1]=H1_RAG_PROVISIONING [h2]=H2_BATCH_READINESS [h4]=H4_DRIFT_REMEDIATION [h6]=H6_RECOVERY [suite]=ISOLATION_SUITE)
+declare -A EXP_ID=([h1]=H1_RAG_PROVISIONING [h2]=H2_BATCH_READINESS [h4]=H4_DRIFT_REMEDIATION [h6]=H6_RECOVERY [suite]=ISOLATION_SUITE
+                   [h5_pair]="$([[ "$H5_KIND" == reserve ]] && echo H5_RESERVE_OPTIMIZED || echo H2_BATCH_READINESS)"
+                   [baseline_manual]="BASELINE_${BL_PATH^^}_MANUAL")
 fact experiment_id "\"${EXP_ID[$exp]}\""
 fact run_id "\"$rid\""; fact campaign_id "\"$CAMPAIGN\""; fact trial_number "$((10#$n))"
 fact official "$([[ "${OFFICIAL:-0}" == 1 ]] && echo true || echo false)"
 fact warmup "$([[ "${WARMUP:-0}" == 1 ]] && echo true || echo false)"
 fact window_id "\"$RUN_ID\""; fact window_trial_position "$POSITION"
 clock_check; source_facts
-fact environment "$(jq -cn --arg t "$( [[ $exp == h1 || $exp == h2 ]] && echo "$tenant" || echo none)" --arg kv "$(kube_version)" \
+fact environment "$(jq -cn --arg t "$( [[ $exp =~ ^(h1|h2|h5_pair)$ ]] && echo "$tenant" || echo none)" --arg kv "$(kube_version)" \
     '{account_alias:"zdr-sandbox", region:"us-east-1", az:null, cluster_alias:"zdr-eks", tenant_alias:$t, kubernetes_version:$kv}')"
-[[ $exp == h1 || $exp == h2 ]] && fact tenant_alias "\"$tenant\""
+[[ $exp =~ ^(h1|h2|h5_pair)$ ]] && fact tenant_alias "\"$tenant\""
 inventory > "$B/inventory-before.json"
 preflight
 "$exp" "$@"

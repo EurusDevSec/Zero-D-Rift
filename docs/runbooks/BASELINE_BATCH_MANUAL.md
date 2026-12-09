@@ -1,6 +1,7 @@
 # Baseline batch thủ công (EXPERIMENT_PLAN §5.3, SPEC-P7 T4, D7, D9)
 
-> Trạng thái: **PLAN**. Viết 28/11, chưa chạy lần nào. Lần chạy đầu là dry run trong window 29/11 (`official=false`).
+> Trạng thái: dry run P7 (02/12). Từ P8 (09/12), mỗi bước in sẵn dòng `khoá: giờ UTC` cho phiếu, và
+> `run_trial.sh baseline_manual` đọc phiếu thành bundle (bước 8). Không thao tác nào của baseline thay đổi.
 > Người chạy: **bạn** (owner). Claude chỉ ghi phiếu đếm thao tác ([BASELINE_INTERACTION_SHEET.md](BASELINE_INTERACTION_SHEET.md)).
 
 So sánh dễ nhớ: nền tảng giống **taxi gọi qua app**: có message thì xe tới, chạy xong 60 giây là xe đi. Baseline là **tự
@@ -41,7 +42,7 @@ QURL=$(kubectl -n zdr-platform get cm batch-config -o jsonpath='{.data.queueUrl}
 ## 1. Preflight (mốc bắt đầu)
 
 ```bash
-T0=$(date -u +%Y-%m-%dT%H:%M:%SZ); echo "T0=$T0"; aws sts get-caller-identity --query 'Arn' --output text | sed -E 's/[0-9]{12}/<acct>/; s#/[^/]*$#/<session>#'
+T0=$(date -u +%Y-%m-%dT%H:%M:%SZ); echo "T0_utc: $T0"; aws sts get-caller-identity --query 'Arn' --output text | sed -E 's/[0-9]{12}/<acct>/; s#/[^/]*$#/<session>#'
 ```
 
 Không có node batch hay baseline nào, và không có request batch nào đang bật (để KEDA không giành message):
@@ -54,7 +55,8 @@ kubectl get nodes -l zero-drift.io/pool=batch --no-headers | wc -l; kubectl get 
 aws sqs get-queue-attributes --queue-url "$QURL" --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --query Attributes --output text
 ```
 
-**Phải thấy:** `0`, `0`, `0 0`. Khác thì dừng: dọn trước rồi mới bắt đầu.
+**Phải thấy:** `0`, `0`, `0 0`. Khác thì dừng: dọn trước rồi mới bắt đầu. Từ P8, preflight của runner đã kiểm các điều
+này trước khi in `READY`; bạn vẫn gõ để số interaction giống P7.
 
 ## 2. Tạo một node On-Demand bằng CLI (D7)
 
@@ -83,7 +85,7 @@ có tính interaction.
 ## 3. Node join, nhãn, taint, danh tính
 
 ```bash
-DL=$(( $(date -u +%s) + 900 )); until kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || (( $(date -u +%s) >= DL )); do sleep 10; done; kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || echo "NO NODE after 900 s: stop rule"; kubectl wait node -l zero-drift.io/role=baseline --for=condition=Ready --timeout=900s && kubectl get nodes -l zero-drift.io/role=baseline -L zero-drift.io/pool,node.kubernetes.io/instance-type -o custom-columns=READY:.status.conditions[-1].type,TAINT:.spec.taints[*].key,TYPE:.metadata.labels.node\\.kubernetes\\.io/instance-type
+DL=$(( $(date -u +%s) + 900 )); until kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || (( $(date -u +%s) >= DL )); do sleep 10; done; kubectl get nodes -l zero-drift.io/role=baseline --no-headers 2>/dev/null | grep -q . || echo "NO NODE after 900 s: stop rule"; kubectl wait node -l zero-drift.io/role=baseline --for=condition=Ready --timeout=900s && kubectl get nodes -l zero-drift.io/role=baseline -L zero-drift.io/pool,node.kubernetes.io/instance-type -o custom-columns=READY:.status.conditions[-1].type,TAINT:.spec.taints[*].key,TYPE:.metadata.labels.node\\.kubernetes\\.io/instance-type; echo "node_ready_utc: $(kubectl get nodes -l zero-drift.io/role=baseline -o jsonpath='{.items[0].status.conditions[?(@.type=="Ready")].lastTransitionTime}')"
 ```
 
 `kubectl wait` có selector thoát ngay khi chưa node nào khớp, nên vòng `until` đợi node đăng ký trước (window 02/12),
@@ -176,6 +178,7 @@ spec:
           securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
           resources: {requests: {cpu: 500m, memory: 384Mi}, limits: {memory: 512Mi}}
 EOF
+echo "job_created_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
 Marker "process thực sự bắt đầu" là object `TRAINING_STARTED` trong S3, giống P6. Lệnh chờ dừng ở điều kiện **đầu tiên**
@@ -184,17 +187,17 @@ Lệnh in `job OK (…)` hoặc `job NOT OK (…)`; hết giờ chờ cũng ra `
 `FAIL_PROFILE` chỉ nhận `normal` hoặc `fail-always`:
 
 ```bash
-kubectl -n $T wait job/batch-$REQ-1 --for=jsonpath='{.status.conditions[0].type}' --timeout=2700s; c=$(kubectl -n $T get job batch-$REQ-1 -o jsonpath='{.status.conditions[0].type}'); date -u +%T; if [[ "$c" == SuccessCriteriaMet || "$c" == Complete ]]; then echo "job OK ($c)"; else echo "job NOT OK (${c:-no condition}): stop, do not go to step 5"; fi
+kubectl -n $T wait job/batch-$REQ-1 --for=jsonpath='{.status.conditions[0].type}' --timeout=2700s; c=$(kubectl -n $T get job batch-$REQ-1 -o jsonpath='{.status.conditions[0].type}'); date -u +%T; if [[ "$c" == SuccessCriteriaMet || "$c" == Complete ]]; then echo "job OK ($c)"; else echo "job NOT OK (${c:-no condition}): stop, do not go to step 5"; fi; echo "job_complete_utc: $(kubectl -n $T get job batch-$REQ-1 -o jsonpath='{.status.completionTime}')"
 ```
 
 ## 5. Kiểm kết quả (cùng tiêu chí B04 của P6)
 
 ```bash
-aws s3api list-objects-v2 --bucket "$BKT" --prefix "runs/$REQ/1/" --query 'Contents[].Key' --output text | tr '\t' '\n' | sed "s#runs/$REQ/1/##" | sort | uniq -c | awk '{print $2}' | grep -cE '^(submit-started|TRAINING_STARTED|SUCCEEDED|MESSAGE_DELETED|artifact/model.json)$'
+aws s3api list-objects-v2 --bucket "$BKT" --prefix "runs/$REQ/1/" --query 'Contents[].Key' --output text | tr '\t' '\n' | sed "s#runs/$REQ/1/##" | sort | uniq -c | awk '{print $2}' | grep -cE '^(submit-started|TRAINING_STARTED|SUCCEEDED|MESSAGE_DELETED|artifact/model.json)$' | sed 's/^/markers: /'; echo "training_started_utc: $(aws s3api list-objects-v2 --bucket "$BKT" --prefix "runs/$REQ/1/TRAINING_STARTED" --query 'Contents[0].LastModified' --output text | tr -d '\r' | sed -E 's/\.[0-9]+//; s/\+00:00$/Z/')"
 ```
 
 ```bash
-aws s3api list-objects-v2 --bucket "$BKT" --prefix "runs/$REQ/1/ckpt/" --query 'length(Contents)' --output text; aws sqs get-queue-attributes --queue-url "$QURL" --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --query Attributes --output text
+aws s3api list-objects-v2 --bucket "$BKT" --prefix "runs/$REQ/1/ckpt/" --query 'length(Contents)' --output text | sed 's/^/checkpoints: /'; aws sqs get-queue-attributes --queue-url "$QURL" --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --query Attributes --output text | tr -d '\r' | tr '\t' ' ' | sed 's/^/queue_after: /'
 ```
 
 **Phải thấy:**
@@ -207,7 +210,7 @@ Thiếu marker nào là run failed: ghi vào phiếu.
 ## 6. Giữ node 1,800 s (idle window khoá)
 
 ```bash
-IDLE0=$(date -u +%s); while (( $(date -u +%s) - IDLE0 < 1800 )); do printf '\ridle %4ds / 1800s ' $(( $(date -u +%s) - IDLE0 )); sleep 30; done; echo; date -u +%T
+IDLE0=$(date -u +%s); echo "idle_start_utc: $(date -u -d @$IDLE0 +%Y-%m-%dT%H:%M:%SZ)"; while (( $(date -u +%s) - IDLE0 < 1800 )); do printf '\ridle %4ds / 1800s ' $(( $(date -u +%s) - IDLE0 )); sleep 30; done; echo; echo "idle_end_utc: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
 Đồng hồ chạy trên màn hình. Không làm gì khác trên node này trong lúc chờ (passive wait, không tính interaction).
@@ -219,7 +222,7 @@ kubectl drain -l zero-drift.io/role=baseline --ignore-daemonsets --delete-emptyd
 ```
 
 ```bash
-aws ec2 wait instance-terminated --instance-ids "$IID" && kubectl delete node -l zero-drift.io/role=baseline --ignore-not-found >/dev/null; T1=$(date -u +%Y-%m-%dT%H:%M:%SZ); echo "T1=$T1"
+aws ec2 wait instance-terminated --instance-ids "$IID" && kubectl delete node -l zero-drift.io/role=baseline --ignore-not-found >/dev/null; T1=$(date -u +%Y-%m-%dT%H:%M:%SZ); echo "T1_utc: $T1"
 ```
 
 Inventory:
@@ -227,7 +230,7 @@ Inventory:
 - bucket rỗng rồi xoá (nền tảng xoá bằng `forceDestroy`).
 
 ```bash
-aws ec2 describe-instances --filters Name=tag:RunId,Values=$RUN Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations)' --output text; aws ec2 describe-volumes --filters Name=tag:RunId,Values=$RUN --query 'length(Volumes)' --output text
+echo "inventory_after: $(aws ec2 describe-instances --filters Name=tag:RunId,Values=$RUN Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations)' --output text | tr -d '\r') $(aws ec2 describe-volumes --filters Name=tag:RunId,Values=$RUN --query 'length(Volumes)' --output text | tr -d '\r')"
 ```
 
 ```bash
@@ -238,9 +241,19 @@ aws s3 rm "s3://$BKT" --recursive --quiet && aws s3api delete-bucket --bucket "$
 
 ## 8. Ghi lại
 
+- **Từ P8 (runner):** trước bước 1, Claude chạy runner ở terminal của mình; runner kiểm preflight (§4.2 `batch_baseline`)
+  rồi in `READY`. Bạn chỉ bắt đầu bước 1 sau dòng đó. Claude chép các dòng `khoá: ...` runbook in ra vào phiếu
+  ([BASELINE_INTERACTION_SHEET.md](BASELINE_INTERACTION_SHEET.md)) và ghi mỗi lệnh bạn gõ thành một hàng. Khi phiếu có
+  `T1_utc` và `result`, runner đọc phiếu, đọc inventory sau, tính cost của arm H5 (§15.2, ngay sau terminate) và viết bundle:
+
+```bash
+RUN_ID=<window> EXPIRES_AT=<hard end> CAMPAIGN=<campaign> POSITION=<n> AWS_PROFILE=zdr-tf AWS_REGION=us-east-1 \
+  bash experiments/run_trial.sh baseline_manual <n> batch "$HOME/zdr-p8-raw/<window>/sheet-bl-<nnn>.md" <pair id>
+```
+
 - Phiếu đếm: interactions, commands, waits, errors, remedial actions, và `automated_actions_count` của mỗi lệnh chạy
   nhiều thao tác.
-- Trong vòng 1 giờ (trước khi EC2 quên instance đã terminate):
+- **P7, trước khi có runner** (chỉ để tham khảo): trong vòng 1 giờ (trước khi EC2 quên instance đã terminate):
 
 ```bash
 bash experiments/lib/collect_timeline.sh --context "$(kubectl config current-context)" --start "$T0" --end "$T1" --run-id "$RUN" --out "experiments/runs/P7-DRY/$RUN" --arm baseline --pair-id P7-DRY-1 --roles baseline >/dev/null && python -I experiments/lib/cost_calc.py run "experiments/runs/P7-DRY/$RUN/cost/cost_input.json" | grep -E 'billed_seconds|variable_compute_usd'
