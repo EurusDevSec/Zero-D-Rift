@@ -459,11 +459,16 @@ shared database; a snapshot or instance without the recovery prefix.
       **D14 deferred by the owner on 08/12** (see the D14 row). The pilot request
       in `docs/runbooks/P8_PILOT_WINDOW.md` states that the role is still broad.
 - [ ] Pilot set per D12, all `official=false`, `WARMUP_NOT_OFFICIAL`.
-- [ ] Isolation suite once at the pilot commit.
-- [ ] Cycle-time table: per experiment, `t0` to end, cleanup, inventory, total;
-      observed, not estimated.
+      **09/12 (`P8-L3-20261209-01`):** H1 ×2, H2 ×2, H4 ×3 (M3), H6 ×1 and suite ×1 ran; the manual
+      H5 baseline arm was dropped by the freeze rule, so pair `pilot-1` is INCOMPLETE. Box stays open
+      until the baseline arm has run once on EKS (owner decides where: next window or campaign start).
+      Evidence `docs/evidence/p8/P8-T4.2_PILOT_20261209.md`.
+- [x] Isolation suite once at the pilot commit. 09/12: 81/82, the one FAIL is harness finding F1.
+- [x] Cycle-time table: per experiment, `t0` to end, cleanup, inventory, total;
+      observed, not estimated. 09/12 evidence, "Trials and cycle times".
 - [ ] Harness defects fixed; each fix recorded. No target, timeout or rule
-      changes.
+      changes. F1–F5 of the pilot fixed on branch `hoang/drf-99-p8-t4-2-harness-fixes`
+      with offline tests and mutation checks; tick when merged.
 
 ### P8-T4.3 — Preconditions and freeze (3 h)
 

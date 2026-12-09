@@ -173,6 +173,10 @@ def summarize(polls, mutation, t0_utc, stop_s, interval_s=None):
         "read_failures": len(failed_reads),
     }
     res.update(cadence(after, t0, interval_s))
+    # Pilot 09/12, F5: the true end lies between the last drifted poll and end_utc. end_bracket_s is that window,
+    # the measurement uncertainty of duration_s (one interval when the cadence holds).
+    i = after.index(end) if end is not None else 0
+    res["end_bracket_s"] = round((_utc(end["at_utc"]) - _utc(after[i - 1]["at_utc"])).total_seconds(), 3) if i > 0 else None
     if failed_reads:
         res["outcome"] = "READ_FAILED"
     elif not seen_change:

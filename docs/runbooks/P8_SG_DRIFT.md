@@ -204,6 +204,11 @@ A in kết quả gồm `outcome`, `duration_s`, `detection_source`, `detection_s
 và nhịp poll đo thật: `first_poll_after_t0_s` (thường dưới 1–2 s), `poll_gap_median_s` (khoảng 5 s), `poll_gap_max_s`.
 Từ DRF-98, observer poll theo lưới đồng hồ cố định 5 s và poll ngay khi mutation trả về. Nếu `poll_gap_max_s` lớn hơn hẳn 5 s,
 ghi vào evidence vì độ bất định của phép đo đã rộng hơn một interval.
+Từ pilot 09/12 (F5): A in thêm `end_bracket_s`, tức khoảng giữa poll cuối còn lệch và poll đầu đã về desired. Mốc end thật
+nằm trong khoảng này, nên đây chính là độ bất định của `duration_s`. A cũng in `poll_call_max_s`, thời gian của lần đọc AWS
+chậm nhất, cùng thời gian từng lần đọc ở file `poll-timing-<M>.tsv` trong `--raw`. Dòng `credentials` cho biết cách lấy
+credential. `resolved_once` nghĩa là A lấy phiên MFA một lần lúc bắt đầu, không gọi `credential_process` ở mỗi poll; giá trị
+này chỉ nằm trong tiến trình của A, không in ra và không ghi file. `profile` nghĩa là không lấy được nên A dùng profile như trước.
 
 Ý nghĩa của `outcome`:
 - `CORRECTED`: đã sửa, không lặp;

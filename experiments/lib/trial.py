@@ -59,6 +59,9 @@ SECRET_PATTERNS = [
     ("password-value", re.compile(r"(?i)\b(?:password|passwd|pgpassword)[\"']?\s*[=:]\s*[\"']?[^\s\"',}]{4,}")),
 ]
 HEX_DIGEST = re.compile(r"\b(?:[0-9a-f]{64}|[0-9a-f]{40})\b")
+# The EC2 instance metadata address is a fixed public constant, not a resource identifier: the isolation suite
+# names it in case T06-metadata (pilot 09/12, F4). Only this exact address is masked; any other IPv4 still quarantines.
+IMDS_ADDRESS = re.compile(r"(?<![\d.])169\.254\.169\.254(?![\d.])")
 # §8 Cleanup: shared objects a trial may leave (§4.1 allowlist), by experiment.
 SHARED = ["eks-cluster", "platform-controllers", "shared-rds", "docs-qa-sandboxes"]
 RETAIN = {"H1_RAG_PROVISIONING": SHARED, "H2_BATCH_READINESS": SHARED, "ISOLATION_SUITE": SHARED,
@@ -253,6 +256,7 @@ def scan(d):
         hits += [(rel, "<raw>", kind, None) for kind in secret_hits(raw)]
         # A commit SHA, image digest or file hash can hold 12 digits in a row: not an account ID.
         raw = HEX_DIGEST.sub("<hex-digest>", raw)
+        raw = IMDS_ADDRESS.sub("<imds-address>", raw)
         docs = []
         try:
             docs = [json.loads(raw)]

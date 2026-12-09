@@ -12,7 +12,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 # files read by the native Windows jq need the mixed form C:/... .
 bin="$tmp/bin"; mkdir -p "$bin"
 work="$(cygpath -m "$tmp" 2>/dev/null || echo "$tmp")"
-export STUB_STATE="$work/state.json" STUB_GROUPS="$work/groups.txt"
+export STUB_STATE="$work/state.json" STUB_GROUPS="$work/groups.txt" STUB_CREDLOG="$work/credlog.txt"
 fail=0
 ok() { echo "ok    $*"; }
 bad() { echo "FAIL  $*"; fail=1; }
@@ -36,7 +36,12 @@ case "$args" in
     "ec2 describe-security-groups"*length*) grep -c . "$STUB_GROUPS" || true ;;
     "ec2 describe-security-groups"*) cat "$STUB_GROUPS" ;;
     # STUB_READ_DELAY: the reply reflects the state when the call starts but returns late, like a slow AWS read.
-    "ec2 describe-security-group-rules"*) heal; r="$(cat "$STUB_STATE")"; sleep "${STUB_READ_DELAY:-0}"; echo "$r" ;;
+    # F5 (pilot 09/12): the observer resolves the session once. Fake values only, shaped unlike real keys.
+    "configure export-credentials"*) [[ "${STUB_NO_EXPORT:-0}" == 1 ]] && exit 255
+        printf 'AWS_ACCESS_KEY_ID=ASIAOFFLINEFAKE01\nAWS_SECRET_ACCESS_KEY=offline-fake-secret-value\nAWS_SESSION_TOKEN=offline-fake-token\n' ;;
+    # STUB_CREDLOG: which credentials each read used (profile name or key id), to prove the observer's choice.
+    "ec2 describe-security-group-rules"*) echo "${AWS_PROFILE:-none} ${AWS_ACCESS_KEY_ID:-none}" >> "$STUB_CREDLOG"
+        heal; r="$(cat "$STUB_STATE")"; sleep "${STUB_READ_DELAY:-0}"; echo "$r" ;;
     "eks describe-cluster"*) echo sg-0c0ffee0c0ffee000 ;;
     "ec2 authorize-security-group-ingress"*)
         if [[ "$args" == *"--dry-run"* ]]; then # the negative test: IAM decides, nothing changes
@@ -139,6 +144,34 @@ if [[ -s "$r" ]]; then
 else
     bad "fast: no result: $(tail -3 "$work/obs-fast.txt")"
 fi
+
+# --- F5 (pilot 09/12): one credential resolution, per-read timing, end bracket ----------
+# mutate.sh reads as the injector role (its own session); the observer's reads must never go through the profile.
+r="$work/fast/result-M3.json"
+if [[ -s "$r" ]]; then
+    [[ "$(jq -r .credentials < "$r" | tr -d '\015')" == resolved_once ]] && ok "credentials resolved once for the observation" \
+        || bad "credentials mode $(jq -r .credentials < "$r")"
+    grep -q '^none ASIAOFFLINEFAKE01' "$STUB_CREDLOG" && ! grep -q '^zdr-offline-stub ' "$STUB_CREDLOG" \
+        && ok "every observer read used the resolved session, not the profile's credential_process" \
+        || bad "observer reads: $(sort -u "$STUB_CREDLOG" | head -3)"
+    b="$(jq -r .end_bracket_s < "$r" | tr -d '\015')"; c="$(jq -r .poll_call_max_s < "$r" | tr -d '\015')"
+    awk -v b="$b" -v c="$c" 'BEGIN { exit !(b != "null" && b > 0 && b <= 6 && c != "null" && c >= 0) }' \
+        && ok "end bracket ${b}s and slowest read ${c}s recorded" || bad "end bracket $b, slowest read $c"
+    [[ -s "$work/raw-fast/poll-timing-M3.tsv" ]] && ok "per-read timing in the raw folder" || bad "no poll-timing file"
+    if grep -rqE 'offline-fake-secret|offline-fake-token' "$work/fast" "$work/raw-fast" "$work/obs-fast.txt"; then
+        bad "a resolved credential reached a file or the terminal"; else ok "no resolved credential in any file or the terminal"; fi
+fi
+rm -f "$STUB_STATE" "$STUB_CREDLOG"; out="$work/noexport"; raw="$work/raw-noexport"
+STUB_NO_EXPORT=1 STUB_HEAL_AFTER=2 "$O" M3 --run-id t-noexp --out "$out" --raw "$raw" --stop 60 --watch 12 --wait 60 > "$work/obs-noexp.txt" 2>&1 &
+pid=$!
+sleep 3
+STUB_HEAL_AFTER=2 "$M" M3 --run-id t-noexp --out "$out" > "$work/mut-noexp.txt" 2>&1 || bad "no-export mutate: $(cat "$work/mut-noexp.txt")"
+wait "$pid" || bad "no-export observe exit: $(tail -3 "$work/obs-noexp.txt")"
+if [[ "$(jq -r .credentials < "$out/result-M3.json" 2>/dev/null | tr -d '\015')" == profile \
+      && "$(jq -r .outcome < "$out/result-M3.json" | tr -d '\015')" == CORRECTED ]] \
+   && grep -q '^zdr-offline-stub none' "$STUB_CREDLOG" && ! grep -q ASIAOFFLINEFAKE01 "$STUB_CREDLOG"; then
+    ok "export unavailable: the observer keeps the profile, as before, CORRECTED"
+else bad "no-export: $(jq -c '{credentials,outcome}' < "$out/result-M3.json" 2>/dev/null)"; fi
 
 # --- review M1: the mutation returns while a slow poll is running ----------------
 # That poll started before t0, so it cannot show the change; the observer must poll again at once instead of

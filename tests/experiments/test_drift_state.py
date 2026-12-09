@@ -169,6 +169,16 @@ class Summarize(unittest.TestCase):
         self.assertEqual(r["poll_gap_max_s"], 7.5)
         self.assertEqual(r["poll_gap_median_s"], 5.0)
 
+    def test_end_bracket_is_the_gap_before_the_end(self):
+        # Pilot 09/12, F5: a 45 s stall right after t0 hid when the rule came back; end_bracket_s states it.
+        polls = [poll("2026-12-03T10:00:01Z", M1ON), poll("2026-12-03T10:00:46Z", M1ON),
+                 poll("2026-12-03T10:00:51Z", GOOD), poll("2026-12-03T10:00:56Z", GOOD)]
+        r = ds.summarize(polls, "M1", self.T, 600, 5)
+        self.assertEqual((r["end_utc"], r["end_bracket_s"], r["poll_gap_max_s"]), ("2026-12-03T10:00:51Z", 5.0, 45.0))
+        stalled = [polls[0], poll("2026-12-03T10:00:46Z", GOOD)]
+        self.assertEqual(ds.summarize(stalled, "M1", self.T, 600, 5)["end_bracket_s"], 45.0)
+        self.assertIsNone(ds.summarize([poll("2026-12-03T10:00:05Z", M1ON)], "M1", self.T, 600)["end_bracket_s"])
+
     def test_cadence_with_one_poll_has_no_gap(self):
         r = ds.summarize([poll("2026-12-03T10:00:05Z", GOOD)], "M1", self.T, 600)
         self.assertEqual(r["first_poll_after_t0_s"], 5.0)

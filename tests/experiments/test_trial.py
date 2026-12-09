@@ -137,6 +137,21 @@ class SecretScan(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertIn(kind, trial.secret_hits(f"log {text} end"))
 
+    def test_imds_address_is_not_an_identifier(self):
+        """Pilot 09/12, F4: the suite names the metadata address; only that exact constant is allowed."""
+        d = bundle_dir(self.root, "zdr-suite-20261209T044756Z-001")
+        imds = ".".join(["169", "254", "169", "254"])
+        path = os.path.join(d, "acceptance-suite.json")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"cases": [{"id": "T06-metadata", "evidence": f"curl http://{imds}/latest/meta-data timed out"}]}, f)
+        self.assertEqual(trial.scan(d), [])
+        for other in (".".join(["169", "254", "169", "253"]), ".".join(["10", "0", "11", "7"]),
+                      imds + " then " + ".".join(["10", "0", "11", "8"])):
+            with self.subTest(other=other):
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump({"cases": [{"id": "T06-metadata", "evidence": f"peer {other}"}]}, f)
+                self.assertIn("ipv4", [h[2] for h in trial.scan(d)])
+
     def test_marker_selftest_passes(self):
         self.assertEqual(trial.marker_selftest(), "PASS")
 

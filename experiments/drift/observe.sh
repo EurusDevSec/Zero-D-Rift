@@ -16,6 +16,14 @@
 # skipped: the next one starts at once. The real cadence is measured from the
 # poll times and written to the result (poll_gap_*_s, first_poll_after_t0_s).
 #
+# Pilot 09/12 (F5): gaps reached 21-45 s, one right after t0. Each poll ran the
+# AWS CLI twice, because the zdr-tf profile's credential_process starts a second
+# `aws` (likely cause, not proven). The observer now resolves the session once at
+# start into its own environment (never printed, gone when it exits) and records
+# how long every read takes (raw poll-timing file, poll_call_max_s). The result
+# also states end_bracket_s: the time between the last poll still drifted and the
+# first poll back in desired state, i.e. how far the true end can lie before end_utc.
+#
 # After t0 it keeps polling until
 #   - the group is back in the desired state AND the watch period (default 300 s)
 #     has passed without a repeat correction, or
@@ -75,11 +83,24 @@ groups="$(timeout 60 aws ec2 describe-security-groups --filters Name=tag:zero-dr
 read -r sg name <<< "$groups"
 [[ "$name" == zero-drift-p8-* ]] || die "refused: the lab-tagged group is not named zero-drift-p8-*"
 
+# One credential resolution for the whole observation (F5). On failure the profile stays in use, as before.
+cred_mode=profile
+if creds="$(timeout 60 aws configure export-credentials --format env-no-export </dev/null 2>/dev/null | tr -d '\r')"; then
+    while IFS='=' read -r k v; do
+        case "$k" in AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN) [[ -n "$v" ]] && export "$k=$v" ;; esac
+    done <<< "$creds"
+    [[ -n "${AWS_ACCESS_KEY_ID:-}" && -n "${AWS_SECRET_ACCESS_KEY:-}" ]] && { unset AWS_PROFILE; cred_mode=resolved_once; }
+fi
+unset creds k v
+timing="$raw/poll-timing-$m.tsv"; : > "$timing"
+
 poll_once() {
-    local at reply
-    poll_ms="$(ms)"; at="$(now)"
-    if reply="$(timeout 20 aws ec2 describe-security-group-rules --filters "Name=group-id,Values=$sg" \
-            --output json </dev/null 2>/dev/null)"; then
+    local at reply c0 rc=0
+    poll_ms="$(ms)"; at="$(now)"; c0="$poll_ms"
+    reply="$(timeout 20 aws ec2 describe-security-group-rules --filters "Name=group-id,Values=$sg" \
+            --output json </dev/null 2>/dev/null)" || rc=$?
+    printf '%s\t%s\t%s\n' "$at" "$(( $(ms) - c0 ))" "$rc" >> "$timing"
+    if (( rc == 0 )); then
         ds classify --aliases "$(wp "$aliases")" --at "$at" <<< "$reply" >> "$polls"
     else
         # Recorded, not skipped: summarize marks the trial READ_FAILED, so an unread watch period is never a PASS (review H8).
@@ -140,7 +161,11 @@ else
     echo "observe: cannot read the provider log" >&2; echo '{}' > "$raw/logs-$m.json"
 fi
 ds result --summary "$(wp "$raw/summary-$m.json")" --events "$(wp "$raw/events-$m.json")" \
-    --logs "$(wp "$raw/logs-$m.json")" --stop "$stop" > "$out/result-$m.json"
-jq '{mutation, outcome, t0_utc, end_utc, duration_s, detection_source, detection_s, repeat_corrections, declared_rule_aliases, polls,
-     first_poll_after_t0_s, poll_gap_median_s, poll_gap_max_s}' \
+    --logs "$(wp "$raw/logs-$m.json")" --stop "$stop" > "$out/result-$m.json.tmp"
+# Slowest AWS read of the whole observation, and how the session was resolved (F5). Timing rows hold no IDs.
+cmax="$(awk -F'\t' 'BEGIN{m=0} $2+0 > m {m=$2+0} END{printf "%.3f", m/1000}' "$timing")"
+jq --argjson c "$cmax" --arg mode "$cred_mode" '. + {poll_call_max_s: $c, credentials: $mode}' \
+    < "$out/result-$m.json.tmp" > "$out/result-$m.json" && rm -f "$out/result-$m.json.tmp"
+jq '{mutation, outcome, t0_utc, end_utc, duration_s, end_bracket_s, detection_source, detection_s, repeat_corrections, declared_rule_aliases, polls,
+     first_poll_after_t0_s, poll_gap_median_s, poll_gap_max_s, poll_call_max_s, credentials}' \
     < "$out/result-$m.json"
