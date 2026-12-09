@@ -99,6 +99,71 @@ class Bundle(unittest.TestCase):
     def test_bad_run_id_refused(self):
         self.assertEqual(run("bundle", bundle_dir(self.root, "trial-1")).returncode, 4)
 
+    def test_every_section8_group_present_with_nulls(self):
+        m = self.manifest(bundle_dir(self.root, "zdr-h1-20261205T010000Z-009"))
+        for g in ("source", "environment", "workload", "timestamps", "result", "cost", "evidence", "cleanup"):
+            self.assertIn(g, m)
+        self.assertIsNone(m["environment"]["az"])               # not read: null, never a guess
+        self.assertIsNone(m["cleanup"]["orphan_count"])        # no inventory after: unknown, not 0
+        self.assertEqual(m["evidence"]["redaction"]["marker_selftest"], "PASS")
+        self.assertIn("facts.json", m["evidence"]["files_sha256"])
+
+    def test_orphan_count_unknown_on_read_failed(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-010")
+        write(d, "inventory-after.json", {"trial_ragsandboxes": 0, "trial_batchtrainingjobs": "READ_FAILED"})
+        self.assertIsNone(self.manifest(d)["cleanup"]["orphan_count"])
+
+
+class SecretScan(unittest.TestCase):
+    """THREAT_MODEL T12. Secret-shaped samples are built at run time, so no such literal sits in the repository."""
+    SAMPLES = {
+        "synthetic-marker": trial.MARKER + "0123456789abcdef",
+        "aws-access-key-id": "AKIA" + "Z" * 16,
+        "aws-secret-key": "aws_secret_access_key = " + "a1B2" * 10,
+        "private-key": "-----BEGIN " + "RSA PRIVATE KEY-----",
+        "jwt": "eyJ" + "a" * 12 + "." + "b" * 12 + "." + "c" * 12,
+        "github-token": "gh" + "p_" + "x" * 36,
+        "password-value": '"pass' + 'word": "hunter22x"',
+    }
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def test_each_secret_shape_is_found(self):
+        for kind, text in self.SAMPLES.items():
+            with self.subTest(kind=kind):
+                self.assertIn(kind, trial.secret_hits(f"log {text} end"))
+
+    def test_marker_selftest_passes(self):
+        self.assertEqual(trial.marker_selftest(), "PASS")
+
+    def test_secret_in_any_file_quarantines_the_bundle(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-020")
+        with open(os.path.join(d, "probe.log"), "w", encoding="utf-8") as f:
+            f.write("connect " + self.SAMPLES["password-value"] + "\n")
+        q = os.path.join(self.root, "raw", "quarantined-bundle")
+        r = run("bundle", d, "--quarantine", q)
+        self.assertEqual(r.returncode, 3)
+        self.assertNotIn("hunter22x", r.stderr + r.stdout)
+        self.assertEqual(os.listdir(d), ["QUARANTINED.json"])
+        self.assertTrue(os.path.exists(os.path.join(q, "probe.log")))
+        with open(os.path.join(d, "QUARANTINED.json"), encoding="utf-8") as f:
+            qj = json.load(f)
+        self.assertEqual((qj["files"], qj["kinds"]), (["probe.log"], ["password-value"]))
+
+    def test_digest_with_twelve_digits_is_not_an_account_id(self):
+        sha = "ab" * 26 + "9" * 12          # 64 hex characters ending in a 12-digit run
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-021",
+                       extra={"source": {"commit_sha": sha[:40], "versions": {"x": "x@sha256:" + sha}}})
+        self.assertEqual(run("bundle", d).returncode, 0)
+
+    def test_bare_account_id_still_refused(self):
+        d = bundle_dir(self.root, "zdr-h1-20261205T010000Z-022", extra={"note": "acct " + "9" * 12})
+        self.assertEqual(run("bundle", d).returncode, 3)
+
 
 class Analyze(unittest.TestCase):
     def test_p95_nearest_rank(self):

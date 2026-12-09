@@ -432,16 +432,24 @@ shared database; a snapshot or instance without the recovery prefix.
       `baseline_manual` (sheet intake), `suite`. Each: preflight state check per
       EXPERIMENT_PLAN §4.2, clock check, inventory before, `t0`, end or timeout,
       acceptance map, cleanup, inventory after, bundle, hashes.
-- [ ] `t0` for H1/H2: the time Argo CD first reports the target revision, read
+      08/12: `h1`, `h2`, `h4`, `h6`, `suite` in `experiments/run_trial.sh` (PR #133); preflight §4.2
+      (state class per experiment, a wrong state stops before `t0` as `SAFETY_ABORT_BEFORE_T0`) added
+      before the pilot. **Owner 08/12, "Chỉ phần ảnh hưởng window":** `h5_pair` and `baseline_manual`
+      come after the pilot and before freeze (P8-T4.3); the pilot H5 baseline arm is typed the P7 way.
+- [x] `t0` for H1/H2: the time Argo CD first reports the target revision, read
       from its API; a refresh request before it is harness automation and is
-      counted as an automated action.
-- [ ] Run manifest writer for every field of EXPERIMENT_PLAN §8 (only the P7
-      `export_manifest.json` exists today).
-- [ ] Redaction and secret scan with a synthetic marker secret (THREAT_MODEL T12).
+      counted as an automated action. 08/12, PR #133 (`argo_t0`, refresh counted in `automated_actions_count`).
+- [x] Run manifest writer for every field of EXPERIMENT_PLAN §8 (only the P7
+      `export_manifest.json` exists today). 08/12: `trial.py bundle`, schema 1.2; every §8 group present
+      (null where it does not apply or was not read), plus the §15.9 fields; offline test checks every field.
+- [x] Redaction and secret scan with a synthetic marker secret (THREAT_MODEL T12). 08/12: identifier and
+      secret patterns over every bundle file; each bundle first proves a fresh marker is detected; a hit moves
+      the files to the raw folder and leaves `QUARANTINED.json` (kinds only), which `analyze` refuses.
 - [ ] Analysis script: ledger, summary, hypothesis decisions, charts, pair table,
       recovery table; nearest-rank p95; `x/20` success format; no literal result.
-- [ ] Dry run of the whole analysis on a synthetic dataset; a test proves
-      synthetic rows are excluded (EXPERIMENT_PLAN §13).
+      08/12: all but the charts (PR #133). Charts after the pilot, before freeze (owner 08/12).
+- [x] Dry run of the whole analysis on a synthetic dataset; a test proves
+      synthetic rows are excluded (EXPERIMENT_PLAN §13). 08/12, PR #133 (`trial.py synth`, `test_synthetic_never_counts`).
 
 ### P8-T4.2 — Pilot (4 h, one approved window)
 

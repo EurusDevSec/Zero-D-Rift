@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Run bundle and campaign analysis (SPEC-P8 P8-T4.1, EXPERIMENT_PLAN §8-§13, §15).
 
-  trial.py bundle DIR            facts.json + events.jsonl + acceptance.json -> manifest.json,
-                                 then a leak scan of every file and hashes.sha256 (exit 3 on a leak)
+  trial.py bundle DIR [--quarantine RAWDIR]
+                                 facts.json + events.jsonl + acceptance.json -> manifest.json with every
+                                 field of §8, then a leak and secret scan of every file (THREAT_MODEL T12)
+                                 and hashes.sha256. Exit 3 on a hit; with --quarantine the files move to
+                                 RAWDIR and only QUARANTINED.json (kinds and file names, no values) stays
   trial.py analyze ROOT OUT      every manifest under ROOT -> trial_ledger.csv,
                                  summary_by_experiment.csv, hypothesis_decisions.json,
                                  pairs.csv, recovery.csv, dataset_freeze.json
@@ -20,12 +23,14 @@ import json
 import math
 import os
 import re
+import secrets
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from export_redact import leaks  # noqa: E402
+from export_redact import PATTERNS as ID_PATTERNS, leaks  # noqa: E402
 
-SCHEMA = "1.1"
+SCHEMA = "1.2"   # 1.2: every §8 field present (null when it does not apply), evidence, cleanup, preflight
 CONTRACT = "0.3.0"
 STATUSES = {"PASS", "FAILED_TIMEOUT", "FAILED_ACCEPTANCE", "FAILED_CAPACITY", "FAILED_IDENTITY",
             "FAILED_POLICY", "FAILED_CONTROLLER", "FAILED_UNKNOWN", "SAFETY_ABORT", "DRY_RUN_SCHEMA_ONLY"}
@@ -41,6 +46,24 @@ EXPERIMENTS = {
     "ISOLATION_SUITE": ([], 900, None, 1),
 }
 RUN_ID = re.compile(r"^zdr-[a-z0-9]+-\d{8}T\d{6}Z-\d{3}$")
+# THREAT_MODEL T12: secret shapes searched in the raw text of every bundle file (keys included).
+# The first one is the synthetic marker: each bundle proves the scanner still sees it before trusting a clean scan.
+MARKER = "ZDR-SYNTHETIC-SECRET-"
+SECRET_PATTERNS = [
+    ("synthetic-marker", re.compile(MARKER + r"[0-9a-f]{16}")),
+    ("aws-access-key-id", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("aws-secret-key", re.compile(r"(?i)aws_secret_access_key[\"']?\s*[=:]\s*[\"']?[A-Za-z0-9/+]{20,}")),
+    ("private-key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
+    ("github-token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36}\b")),
+    ("password-value", re.compile(r"(?i)\b(?:password|passwd|pgpassword)[\"']?\s*[=:]\s*[\"']?[^\s\"',}]{4,}")),
+]
+HEX_DIGEST = re.compile(r"\b(?:[0-9a-f]{64}|[0-9a-f]{40})\b")
+# §8 Cleanup: shared objects a trial may leave (§4.1 allowlist), by experiment.
+SHARED = ["eks-cluster", "platform-controllers", "shared-rds", "docs-qa-sandboxes"]
+RETAIN = {"H1_RAG_PROVISIONING": SHARED, "H2_BATCH_READINESS": SHARED, "ISOLATION_SUITE": SHARED,
+          "H4_DRIFT_REMEDIATION": SHARED + ["drift-lab-declared-group"],
+          "H6_RECOVERY": SHARED + ["recovery-source-instance"]}
 
 
 class Refused(Exception):
@@ -139,25 +162,47 @@ def manifest(d):
     status, t0, end, dur = decide(facts, events, acceptance)
     incl, code = classification(facts)
     hyp, timeout, _, _ = EXPERIMENTS[exp]
+    metrics = acceptance.get("metrics", {})
+    env, wl, cost, src = facts.get("environment", {}), facts.get("workload", {}), facts.get("cost", {}), facts.get("source", {})
+    # §8: every logical field is present; null means "does not apply or was not read", never a guess.
     m = {
         "schema_version": SCHEMA, "contract_version": CONTRACT,
         "run_id": facts["run_id"], "campaign_id": facts["campaign_id"], "experiment_id": exp,
         "hypothesis_ids": hyp, "trial_number": facts.get("trial_number"),
         "data_class": facts.get("data_class", "OBSERVED"), "official": bool(facts.get("official")),
         "inclusion_status": incl, "exclusion_reason_code": code, "result_status": status,
-        "source": facts.get("source", {}),
-        "environment": facts.get("environment", {}),
-        "workload": dict(facts.get("workload", {}), timeout_seconds=timeout),
-        "timestamps": {"preflight_utc": first(events, "preflight"), "t0_utc": t0, "end_utc": end,
-                       "teardown_complete_utc": first(events, "cleanup_done")},
+        "source": {"commit_sha": src.get("commit_sha"), "git_dirty": src.get("git_dirty"),
+                   "images": src.get("versions", {}), "charts": src.get("charts", {}),
+                   "providers": src.get("providers", {})},
+        "environment": {k: env.get(k) for k in ("account_alias", "region", "az", "cluster_alias", "tenant_alias",
+                                                 "kubernetes_version")},
+        "workload": dict({k: wl.get(k) for k in ("blueprint", "profile_id", "input_size", "input_sha256", "instance_type",
+                                                 "capacity_type", "storage", "idle_window_seconds")},
+                         timeout_seconds=timeout),
+        "preflight": facts.get("preflight"),
+        "timestamps": {"preflight_utc": first(events, "preflight"), "t0_utc": t0,
+                       "detected_utc": first(events, "detected"), "ready_utc": first(events, "app_ready"),
+                       "started_utc": end if exp == "H2_BATCH_READINESS" else None,
+                       "completed_utc": first(events, "job_complete"), "scale_down_utc": first(events, "scale_down_end"),
+                       "recovery_utc": end if exp == "H6_RECOVERY" else None, "end_utc": end,
+                       "teardown_complete_utc": first(events, "cleanup_done"),
+                       "billing_observed_utc": cost.get("billing_observed_utc")},
         "result": {"duration_seconds": dur, "acceptance_checks": acceptance.get("checks", {}),
                    "error_class": None if status == "PASS" else status,
                    "error_code": acceptance.get("error_code"),
+                   "retry_count": facts.get("retry_count", 0),
+                   "remediation_count": facts.get("remediation_count", 0),
                    "manual_interactions": facts.get("manual_interactions", 0),
                    "commands_count": facts.get("commands_count", 1),
                    "automated_actions_count": facts.get("automated_actions_count", 0),
-                   "metrics": acceptance.get("metrics", {})},
-        "cost": facts.get("cost", {"variable_compute_usd_gross": None, "billing_status": "PENDING"}),
+                   "wait_seconds": facts.get("wait_seconds", 0),
+                   "metrics": metrics},
+        "cost": {"variable_compute_usd_gross": cost.get("variable_compute_usd_gross"),
+                 "fixed_cost_usd_gross": cost.get("fixed_cost_usd_gross"),
+                 "fixed_categories": cost.get("fixed_categories"),
+                 "source": cost.get("source"), "billing_status": cost.get("billing_status", "PENDING"),
+                 "billing_observed_utc": cost.get("billing_observed_utc")},
+        "cleanup": cleanup_of(d, exp, facts),
         "window_id": facts.get("window_id"), "window_trial_position": facts.get("window_trial_position"),
         "tenant_alias": facts.get("tenant_alias"),
     }
@@ -170,6 +215,23 @@ def manifest(d):
     return m
 
 
+def cleanup_of(d, exp, facts):
+    """§8 Cleanup: allowlist, what the trial deleted, the inventory after it and the orphan count.
+    A READ_FAILED count makes the orphan count null (unknown), never 0."""
+    after = load(os.path.join(d, "inventory-after.json"), {})
+    keys = ["trial_ragsandboxes", "trial_batchtrainingjobs"]
+    if exp == "H2_BATCH_READINESS":
+        keys += ["nodeclaims", "karpenter_instances"]
+    orphans = None
+    if after:
+        vals = [after.get(k) for k in keys]
+        if all(isinstance(v, int) or (isinstance(v, str) and v.isdigit()) for v in vals):
+            orphans = sum(int(v) for v in vals)
+    return {"retain_allowlist": RETAIN.get(exp, SHARED), "deleted": facts.get("deleted", []),
+            "post_teardown_inventory": "inventory-after.json" if after else None,
+            "orphan_count": orphans}
+
+
 def text_files(d):
     for root, _, files in os.walk(d):
         for n in sorted(files):
@@ -177,12 +239,20 @@ def text_files(d):
                 yield os.path.join(root, n)
 
 
+def secret_hits(text):
+    return [kind for kind, rx in SECRET_PATTERNS if rx.search(text)]
+
+
 def scan(d):
+    """(file, path, kind, -) for every identifier (export_redact) or secret shape (T12) in the bundle."""
     hits = []
     for p in text_files(d):
         rel = os.path.relpath(p, d).replace("\\", "/")
         with open(p, encoding="utf-8", errors="replace") as f:
             raw = f.read()
+        hits += [(rel, "<raw>", kind, None) for kind in secret_hits(raw)]
+        # A commit SHA, image digest or file hash can hold 12 digits in a row: not an account ID.
+        raw = HEX_DIGEST.sub("<hex-digest>", raw)
         docs = []
         try:
             docs = [json.loads(raw)]
@@ -196,21 +266,63 @@ def scan(d):
     return hits
 
 
-def cmd_bundle(d):
+def marker_selftest():
+    """T12: a fresh synthetic marker must be found, in JSON and in plain text, before a clean scan counts."""
+    mark = MARKER + secrets.token_hex(8)
+    found = [k for k in secret_hits(json.dumps({"x": mark})) + secret_hits(f"log line {mark} end") if k == "synthetic-marker"]
+    if len(found) != 2:
+        raise Refused("the secret scanner did not detect the synthetic marker (THREAT_MODEL T12)")
+    return "PASS"
+
+
+def file_hashes(d, skip=()):
+    out = {}
+    for p in text_files(d):
+        rel = os.path.relpath(p, d).replace(os.sep, "/")
+        if rel not in skip:
+            with open(p, "rb") as f:
+                out[rel] = hashlib.sha256(f.read()).hexdigest()
+    return out
+
+
+def quarantine(d, hits, dest):
+    """Move every file of a leaking bundle out of the repository; leave kinds and file names only."""
+    os.makedirs(dest, exist_ok=False)
+    for name in os.listdir(d):
+        shutil.move(os.path.join(d, name), os.path.join(dest, name))
+    with open(os.path.join(d, "QUARANTINED.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"reason": "leak or secret scan hit (THREAT_MODEL T12); files moved to the raw folder",
+                   "files": sorted({h[0] for h in hits}), "kinds": sorted({h[2] for h in hits})}, f, indent=2)
+        f.write("\n")
+
+
+def refuse_leak(d, hits, qdir):
+    for rel, path, kind, _ in hits[:20]:
+        print(f"LEAK  {rel} {path} {kind}", file=sys.stderr)   # never the text itself
+    if qdir:
+        quarantine(d, hits, qdir)
+        print(f"bundle quarantined: only {os.path.join(d, 'QUARANTINED.json')} stays", file=sys.stderr)
+    return 3
+
+
+def cmd_bundle(d, qdir=None):
     m = manifest(d)
+    selftest = marker_selftest()
+    hits = scan(d)
+    if hits:
+        return refuse_leak(d, hits, qdir)
+    m["evidence"] = {"files_sha256": file_hashes(d),
+                     "redaction": {"scanner": "trial.py scan", "identifier_patterns": [k for k, _ in ID_PATTERNS],
+                                   "secret_patterns": [k for k, _ in SECRET_PATTERNS],
+                                   "marker_selftest": selftest, "hits": 0}}
     with open(os.path.join(d, "manifest.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(m, f, indent=2, sort_keys=True)
         f.write("\n")
-    hits = scan(d)
+    hits = scan(d)                                   # the manifest itself, too
     if hits:
         os.remove(os.path.join(d, "manifest.json"))
-        for rel, path, kind, _ in hits[:20]:
-            print(f"LEAK  {rel} {path} {kind}", file=sys.stderr)   # never the text itself
-        return 3
-    lines = []
-    for p in text_files(d):
-        with open(p, "rb") as f:
-            lines.append(f"{hashlib.sha256(f.read()).hexdigest()}  {os.path.relpath(p, d).replace(os.sep, '/')}")
+        return refuse_leak(d, hits, qdir)
+    lines = [f"{h}  {rel}" for rel, h in file_hashes(d).items()]
     with open(os.path.join(d, "hashes.sha256"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     r = m["result"]
@@ -374,7 +486,7 @@ def cmd_analyze(root, out):
     for r, _, files in os.walk(root):
         if "manifest.json" in files:
             found.append(r)
-        elif "events.jsonl" in files or "facts.json" in files:
+        elif "events.jsonl" in files or "facts.json" in files or "QUARANTINED.json" in files:
             orphans.append(os.path.relpath(r, root))
     if orphans:
         # A trial directory without a manifest would vanish from the denominators (review H6).
@@ -455,6 +567,8 @@ def main(argv):
     try:
         if len(argv) == 3 and argv[1] == "bundle":
             return cmd_bundle(argv[2])
+        if len(argv) == 5 and argv[1] == "bundle" and argv[3] == "--quarantine":
+            return cmd_bundle(argv[2], argv[4])
         if len(argv) == 4 and argv[1] == "analyze":
             return cmd_analyze(argv[2], argv[3])
         if len(argv) == 3 and argv[1] == "synth":

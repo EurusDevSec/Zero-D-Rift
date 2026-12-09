@@ -43,7 +43,9 @@ Owner duyệt:       "Duyệt window P8-L3-<ngày>-01, trần 3,5 USD" (gõ tron
 | # | Việc | Ai | Xong khi |
 |---|---|---|---|
 | 1 | Review PR #133 (harness T4.1) bằng một session Claude riêng: diff cộng AC của SPEC P8-T4.1, `/code-review medium 133` | session review | các lỗi tìm được đã sửa hoặc bạn chấp nhận |
-| 2 | Bỏ draft PR #133, bạn merge. Test ở commit main: `pytest -q tests/experiments`, `drift_scripts_offline.sh`, `infra/p8-window/tests/down_offline.sh`, `gitops/check.sh` | Claude, bạn merge | tất cả PASS ở main |
+| 2 | Bỏ draft PR #133, bạn merge. Test ở commit main: `pytest -q tests/experiments`, `drift_scripts_offline.sh`, `infra/p8-window/tests/down_offline.sh`, `gitops/check.sh` | Claude, bạn merge | **Xong 08/12**: merge `6593c6d`, tất cả PASS ở main |
+| 2b | **Lấp gap T4.1 làm thiếu dữ liệu thu trong window** (owner chọn 08/12: "Chỉ phần ảnh hưởng window"): manifest đủ mọi trường §8, quét secret bằng marker giả (THREAT_MODEL T12), preflight trạng thái §4.2. Mỗi phần có test offline chạy thẳng `run_trial.sh` (`tests/experiments/run_trial_offline.sh`) | Claude, bạn merge | test PASS, PR đã merge |
+| 2c | **Để sau pilot, trước freeze (P8-T4.3)**: chart của analysis, runner `h5_pair` và `baseline_manual`. Pilot không cần chúng: chart vẽ từ dữ liệu đã thu, còn arm baseline của H5 gõ tay theo mục 3 | ghi nhận | không chặn pilot |
 | 3 | **Arm baseline của cặp H5:** `run_trial.sh` chưa có runner `baseline_manual` (SPEC P8-T4.1). Pilot chạy arm này theo cách P7 (bạn gõ, Claude ghi vào sheet). Ghi thành finding; runner `baseline_manual` là việc phải xong trước freeze (P8-T4.3) | Claude | **Đã đồng ý 08/12**, owner nguyên văn: "Gõ tay kiểu P7" |
 | 4 | PR #132 (bật `smoke-1` cho cảnh 4 của demo): đóng PR này nếu H2 #1 đã đủ để quay cảnh 4, vì `run_trial.sh h2` tự push request | bạn quyết | trước cổng |
 
@@ -66,6 +68,9 @@ Các trial được xếp sẵn thành một script chạy nối tiếp **trư�
 | 9 | `bash infra/p8-window/down.sh`, rồi `RESULT: CLEAN` | 30 |
 
 Tổng ước khoảng 3,9 giờ, trong window 5 giờ. Nếu tới freeze-new-create mà còn trial chưa chạy: bỏ trial đó, ghi lại, rồi dọn.
+
+`run_trial.sh` dừng trước `t0` khi trạng thái §4.2 sai: lỗi ghi `preflight (§4.2): state ... not met: <check>=FAIL...`, run được giữ với mã `SAFETY_ABORT_BEFORE_T0`. Sửa đúng check đó (ví dụ request cũ còn trên main, queue chưa trống) rồi chạy trial kế tiếp với số mới, không chạy lại số cũ.
+Thoát mã 3 nghĩa là bundle có dạng identifier hoặc secret (T12): file đã chuyển sang `~/zdr-p8-raw/<RUN_ID>/<run_id>/quarantined-bundle/`, trong repo chỉ còn `QUARANTINED.json` (chỉ có loại và tên file). Không commit thư mục đó. Ghi run vào evidence bằng tay, rồi chạy tiếp.
 
 ## 4. Sau window
 
