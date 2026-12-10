@@ -513,10 +513,10 @@ shared database; a snapshot or instance without the recovery prefix.
       read 10/12, change 2.17 USD (`P8-T4.2_PILOT_BASELINE_20261209.md`, freeze addendum A4). December credits
       21.19 USD, net 0.00; P8 total about 4.6–6.6 USD under the 8 USD cap, incident outside it; about 76 USD left.
       Ledger: `docs/finops/COST_LEDGER.md` §5 (December rows appended 10/12, review H2).
-- [ ] Independent review by the second agent, including the freeze record.
-      10/12: done by a separate Claude session on `campaign-v1.1` (2 HIGH, 5 MEDIUM, 8 LOW),
-      `docs/evidence/p8/P8-T5_INDEPENDENT_REVIEW_20261210.md`; every finding answered there. Box closes when the owner
-      approves addendum A5–A6.
+- [x] Independent review by the second agent, including the freeze record.
+      **Closed 10/12:** separate Claude session on `campaign-v1.1` (2 HIGH, 5 MEDIUM, 8 LOW),
+      `docs/evidence/p8/P8-T5_INDEPENDENT_REVIEW_20261210.md`; every finding answered there; owner approved addendum
+      A5–A6 and accepted the §8 pilot gaps (A6) at 05:42:34Z.
 - [ ] Owner teach-back on §7; learning status from demonstration only.
 
 # 6. Verification tiers

@@ -246,7 +246,7 @@ audit does not have to explain the difference.
 ## Response (implementing session, 10/12)
 
 The report above is copied unchanged from the reviewer's note. Claude, the implementing session, checked H1, H2, M1
-and M3 against the code before fixing. The review box in SPEC-P8 P8-T5 closes when the owner approves A5–A6.
+and M3 against the code before fixing. The owner approved A5–A6 at 2026-12-10T05:42:34Z; the review box in SPEC-P8 P8-T5 is closed.
 
 | Finding | Answer | Where |
 |---|---|---|
@@ -256,7 +256,7 @@ and M3 against the code before fixing. The review box in SPEC-P8 P8-T5 closes wh
 | M2 | Blobs of the three baseline runbooks recorded; runbooks added to the gate read | addendum A5 |
 | M3 | Called a remainder estimate, not a bound: window 05/12 about 15–16 USD, overrun about 13–15; 07/12 counted 1.4–2.4; P8 total about 4.6–6.6 | `P8_L3_WINDOW_20261207.md`, `P8-T4.2_PILOT_BASELINE_20261209.md`, SPEC-P8, ledger |
 | M4 | P7 audit §7, §1, §3 and conclusion updated: delayed inventory CLEAN 03/12; Bills cannot split P7, `billed_*` unchanged | `P7_ACCEPTANCE_AUDIT_20261202.md` |
-| M5 | The three gaps and their mitigations listed; owner decision pending | addendum A6 |
+| M5 | The three gaps and their mitigations listed; owner accepted them as a recorded deviation, 05:42:34Z | addendum A6 |
 | L1 | Run id form stated; warm-ups numbered 901–905 | addendum A5 |
 | L2 | Replacement numbers keep the slot's parity | addendum A5 |
 | L3 | P9-R gets its batch warm-up; P9-R about 4.5 h, 2.6 USD | addendum A5 |

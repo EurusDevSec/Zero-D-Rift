@@ -179,8 +179,11 @@ freeze. Three gaps remained when the owner approved the freeze record (§7 there
 | `BASELINE_RAG_MANUAL` never ran through the runner on EKS | the offline test covers the `batch` path of `baseline_manual` only, not `rag`; P9-1 runs the RAG baseline after H1, so a fault costs no H1 trial, and a failed bundle is replaced in the window |
 | F1–F5 fixes never ran on EKS | the declared H4 smoke in P9-4 (N=904) and the warm-ups run each fixed path once before counted trials |
 
-Owner decision on accepting these gaps as a deviation from §8 (UTC, verbatim): **pending**.
+Owner decision on accepting these gaps as a deviation from §8: **accepted, 2026-12-10T05:42:34Z**. Question asked in
+chat: should the three gaps be accepted as a recorded deviation from §8; answer, verbatim (option chosen): "Chấp nhận
+(Recommended)".
 
 ## Approval of A5 and A6
 
-Owner approval of A5–A6 (UTC timestamp, verbatim): **pending**.
+Owner approval of A5–A6: **approved, 2026-12-10T05:42:34Z**. Answer, verbatim (option chosen on the question to approve
+A5 and push the branch): "Duyệt, push PR (Recommended)". A5–A6 change documents only, so no new tag.
