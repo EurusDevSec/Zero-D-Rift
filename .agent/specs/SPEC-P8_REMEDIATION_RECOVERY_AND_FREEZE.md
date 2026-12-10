@@ -505,8 +505,10 @@ shared database; a snapshot or instance without the recovery prefix.
 
 ## P8-T5 — Acceptance: evidence, review, teach-back (3 h)
 
-- [ ] Acceptance audit in `docs/evidence/p8/`: scenario → evidence, the spike
+- [x] Acceptance audit in `docs/evidence/p8/`: scenario → evidence, the spike
       result and the ADRs, limits.
+      **Closed 10/12:** `docs/evidence/p8/P8_ACCEPTANCE_AUDIT_20261210.md`: 12/12 scenarios met (two with recorded
+      limits), technically passed; teach-back remains.
 - [x] Delayed inventory and billing for every window; ledger updated.
       **Closed 10/12:** windows 05/12 (idle incident) and 07/12: delayed inventory CLEAN and Bills read 08/12
       (`P8_L3_WINDOW_20261207.md`); windows -01 and -02 of 09/12: delayed inventory CLEAN 04:38Z and 04:40Z, Bills
