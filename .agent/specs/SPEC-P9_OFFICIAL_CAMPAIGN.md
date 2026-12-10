@@ -367,7 +367,7 @@ freeze; they are never filled in.
 | D2 | Isolation suite frequency | Once, in P9-1 at the campaign commit | freeze §4–§5 |
 | D3 | Harness defect during the campaign | No fix inside `campaign-v1`. The run is kept with its code; the owner decides whether the affected experiment stops and moves to a new campaign version after P9 | freeze §7, EXPERIMENT_PLAN §12.2 |
 | D4 | Who does what | Claude: gate, build, queue, evidence, teardown. Owner: approvals, MFA refresh, manual baselines, H6 approvals, Bills. If Claude stops mid-window, the owner runs `down.sh` per `P8_WINDOW_TEARDOWN.md` | pilot practice |
-| D5 | Where evidence lives | Redacted bundles and campaign outputs committed per window in an evidence PR (owner merges); raw files in `~/zdr-p9-raw/<RUN_ID>/` outside Git; **one copy of that folder to a second place the owner chooses, the same day** | ver3 §13; THREAT_MODEL §9 |
+| D5 | Where evidence lives | Redacted bundles and campaign outputs committed per window in an evidence PR (owner merges); raw files in `~/zdr-p8-raw/<RUN_ID>/` outside Git (path fixed in the frozen runner and `down.sh`; the P9 run id keeps windows apart); **one copy of that folder to a second place the owner chooses, the same day** | ver3 §13; THREAT_MODEL §9 |
 | D6 | Replacements | At the end of the same window's block, numbered by A5 L2; if they do not fit before freeze-new-create, P9-R carries them (or one more window the owner approves); the sample is never left short | freeze §5, A5 |
 | D7 | Looking at results during the campaign | Outcomes are visible; no continue/stop/add decision uses them; `analyze` decisions run only after the exclusion review | EXPERIMENT_PLAN §10 |
 | D8 | Bills and dataset freeze | Owner reads Bills on 12/12; freeze on 12/12 with any window not yet visible marked `PENDING`; later readings appended | ver3 §12 cost append |
@@ -377,7 +377,7 @@ freeze; they are never filled in.
 | D12 | Capacity fallback | Spot NodePool first, then `batch-ondemand` as frozen; a fallback is `ON_DEMAND_FALLBACK`, not relabelled; reserve trigger §15.3 | freeze §2 row 3, §5 |
 | D13 | MFA and the queue | Before each trial the queue checks session time left ≥ planned minutes × 60 + 900 s (H1 3, suite 17, RAG manual 15, H2 13, H4 10, H6 18 min); else it stops and asks for a refresh with nothing running. The 50-min batch baseline arm starts only on a fresh session, with a refresh right after its 30-min idle hold. The whole remaining queue is chained before each refresh request | cold memory "MFA and long runs" |
 | D14 | Dates | **10/12:** P9-1 (afternoon), P9-2 (evening). **11/12:** P9-3 (morning), P9-4 (afternoon). **12/12:** P9-R if triggered, delayed inventory, Bills, analysis, dataset freeze. Alternative if 10/12 evening is too long: P9-2 on 11/12 morning, P9-3 11/12 afternoon, P9-4 12/12 morning, freeze 12/12 evening or 13/12 | owner 10/12 brief |
-| D15 | Window queue script | Operator tooling outside every gate path (in `~/zdr-p9-raw/`, like the pilot queue), hash recorded per window; it adds no measurement and changes no frozen file | A5 gate read |
+| D15 | Window queue script | Operator tooling outside every gate path (in `~/zdr-p8-raw/<RUN_ID>/`, like the pilot `gate-apply.sh`, `up.sh`, `q.sh`), hash recorded per window; it adds no measurement and changes no frozen file | A5 gate read |
 | D16 | Review of this SPEC | No separate review before approval: the SPEC restates the freeze and changes no contract. The independent review comes at P9-T6 | project rule since 08/12 |
 
 ## 9.2. Traceability
