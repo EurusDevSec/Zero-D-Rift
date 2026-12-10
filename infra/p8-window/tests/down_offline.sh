@@ -73,6 +73,8 @@ has()  { grep -qF -- "$2" <<<"$1"; }
 RID="" run norid 3600 3 3;                 [[ $RC == 2 ]] && has "$OUT" "export RUN_ID" && [[ -z "$CALLED" ]] && ok "no RUN_ID stops" || bad "no RUN_ID: $OUT"
 RID="P8-L2-20261208-01" run l2rid 3600 3 3; [[ $RC == 2 ]] && has "$OUT" "export RUN_ID" && [[ -z "$CALLED" ]] && ok "L2 run id stops" || bad "L2 run id: $OUT"
 RID="P7-L3-20261208-01" run p7rid 3600 3 3; [[ $RC == 2 ]] && has "$OUT" "export RUN_ID" && [[ -z "$CALLED" ]] && ok "P7 window id stops" || bad "P7 window id: $OUT"
+RID="P10-L3-20261210-01" run p10rid 3600 3 3; [[ $RC == 2 ]] && has "$OUT" "export RUN_ID" && [[ -z "$CALLED" ]] && ok "P10 window id stops" || bad "P10 window id: $OUT"
+RID="P9-L3-2026121-01" run p9bad 3600 3 3; [[ $RC == 2 ]] && has "$OUT" "export RUN_ID" && [[ -z "$CALLED" ]] && ok "malformed P9 id stops" || bad "malformed P9 id: $OUT"
 RID="P9-L3-20261210-01" run p9rid 1900 3 3; [[ $RC == 0 ]] && has "$OUT" "step 3 needs 1800s" && ok "P9 window id runs step 3" || bad "P9 window id: $OUT"
 EXP="tomorrow" run badexp 3600 3 3;        [[ $RC == 2 ]] && has "$OUT" "export EXPIRES_AT" && [[ -z "$CALLED" ]] && ok "bad EXPIRES_AT stops" || bad "bad EXPIRES_AT: $OUT"
 run badstep 3600 9;                        [[ $RC == 2 ]] && has "$OUT" "steps are 1..8" && ok "step 9 stops" || bad "step 9: $OUT"

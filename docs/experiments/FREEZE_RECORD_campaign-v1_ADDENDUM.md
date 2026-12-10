@@ -18,12 +18,24 @@ Found by Claude on 10/12 while fixing A2: five window scripts accepted only P4�
 | `infra/p8-window/drift-lab.sh` | `^P8-L3-…` | `^P[89]-L3-…` |
 | `infra/p8-window/recovery-lab.sh` | `^P8-L3-…` | `^P[89]-L3-…` |
 
+The regex is widened to P9 only, not to `P[0-9]+`: P10 and P11 have no measured window.
+
 Tests:
-- `infra/p8-window/tests/down_offline.sh` adds two cases: a P7 window id stops, a P9 window id runs. Result 23/23.
-- `infra/p4-window/tests/cleanup_guard.sh` accepts P9 and refuses P3 and L2 ids. Result PASS.
+- `infra/p8-window/tests/down_offline.sh` adds four cases: P7, P10 and a malformed P9 id stop before any call; a
+  P9 window id runs. Result 25/25.
+- `infra/p4-window/tests/cleanup_guard.sh` accepts P7, P8 and P9, and refuses P3, P10 and L2 ids. Result PASS.
 - Mutation check: putting the old regex back makes one test FAIL in each file.
 - The p6 `window.sh`, `drift-lab.sh` and `recovery-lab.sh` have no offline run-id test. Their changed line is the
   same pattern as the two tested files.
+
+Frozen blob changed: freeze record §1 names `infra/p8-window/down.sh` blob `c0322b892872`; after A1 it is
+`0f50330d54e3`. The only changed line is the RUN_ID guard and its message. Runner `da4993621016`, analysis
+`098276fff331`, cost `982a2d85ff48`, timeline `2a55d41b2a1f`, profile `70cf630cca30` and EXPERIMENT_PLAN
+`e1ac31f9163d` are unchanged.
+
+Diff check, 10/12: `git diff --stat campaign-v1 -- infra gitops/platform workloads experiments
+docs/experiments/EXPERIMENT_PLAN.md` lists 7 files, 14 lines added and 7 removed. Every changed line is a RUN_ID
+guard, a RUN_ID test case or the comment above them. No official trial has run on `campaign-v1`.
 
 Owner decision 10/12, verbatim (choice on the question about this finding): "Nới regex, tag mới". The commit that holds
 these fixes gets the annotated tag **`campaign-v1.1`**, on the owner's instruction after merge. From then on:
@@ -53,3 +65,8 @@ The Bills reading replaces them here; §6 itself is not edited.
 | Gross for 09/12 windows | PENDING |
 | Remaining envelope after P8 | PENDING |
 | P9 go/no-go against the proposed 17 USD cap | unchanged until the reading |
+
+## Approval of this addendum
+
+Owner approval of A1–A3 (UTC timestamp, verbatim): **pending**. The tag `campaign-v1.1` is created on the merge
+commit only after this line is filled and the owner instructs it.
