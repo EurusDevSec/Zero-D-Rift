@@ -1,10 +1,10 @@
 # DRF-90 (P7-T5): bản audit nghiệm thu P7 (02/12/2026)
 
 > **TL;DR** · Window `P7-L3-20261202-01` (02/12, riêng P7, không ghép P8): stack 96 tài nguyên, smoke trên Spot, 3 baseline RAG và 1 baseline batch do owner gõ, export trước teardown, inventory `CLEAN` ·
-> Kịch bản §4 trên EKS (cập nhật cuối 02/12): **7/8 đạt**, **1 một phần**: kịch bản 1 (PV/identity chưa đọc trên EKS; công cụ kiểm đã có cho window sau). Kịch bản 3 đạt sau khi thu lại input có hash, khớp hoàn toàn ·
+> Kịch bản §4 trên EKS: **8/8 đạt** (02/12: 7/8; kịch bản 1 đạt 07/12 ở P8-T0, `docs/evidence/p8/P8-T0_EKS_20261207.md`). Kịch bản 3 đạt sau khi thu lại input có hash, khớp hoàn toàn ·
 > Chi phí tính được: smoke **0,005295 USD**, baseline batch **0,088935 USD**; cả window **≈ 1,435 USD** (cận trên, chưa gồm log), trong đó cố định 1,34 USD gấp khoảng 14 lần phần biến đổi; Bills `PENDING` tới 03/12 ·
 > Owner tính tay run smoke khớp calculator tới 6 chữ số · Codex 3 vòng: vòng 1 và 2 REQUEST CHANGES, mọi finding đã sửa; vòng 3 **APPROVE** (`P7_CODEX_REVIEW_REQUEST_20261202.md`) · teach-back §7 chưa làm ·
-> **Kết luận:** P7 **chưa đạt về kỹ thuật**: còn kịch bản 1, inventory trễ và Bills (review độc lập đã xong: Codex vòng 3 APPROVE). Teach-back có thể làm sau 09/12.
+> **Kết luận:** P7 **chưa đạt về kỹ thuật**: còn inventory trễ và Bills ở mục 7 (kịch bản 1 đạt 07/12; review độc lập đã xong: Codex vòng 3 APPROVE). Teach-back có thể làm sau 09/12.
 > Mục lục: 1 Quy tắc §8 · 2 Run và phiên bản · 3 Kịch bản §4 · 4 Ba nguồn chi phí · 5 Giới hạn · 6 Review độc lập ·
 > 7 Inventory trễ và billing · 8 Học và teach-back · 9 Việc còn lại
 
@@ -24,7 +24,7 @@
 
 | Điều kiện §8 | Trạng thái | Bằng chứng |
 |---|---|---|
-| Mọi kịch bản §4 có bằng chứng L3 | **chưa đạt**: 7 đạt, 1 một phần (1) | mục 3 |
+| Mọi kịch bản §4 có bằng chứng L3 | **đạt** 8/8 (cập nhật 10/12): kịch bản 1 đạt trên EKS 07/12 ở P8-T0 | mục 3; `docs/evidence/p8/P8-T0_EKS_20261207.md` |
 | Chi phí một run thật: calculator và owner tính tay ra cùng số | **đạt**: run smoke, 0,005295 USD, khớp 6 chữ số (02/12). Micro-lab T1 (hai arm, saving ratio) vẫn chưa làm; không phải điều kiện §8 | `P7-T1_HAND_PAIR_20261202.md` |
 | Ba nguồn đã so, billing đã đối chiếu hoặc ghi rõ `PENDING` | **đạt với `PENDING`**: computed và OpenCost đã so (mục 4); Bills `PENDING` tới 03/12 | mục 4, 7 |
 | Mỗi baseline do owner chạy một lần, sheet đầy đủ | **đạt**: RAG ×3 (PASS 6/6 mỗi lần), batch ×1 (PASS) | `sheets/`, window §3 |
@@ -34,7 +34,7 @@
 | Owner đạt `PRACTICED` + `EXPLAINED` (phép tính chi phí, allocation OpenCost, phương pháp baseline) | **chưa**: teach-back §7 chưa làm; Claude không tự nâng | mục 8 |
 
 **Kết luận:** P7 **chưa đạt về kỹ thuật**. Còn lại:
-- **Kịch bản 1:** cluster đã xoá, nên chỉ đọc lại được ở window có EKS kế tiếp (window P8), bằng `metrics_stack_check.sh` đã gắn vào runbook; hoặc owner chấp nhận bằng chứng manifest + kind làm giới hạn.
+- ~~Kịch bản 1~~: **đạt 07/12** (P8-T0, window `P8-L3-20261207-01`): `metrics_stack_check.sh` `RESULT: PASS` M1–M6 và probe `docs-qa` của hai tenant PASS 7/7, trước mọi thay đổi P8 (`docs/evidence/p8/P8-T0_EKS_20261207.md`).
 - Inventory trễ, Bills (owner), teach-back (owner).
 
 ## 2. Run, revision và phiên bản
@@ -54,7 +54,7 @@
 
 | Kịch bản §4 | L0/L2 | L3 (EKS, 02/12) | Trạng thái |
 |---|---|---|---|
-| 1. Metrics stack được pin và có giới hạn | `check.sh` mục 24 (8 đột biến đều bị bắt); kind: không PVC, không annotation IAM, `imageID` = digest | Hai app Healthy qua Argo CD từ cùng manifest đã pin; OpenCost có giá node (series `opencost_node_hourly_cost`); platform smoke PASS; batch suite B02–B05, B14 PASS | **một phần**: trên EKS **không đọc lại** số PVC và annotation ServiceAccount (chỉ dựa vào manifest và kind). Golden path RAG của platform: sandbox `docs-qa` của hai tenant `ACTIVE` lúc 06:06:06Z (ghi trong chat của window), nhưng **kết quả probe không được ghi**. Sửa: `experiments/lib/metrics_stack_check.sh` (M1–M6: không PVC, không IRSA, không biến credential AWS, chỉ workload đã duyệt, image theo digest kể cả init container, mọi Pod thuộc workload đã duyệt, Pod chạy; 7 test). Sau Codex vòng 2, M4 đi theo chuỗi controller thật (namespace, kind, tên, UID): Pod → ReplicaSet → Deployment được duyệt, hoặc Pod → StatefulSet/DaemonSet được duyệt; ReplicaSet có tên giả giống workload được duyệt thì FAIL. Công cụ đã gắn vào `P7_L3_WINDOW.md` bước B3 cùng việc ghi probe. Danh sách workload được phép khớp đúng 4 controller thật trong export của window này |
+| 1. Metrics stack được pin và có giới hạn | `check.sh` mục 24 (8 đột biến đều bị bắt); kind: không PVC, không annotation IAM, `imageID` = digest | Hai app Healthy qua Argo CD từ cùng manifest đã pin; OpenCost có giá node (series `opencost_node_hourly_cost`); platform smoke PASS; batch suite B02–B05, B14 PASS | **đạt** (cập nhật 10/12): ở P8-T0 (window `P8-L3-20261207-01`, trước mọi object P8), `metrics_stack_check.sh` `RESULT: PASS` M1–M6 (không PVC, không annotation IRSA, không biến credential AWS, chỉ 4 workload được duyệt, mọi image theo digest, 5 Pod Running) và probe `docs-qa` tenant-a, tenant-b đều `RESULT: PASS` 7/7; cùng platform smoke và batch suite PASS đã ghi ở cột trước (`docs/evidence/p8/P8-T0_EKS_20261207.md`). Trạng thái 02/12, giữ làm lịch sử: **một phần**: trên EKS **không đọc lại** số PVC và annotation ServiceAccount (chỉ dựa vào manifest và kind). Golden path RAG của platform: sandbox `docs-qa` của hai tenant `ACTIVE` lúc 06:06:06Z (ghi trong chat của window), nhưng **kết quả probe không được ghi**. Sửa: `experiments/lib/metrics_stack_check.sh` (M1–M6: không PVC, không IRSA, không biến credential AWS, chỉ workload đã duyệt, image theo digest kể cả init container, mọi Pod thuộc workload đã duyệt, Pod chạy; 7 test). Sau Codex vòng 2, M4 đi theo chuỗi controller thật (namespace, kind, tên, UID): Pod → ReplicaSet → Deployment được duyệt, hoặc Pod → StatefulSet/DaemonSet được duyệt; ReplicaSet có tên giả giống workload được duyệt thì FAIL. Công cụ đã gắn vào `P7_L3_WINDOW.md` bước B3 cùng việc ghi probe. Danh sách workload được phép khớp đúng 4 controller thật trong export của window này |
 | 2. Thấy allocation khi workload chạy | kind: một dòng mỗi namespace | `allocation_namespace.json`: dòng `tenant-a`, `tenant-b` với `cpuCost` và `ramCost` tách riêng; export 19 file, `hashes.sha256` OK, lúc 08:50:28Z, trước teardown (08:51:23Z) | **đạt** (idle tính lại). Export không có dòng `__idle__` vì query không bật idle. Idle tính lại từ chính số OpenCost đã export (`opencost_idle.py`, 7 test; thiếu `totalCost` thì từ chối, không coi là 0, theo Codex vòng 2; mỗi mẫu tính tới mẫu kế tiếp, không đủ một step, theo Copilot trên #122): node 0,60360 USD − đã phân bổ 0,21896 USD = **idle 0,38464 USD (63,7 %)** trong 06:10:50–08:49:28Z (`derived/opencost_idle.json`); khớp idle capture (khoảng 60 %). Export từ nay bật `includeIdle=true` (chưa chạy thử trên cluster). Allocation tính trên cả window export, không riêng cửa sổ smoke |
 | 3. Chi phí run tính từ dữ liệu thô | 30 test; thiếu giá hay thiếu giờ kết thúc → `Refused` | `smoke/cost/cost_input.json` → 0,005295 USD; owner tính tay ra cùng số. Từ chối thật trên EKS: lần collect đầu bị từ chối vì CR trong danh sách instance (`smoke-attempt1-refused`, #116) | **đạt** (thu lại 02/12). Kết quả bằng bài tính tay; thiếu giá hay thiếu giờ kết thúc thì từ chối. Input gốc bị xoá khi thu thập mà không băm, nên lúc 12:47:40Z Claude đọc lại, chỉ đọc, từ nguồn AWS còn giữ: CloudTrail `RunInstances`/`TerminateInstances`/`CreateLaunchTemplate`, Spot price history, Price List (On-Demand và gp3), băm 9 file thô. So với hai `cost_input.json`: **MATCH** (2 instance tới từng giây, vai trò, zone, Spot/On-Demand, 20 GB; On-Demand, gp3, Spot 5/5 bản ghi), nên chi phí không đổi (`cost_input_recheck.py`, 12 test; Codex trên #124: vòng 1 có 3 MEDIUM, vòng 2 có 2 MEDIUM và 1 LOW về checker, đều đã sửa; vòng 3 **APPROVE** `53da6bd`, Codex chạy lại từ file thô và cũng ra MATCH; `recheck/cost_input_recheck.json`; [`P7-T5.2_SCENARIO3_RECHECK_20261202.md`](P7-T5.2_SCENARIO3_RECHECK_20261202.md)). File thô chứa ID nên ở máy owner, Git chỉ giữ hash. Collector từ nay tự ghi hash và lúc thu thập (PR #122) |
 | 4. So ba nguồn trung thực | — | computed và OpenCost cho cả hai node batch (mục 4); Bills `PENDING` | **đạt với `PENDING`** |
@@ -123,7 +123,7 @@ Codex vòng 1 đọc `main` `130ec04`, trước PR #122; vòng 2 review PR #122 
 | Inventory trễ | Claude (owner làm mới MFA) | 03/12 |
 | Bills, trạng thái cost allocation tag (chỉ đọc) | owner | 03/12 |
 | Dòng P7 trong ledger, đối chiếu D5, cập nhật mục 1, 3, 7 | Claude | 03/12 sau Bills |
-| `metrics_stack_check.sh` và ghi probe `docs-qa` ở window EKS kế tiếp (kịch bản 1) | Claude | window P8 |
+| ~~`metrics_stack_check.sh` và ghi probe `docs-qa` ở window EKS kế tiếp (kịch bản 1)~~ | Claude | **xong 07/12** (P8-T0) |
 | Đối chiếu `window_cost.json` với Bills, thêm dòng P7 vào ledger | Claude | 03/12 sau Bills |
 | Teach-back §7 | owner | sau 09/12 được |
 | Micro-lab hai arm và saving ratio (không bắt buộc cho §8) | owner | tuỳ chọn |

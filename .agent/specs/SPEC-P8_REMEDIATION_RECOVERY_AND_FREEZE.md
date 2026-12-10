@@ -262,8 +262,8 @@ evidence.
 - [x] RAG golden-path probe of `docs-qa` for both tenants: **both PASS** required
       (P7 audit scenario 1: sandboxes were `ACTIVE`, the probe was not recorded).
       Both PASS 07/12, 7/7 checks each (same file).
-- [ ] P7 audit §3 scenario 1 and §1 updated from this evidence, citing the P7
-      platform smoke and batch suite PASS already recorded.
+- [x] P7 audit §3 scenario 1 and §1 updated from this evidence, citing the P7
+      platform smoke and batch suite PASS already recorded. 10/12: P7 audit now 8/8 scenarios.
 - [ ] For P7 scenario 2 (not a condition of scenario 1): `export_metrics.sh` once
       with `includeIdle=true`, to see OpenCost's own idle row next to
       `opencost_idle.py`.
@@ -492,9 +492,10 @@ shared database; a snapshot or instance without the recovery prefix.
 - [x] Window plan and priced estimate for P9 from the cycle-time table; go or
       no-go against the remaining envelope. Freeze record §6: four windows plus one reserve window, about
       12.0 USD (14.5 with reserve), proposed cap 17 USD, go subject to the Bills of 10/12.
-- [ ] Freeze record; owner approval with timestamp; Git tag per D15.
+- [x] Freeze record; owner approval with timestamp; Git tag per D15.
       09/12: record `docs/experiments/FREEZE_RECORD_campaign-v1.md`, owner approval 15:15:38Z ("Duyệt, push PR").
       Box closes when the annotated tag `campaign-v1` is on the merge commit (owner's instruction).
+      **Closed 09/12:** annotated tag `campaign-v1` on `648ce39` (merge of PR #141), owner instruction "Đã merge, gắn tag".
 
 ## P8-T5 — Acceptance: evidence, review, teach-back (3 h)
 
