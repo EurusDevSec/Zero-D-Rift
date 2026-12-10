@@ -93,5 +93,7 @@ No Cost Explorer API was used.
 
 ## Approval of this addendum
 
-Owner approval of A1–A3 (UTC timestamp, verbatim): **pending**. The tag `campaign-v1.1` is created on the merge
-commit only after this line is filled and the owner instructs it.
+Owner approval of A1–A3: **approved, received 2026-12-10T04:47:34Z** (UTC time Claude received the relay). Relayed by
+the coordinating session; its question to the owner, verbatim: "Nhắn nó sửa số sự cố, rồi duyệt phụ lục và push
+PR?"; owner's answer, verbatim: "Nhắn nó làm". The tag `campaign-v1.1` is created on the merge commit only after the
+owner merges and instructs it.
