@@ -9,7 +9,7 @@ schedule_baseline: ver3 §12 dates (20–28/11) are past; P8 freeze approved 09/
 estimated_effort: about 34 h, of which 22–26 h inside AWS windows (freeze record §6 and addendum A5)
 mode: Executor for the frozen harness (Claude runs the queue); the owner performs every manual baseline, every H6 approval, every MFA refresh and every window approval
 canonical_scope: docs/de_cuong_tot_nghiep_ver3.md
-linear: created at the phase gate (P9-T1 … P9-T6); DRF-26/27/28 outline issues cancelled 02/12, superseded at the gate
+linear: DRF-102 (T1), DRF-103 (T2), DRF-104 → DRF-105/106/107 (T3), DRF-108 (T4), DRF-109 (T5), DRF-110 (T6); DRF-26/27/28 (cancelled 02/12) marked superseded 10/12
 authority: CONTRACT_APPROVED_20261210; each AWS window still needs its own owner approval and cap; no IAM, backend or quota change
 drafted_from: Fable draft DRAFT_FABLE_20261116 (branch claude/specs-p5-p9-draft-ecc762); refreshed against main 2356e0d (2026-12-10)
 ---
