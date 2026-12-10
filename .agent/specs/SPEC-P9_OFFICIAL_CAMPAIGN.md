@@ -1,7 +1,7 @@
 ---
 id: SPEC-P9
 title: Official campaign — trials, cleanup, evidence, raw analysis, billing append and dataset freeze
-status: CANDIDATE_20261210 (waiting for owner approval)
+status: APPROVED_20261210 (owner approved D1–D16 as proposed, 2026-12-10T05:59:55Z: "Duyệt, push PR")
 phase: P9
 start: 2026-12-10
 deadline: windows 10–11/12 (D14, owner decides); P9-R if triggered, Bills reading and dataset freeze 12/12
@@ -10,11 +10,15 @@ estimated_effort: about 34 h, of which 22–26 h inside AWS windows (freeze reco
 mode: Executor for the frozen harness (Claude runs the queue); the owner performs every manual baseline, every H6 approval, every MFA refresh and every window approval
 canonical_scope: docs/de_cuong_tot_nghiep_ver3.md
 linear: created at the phase gate (P9-T1 … P9-T6); DRF-26/27/28 outline issues cancelled 02/12, superseded at the gate
-authority: CANDIDATE_NO_AWS; after approval each AWS window still needs its own owner approval and cap; no IAM, backend or quota change
+authority: CONTRACT_APPROVED_20261210; each AWS window still needs its own owner approval and cap; no IAM, backend or quota change
 drafted_from: Fable draft DRAFT_FABLE_20261116 (branch claude/specs-p5-p9-draft-ecc762); refreshed against main 2356e0d (2026-12-10)
 ---
 
 # 0. Status
+
+**Approved 2026-12-10T05:59:55Z.** Owner answer, verbatim, to the question "Bạn duyệt SPEC-P9 (D1–D16), để mình
+push, mở PR rồi tách Linear?": "Duyệt, push PR". D14 takes the main date plan (10/12 P9-1 and P9-2, 11/12 P9-3 and
+P9-4); every window still needs its own approval and cap.
 
 Candidate of 10/12/2026. Started from the Fable draft of 16/11 and rewritten against the locked sources:
 
@@ -353,7 +357,7 @@ freeze; they are never filled in.
 
 # 9. Decisions, traceability and tracking
 
-## 9.1. Decisions for the owner (D1–D16) — proposals, not approved
+## 9.1. Decisions (D1–D16) — approved by the owner as proposed, 2026-12-10T05:59:55Z
 
 "Freeze" in the Source column means the decision is already locked; it is listed so nothing is decided twice.
 
