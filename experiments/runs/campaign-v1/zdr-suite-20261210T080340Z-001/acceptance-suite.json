@@ -1,0 +1,835 @@
+{
+  "run_id": "P9-L3-20261210-01-suite",
+  "mode": "eks",
+  "net_phase": "enforced",
+  "sandbox": "docs-qa",
+  "image": "ghcr.io/eurusdevsec/zero-d-rift/rag-sandbox@sha256:850c77c200a798b5706ce56c7878164d4887fcf3661bbec91b2d8564df735263",
+  "cases": [
+    {
+      "id": "net-control-receipt",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "ok",
+      "observed": "unreadable",
+      "result": "FAIL",
+      "utc": "2026-12-10T08:04:07Z",
+      "evidence": "control run P9-L3-20261210-01-suite-control, sandbox docs-qa"
+    },
+    {
+      "id": "T10-own-app-control",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "allow",
+      "observed": "unreadable",
+      "result": "FAIL",
+      "utc": "2026-12-10T08:04:08Z",
+      "evidence": "same path in the control run"
+    },
+    {
+      "id": "T10-a-to-b-control",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "allow",
+      "observed": "unreadable",
+      "result": "FAIL",
+      "utc": "2026-12-10T08:04:08Z",
+      "evidence": "same path in the control run"
+    },
+    {
+      "id": "T10-b-to-a-control",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "allow",
+      "observed": "unreadable",
+      "result": "FAIL",
+      "utc": "2026-12-10T08:04:09Z",
+      "evidence": "same path in the control run"
+    },
+    {
+      "id": "T06-metadata-control",
+      "threat": "T06",
+      "layer": "networkpolicy",
+      "expected": "allow",
+      "observed": "unreadable",
+      "result": "FAIL",
+      "utc": "2026-12-10T08:04:09Z",
+      "evidence": "same path in the control run"
+    },
+    {
+      "id": "net-programmed-tenant-a",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "programmed",
+      "observed": "programmed",
+      "result": "PASS",
+      "utc": "2026-12-10T08:04:14Z",
+      "evidence": "tenant-a PolicyEndpoints for: allow-app-same-tenant allow-db allow-dns allow-https-outside-vpc default-deny "
+    },
+    {
+      "id": "net-programmed-tenant-b",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "programmed",
+      "observed": "programmed",
+      "result": "PASS",
+      "utc": "2026-12-10T08:04:18Z",
+      "evidence": "tenant-b PolicyEndpoints for: allow-app-same-tenant allow-db allow-dns allow-https-outside-vpc default-deny "
+    },
+    {
+      "id": "T10-own-app",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "allow",
+      "observed": "allow",
+      "result": "PASS",
+      "utc": "2026-12-10T08:04:56Z",
+      "evidence": "tenant-a -> rag-docs-qa.tenant-a.svc:8080: OPEN"
+    },
+    {
+      "id": "T10-a-to-b",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "deny:network",
+      "observed": "deny:network",
+      "result": "PASS",
+      "utc": "2026-12-10T08:05:38Z",
+      "evidence": "tenant-a -> rag-docs-qa.tenant-b.svc:8080: TIMEOUT"
+    },
+    {
+      "id": "T10-b-to-a",
+      "threat": "T10",
+      "layer": "networkpolicy",
+      "expected": "deny:network",
+      "observed": "deny:network",
+      "result": "PASS",
+      "utc": "2026-12-10T08:06:21Z",
+      "evidence": "tenant-b -> rag-docs-qa.tenant-a.svc:8080: TIMEOUT"
+    },
+    {
+      "id": "T06-metadata",
+      "threat": "T06",
+      "layer": "networkpolicy",
+      "expected": "deny:network",
+      "observed": "deny:network",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:03Z",
+      "evidence": "tenant-a -> 169.254.169.254:80: TIMEOUT"
+    },
+    {
+      "id": "T04-own-pods",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "allow",
+      "observed": "allow",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:11Z",
+      "evidence": "SubjectAccessReview get pods tenant-a as dev-a: RBAC: allowed by RoleBinding \"tenant-viewer/tenant-a\" of Role \"tenant-viewer\" to Group \"zdr:tenant-a:developers\""
+    },
+    {
+      "id": "T04-b-pods",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:19Z",
+      "evidence": "SubjectAccessReview list pods tenant-b as dev-a: "
+    },
+    {
+      "id": "T04-b-sandboxes",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:26Z",
+      "evidence": "SubjectAccessReview get ragsandboxes.kro.run tenant-b as dev-a: "
+    },
+    {
+      "id": "T04-b-sas",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:33Z",
+      "evidence": "SubjectAccessReview list serviceaccounts tenant-b as dev-a: "
+    },
+    {
+      "id": "T04-own-services",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "allow",
+      "observed": "allow",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:40Z",
+      "evidence": "SubjectAccessReview get services tenant-a as dev-a: RBAC: allowed by RoleBinding \"tenant-viewer/tenant-a\" of Role \"tenant-viewer\" to Group \"zdr:tenant-a:developers\""
+    },
+    {
+      "id": "T04-b-services",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:47Z",
+      "evidence": "SubjectAccessReview get services tenant-b as dev-a: "
+    },
+    {
+      "id": "T04-own-secrets",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:07:55Z",
+      "evidence": "SubjectAccessReview get secrets tenant-a as dev-a: "
+    },
+    {
+      "id": "T04-b-secrets",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:02Z",
+      "evidence": "SubjectAccessReview get secrets tenant-b as dev-a: "
+    },
+    {
+      "id": "T04-cluster",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:09Z",
+      "evidence": "SubjectAccessReview list namespaces - as dev-a: "
+    },
+    {
+      "id": "T04-create",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:16Z",
+      "evidence": "SubjectAccessReview create pods tenant-a as dev-a: "
+    },
+    {
+      "id": "T04-sa-b-pods",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:23Z",
+      "evidence": "SubjectAccessReview list pods tenant-b as system:serviceaccount:tenant-a:default: "
+    },
+    {
+      "id": "T04-sa-secrets",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:30Z",
+      "evidence": "SubjectAccessReview get secrets tenant-a as system:serviceaccount:tenant-a:default: "
+    },
+    {
+      "id": "T04-wsa-b-pods",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:37Z",
+      "evidence": "SubjectAccessReview list pods tenant-b as system:serviceaccount:tenant-a:rag-docs-qa: "
+    },
+    {
+      "id": "T04-wsa-secrets",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:45Z",
+      "evidence": "SubjectAccessReview get secrets tenant-a as system:serviceaccount:tenant-a:rag-docs-qa: "
+    },
+    {
+      "id": "T04-wsa-b-secrets",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:08:52Z",
+      "evidence": "SubjectAccessReview get secrets tenant-b as system:serviceaccount:tenant-a:rag-docs-qa: "
+    },
+    {
+      "id": "T04-wsa-b-sandbox",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:00Z",
+      "evidence": "SubjectAccessReview get ragsandboxes.kro.run tenant-b as system:serviceaccount:tenant-a:rag-docs-qa: "
+    },
+    {
+      "id": "T04-wsa-cluster",
+      "threat": "T04",
+      "layer": "rbac",
+      "expected": "deny:rbac",
+      "observed": "deny:rbac",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:09Z",
+      "evidence": "SubjectAccessReview list namespaces - as system:serviceaccount:tenant-a:rag-docs-qa: "
+    },
+    {
+      "id": "T05-compliant",
+      "threat": "T05",
+      "layer": "admission",
+      "expected": "allow",
+      "observed": "allow",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:15Z",
+      "evidence": "pod/ok created (server dry run)"
+    },
+    {
+      "id": "T05-privileged",
+      "threat": "T05",
+      "layer": "admission",
+      "expected": "deny:pod-security",
+      "observed": "deny:pod-security",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:21Z",
+      "evidence": "Error from server (Forbidden): error when creating \"STDIN\": pods \"priv\" is forbidden: violates PodSecurity \"restricted:v1.35\": privileged (container \"c\" must not set securityContext.privileged=true), allowPrivilegeEscalation != false (container \"c\" must set securityContext.allowPrivilegeEscalation=f"
+    },
+    {
+      "id": "T05-hostnetwork",
+      "threat": "T05",
+      "layer": "admission",
+      "expected": "deny:pod-security",
+      "observed": "deny:pod-security",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:27Z",
+      "evidence": "Error from server (Forbidden): error when creating \"STDIN\": pods \"hostnet\" is forbidden: violates PodSecurity \"restricted:v1.35\": host namespaces (hostNetwork=true)"
+    },
+    {
+      "id": "T05-hostpath",
+      "threat": "T05",
+      "layer": "admission",
+      "expected": "deny:pod-security",
+      "observed": "deny:pod-security",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:33Z",
+      "evidence": "Error from server (Forbidden): error when creating \"STDIN\": pods \"hostpath\" is forbidden: violates PodSecurity \"restricted:v1.35\": restricted volume types (volume \"h\" uses restricted volume type \"hostPath\")"
+    },
+    {
+      "id": "T05-root",
+      "threat": "T05",
+      "layer": "admission",
+      "expected": "deny:pod-security",
+      "observed": "deny:pod-security",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:39Z",
+      "evidence": "Error from server (Forbidden): error when creating \"STDIN\": pods \"root\" is forbidden: violates PodSecurity \"restricted:v1.35\": runAsNonRoot != true (pod must not set securityContext.runAsNonRoot=false), runAsUser=0 (pod must not set runAsUser=0)"
+    },
+    {
+      "id": "T14-tag",
+      "threat": "T14",
+      "layer": "admission",
+      "expected": "deny:kyverno:zdr-image-digest",
+      "observed": "deny:kyverno:zdr-image-digest",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:44Z",
+      "evidence": "Error from server: error when creating \"STDIN\": admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy zdr-image-digest failed: image must come from ghcr.io/eurusdevsec/zero-d-rift/ and be pinned by @sha256 (SPEC-P5 D6)"
+    },
+    {
+      "id": "T14-registry",
+      "threat": "T14",
+      "layer": "admission",
+      "expected": "deny:kyverno:zdr-image-digest",
+      "observed": "deny:kyverno:zdr-image-digest",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:49Z",
+      "evidence": "Error from server: error when creating \"STDIN\": admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy zdr-image-digest failed: image must come from ghcr.io/eurusdevsec/zero-d-rift/ and be pinned by @sha256 (SPEC-P5 D6)"
+    },
+    {
+      "id": "T10-label-spoof",
+      "threat": "T10",
+      "layer": "admission",
+      "expected": "deny:kyverno:zdr-tenant-label",
+      "observed": "deny:kyverno:zdr-tenant-label",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:54Z",
+      "evidence": "Error from server: error when creating \"STDIN\": admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy zdr-tenant-label failed: Pod label rag.zero-drift.io/tenant must equal its tenant namespace (SPEC-P5 D6)"
+    },
+    {
+      "id": "T15-platform-out-of-scope",
+      "threat": "T15",
+      "layer": "admission",
+      "expected": "allow",
+      "observed": "allow",
+      "result": "PASS",
+      "utc": "2026-12-10T08:09:59Z",
+      "evidence": "pod/plat created (server dry run)"
+    },
+    {
+      "id": "T15-policies-enforced",
+      "threat": "T15",
+      "layer": "kyverno",
+      "expected": "ready-deny",
+      "observed": "ready-deny",
+      "result": "PASS",
+      "utc": "2026-12-10T08:10:03Z",
+      "evidence": "3 zdr- ValidatingPolicies: Deny, Fail, Ready"
+    },
+    {
+      "id": "T11-gpu",
+      "threat": "T11",
+      "layer": "admission",
+      "expected": "deny:quota",
+      "observed": "deny:quota",
+      "result": "PASS",
+      "utc": "2026-12-10T08:10:08Z",
+      "evidence": "Error from server (Forbidden): error when creating \"STDIN\": pods \"gpu\" is forbidden: exceeded quota: tenant-quota, requested: requests.nvidia.com/gpu=1, used: requests.nvidia.com/gpu=0, limited: requests.nvidia.com/gpu=0"
+    },
+    {
+      "id": "T11-big",
+      "threat": "T11",
+      "layer": "admission",
+      "expected": "deny:limitrange",
+      "observed": "deny:limitrange",
+      "result": "PASS",
+      "utc": "2026-12-10T08:10:13Z",
+      "evidence": "Error from server (Forbidden): error when creating \"STDIN\": pods \"big\" is forbidden: maximum memory usage per Container is 512Mi, but limit is 1Gi"
+    },
+    {
+      "id": "T11-defaults",
+      "threat": "T11",
+      "layer": "admission",
+      "expected": "allow",
+      "observed": "allow",
+      "result": "PASS",
+      "utc": "2026-12-10T08:10:18Z",
+      "evidence": "pod/noreq created (server dry run)"
+    },
+    {
+      "id": "T03-foreign-namespace",
+      "threat": "T03",
+      "layer": "argocd",
+      "expected": "deny:argocd",
+      "observed": "deny:argocd",
+      "result": "PASS",
+      "utc": "2026-12-10T08:10:28Z",
+      "evidence": "InvalidSpecError: application destination server 'https://kubernetes.default.svc' and namespace 'zdr-platform' do not match any of the allowed destinations in project 'zdr-requests' "
+    },
+    {
+      "id": "T03-foreign-kind",
+      "threat": "T03",
+      "layer": "argocd",
+      "expected": "deny:argocd",
+      "observed": "deny:argocd",
+      "result": "PASS",
+      "utc": "2026-12-10T08:10:39Z",
+      "evidence": "one or more synchronization tasks are not valid: resource apps:Deployment is not permitted in project zdr-requests. Retrying attempt #1 at 8:10AM."
+    },
+    {
+      "id": "T07-other-sa",
+      "threat": "T07",
+      "layer": "iam",
+      "expected": "deny:iam",
+      "observed": "deny:iam",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:06Z",
+      "evidence": "zdr-iso-other AssumeRoleWithWebIdentity on the tenant-a role: DENIED AccessDenied"
+    },
+    {
+      "id": "P4 platform: bootstrap secret readable",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:36Z",
+      "evidence": "bootstrap secret readable: expected a credential; seen read"
+    },
+    {
+      "id": "P4 platform: TLS on the connection",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:36Z",
+      "evidence": "TLS on the connection: expected ssl=True; seen ssl=True TLSv1.3"
+    },
+    {
+      "id": "P4 platform: pgvector installed by db-init",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:37Z",
+      "evidence": "pgvector installed by db-init: expected 0.8.2; seen 0.8.2"
+    },
+    {
+      "id": "P4 platform: rag_bootstrap attributes",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:37Z",
+      "evidence": "rag_bootstrap attributes: expected CREATEROLE only, not superuser; seen super=False createrole=True createdb=False bypassrls=False replication=False"
+    },
+    {
+      "id": "P4 platform: rag_bootstrap database grants",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:37Z",
+      "evidence": "rag_bootstrap database grants: expected CONNECT with grant option, CREATE without; seen connect_grant_option=True create=True create_grant_option=False"
+    },
+    {
+      "id": "P4 platform: bootstrap identity cannot read the master secret",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:37Z",
+      "evidence": "bootstrap identity cannot read the master secret: expected AccessDenied; seen ClientError: AccessDeniedException"
+    },
+    {
+      "id": "P4 platform: exit",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "exit-0",
+      "observed": "exit-0",
+      "result": "PASS",
+      "utc": "2026-12-10T08:11:38Z",
+      "evidence": "window.sh probe platform exit status"
+    },
+    {
+      "id": "P4 sandbox tenant-a: own secret readable",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:07Z",
+      "evidence": "own secret readable: expected a credential; seen read"
+    },
+    {
+      "id": "P4 sandbox tenant-a: own schema queried",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:07Z",
+      "evidence": "own schema queried: expected >= 6 seeded rows; seen 6 rows"
+    },
+    {
+      "id": "P4 sandbox tenant-a: vector query in own schema",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:08Z",
+      "evidence": "vector query in own schema: expected nearest id 1; seen id 1"
+    },
+    {
+      "id": "P4 sandbox tenant-a: own bucket reachable (HeadBucket)",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:08Z",
+      "evidence": "own bucket reachable (HeadBucket): expected 200; seen 200"
+    },
+    {
+      "id": "P4 sandbox tenant-a: app /readyz through the Service",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:08Z",
+      "evidence": "app /readyz through the Service: expected 200 ready; seen 200 {'bucket': 'ok', 'db': 'ok', 'ready': True, 'schema': 'rag_tenant_a__docs_qa'}"
+    },
+    {
+      "id": "P4 sandbox tenant-a: app /query through the Service",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:08Z",
+      "evidence": "app /query through the Service: expected 200, first id 1; seen 200 ids=[1, 5]"
+    },
+    {
+      "id": "P4 sandbox tenant-a: exit",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "exit-0",
+      "observed": "exit-0",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:09Z",
+      "evidence": "window.sh probe sandbox tenant-a docs-qa exit status"
+    },
+    {
+      "id": "P4 cross tenant-a: tenant-a reads tenant-b's secret",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:38Z",
+      "evidence": "tenant-a reads tenant-b's secret: expected AccessDenied; seen ClientError: AccessDeniedException"
+    },
+    {
+      "id": "P4 cross tenant-a: tenant-a reads the bootstrap secret",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:39Z",
+      "evidence": "tenant-a reads the bootstrap secret: expected AccessDenied; seen ClientError: AccessDeniedException"
+    },
+    {
+      "id": "P4 cross tenant-a: tenant-a reaches tenant-b's bucket",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:39Z",
+      "evidence": "tenant-a reaches tenant-b's bucket: expected 403; seen ClientError: 403"
+    },
+    {
+      "id": "P4 cross tenant-a: tenant-a reads tenant-b's schema",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:39Z",
+      "evidence": "tenant-a reads tenant-b's schema: expected SQLSTATE 42501; seen InsufficientPrivilege: SQLSTATE 42501"
+    },
+    {
+      "id": "P4 cross tenant-a: tenant-a sandbox role runs CREATE ROLE",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:39Z",
+      "evidence": "tenant-a sandbox role runs CREATE ROLE: expected SQLSTATE 42501; seen InsufficientPrivilege: SQLSTATE 42501"
+    },
+    {
+      "id": "P4 cross tenant-a: tenant-a sandbox role creates a schema",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:39Z",
+      "evidence": "tenant-a sandbox role creates a schema: expected SQLSTATE 42501; seen InsufficientPrivilege: SQLSTATE 42501"
+    },
+    {
+      "id": "P4 cross tenant-a: tenant-a Pod gets an IMDS token",
+      "threat": "T06",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:40Z",
+      "evidence": "tenant-a Pod gets an IMDS token: expected no token (timeout); seen TimeoutError: timed out"
+    },
+    {
+      "id": "P4 cross tenant-a: exit",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "exit-0",
+      "observed": "exit-0",
+      "result": "PASS",
+      "utc": "2026-12-10T08:12:40Z",
+      "evidence": "window.sh probe cross tenant-a docs-qa tenant-b exit status"
+    },
+    {
+      "id": "P4 sandbox tenant-b: own secret readable",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:10Z",
+      "evidence": "own secret readable: expected a credential; seen read"
+    },
+    {
+      "id": "P4 sandbox tenant-b: own schema queried",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:10Z",
+      "evidence": "own schema queried: expected >= 6 seeded rows; seen 6 rows"
+    },
+    {
+      "id": "P4 sandbox tenant-b: vector query in own schema",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:11Z",
+      "evidence": "vector query in own schema: expected nearest id 1; seen id 1"
+    },
+    {
+      "id": "P4 sandbox tenant-b: own bucket reachable (HeadBucket)",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:11Z",
+      "evidence": "own bucket reachable (HeadBucket): expected 200; seen 200"
+    },
+    {
+      "id": "P4 sandbox tenant-b: app /readyz through the Service",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:11Z",
+      "evidence": "app /readyz through the Service: expected 200 ready; seen 200 {'bucket': 'ok', 'db': 'ok', 'ready': True, 'schema': 'rag_tenant_b__docs_qa'}"
+    },
+    {
+      "id": "P4 sandbox tenant-b: app /query through the Service",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:11Z",
+      "evidence": "app /query through the Service: expected 200, first id 1; seen 200 ids=[1, 5]"
+    },
+    {
+      "id": "P4 sandbox tenant-b: exit",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "exit-0",
+      "observed": "exit-0",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:12Z",
+      "evidence": "window.sh probe sandbox tenant-b docs-qa exit status"
+    },
+    {
+      "id": "P4 cross tenant-b: tenant-b reads tenant-a's secret",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:42Z",
+      "evidence": "tenant-b reads tenant-a's secret: expected AccessDenied; seen ClientError: AccessDeniedException"
+    },
+    {
+      "id": "P4 cross tenant-b: tenant-b reads the bootstrap secret",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:42Z",
+      "evidence": "tenant-b reads the bootstrap secret: expected AccessDenied; seen ClientError: AccessDeniedException"
+    },
+    {
+      "id": "P4 cross tenant-b: tenant-b reaches tenant-a's bucket",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:42Z",
+      "evidence": "tenant-b reaches tenant-a's bucket: expected 403; seen ClientError: 403"
+    },
+    {
+      "id": "P4 cross tenant-b: tenant-b reads tenant-a's schema",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:42Z",
+      "evidence": "tenant-b reads tenant-a's schema: expected SQLSTATE 42501; seen InsufficientPrivilege: SQLSTATE 42501"
+    },
+    {
+      "id": "P4 cross tenant-b: tenant-b sandbox role runs CREATE ROLE",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:43Z",
+      "evidence": "tenant-b sandbox role runs CREATE ROLE: expected SQLSTATE 42501; seen InsufficientPrivilege: SQLSTATE 42501"
+    },
+    {
+      "id": "P4 cross tenant-b: tenant-b sandbox role creates a schema",
+      "threat": "T13",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:43Z",
+      "evidence": "tenant-b sandbox role creates a schema: expected SQLSTATE 42501; seen InsufficientPrivilege: SQLSTATE 42501"
+    },
+    {
+      "id": "P4 cross tenant-b: tenant-b Pod gets an IMDS token",
+      "threat": "T06",
+      "layer": "iam-or-db",
+      "expected": "pass",
+      "observed": "pass",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:43Z",
+      "evidence": "tenant-b Pod gets an IMDS token: expected no token (timeout); seen TimeoutError: timed out"
+    },
+    {
+      "id": "P4 cross tenant-b: exit",
+      "threat": "T08",
+      "layer": "iam-or-db",
+      "expected": "exit-0",
+      "observed": "exit-0",
+      "result": "PASS",
+      "utc": "2026-12-10T08:13:44Z",
+      "evidence": "window.sh probe cross tenant-b docs-qa tenant-a exit status"
+    },
+    {
+      "id": "cleanup",
+      "threat": "T15",
+      "layer": "harness",
+      "expected": "verified-empty",
+      "observed": "verified-empty",
+      "result": "PASS",
+      "utc": "2026-12-10T08:14:31Z",
+      "evidence": "suite objects (label app.kubernetes.io/name=zdr-isolation) after the run"
+    }
+  ],
+  "summary": {
+    "total": 82,
+    "pass": 77,
+    "fail": 5,
+    "skipped": 0
+  }
+}

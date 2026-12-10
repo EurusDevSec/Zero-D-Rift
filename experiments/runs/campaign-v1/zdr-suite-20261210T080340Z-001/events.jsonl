@@ -1,0 +1,3 @@
+{"schema_version":"1.0","run_id":"zdr-suite-20261210T080340Z-001","event_at_utc":"2026-12-10T08:04:05.982Z","event_type":"preflight","source":"harness","status":"clock checked; state cold_request PASS","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-suite-20261210T080340Z-001","event_at_utc":"2026-12-10T08:04:06.736Z","event_type":"t0","source":"harness","status":"suite started","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-suite-20261210T080340Z-001","event_at_utc":"2026-12-10T08:14:31.353Z","event_type":"end","source":"harness","status":"suite finished exit=2","evidence_ref":"","synthetic":false}

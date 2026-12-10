@@ -1,0 +1,9 @@
+{
+  "checks": {
+    "argocd_seen": "PASS",
+    "app_ready": "PASS",
+    "db_query": "PASS",
+    "cleanup": "PASS"
+  },
+  "metrics": {}
+}
