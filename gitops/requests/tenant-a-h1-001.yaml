@@ -1,7 +1,0 @@
-apiVersion: kro.run/v1alpha1
-kind: RAGSandbox
-metadata:
-  name: h1-001
-  namespace: tenant-a
-spec:
-  bootstrapAttempt: 0
