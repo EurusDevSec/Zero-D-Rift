@@ -1,0 +1,59 @@
+{
+  "experiment_id": "ISOLATION_SUITE",
+  "run_id": "zdr-suite-20261210T093252Z-002",
+  "campaign_id": "campaign-v1",
+  "trial_number": 2,
+  "official": true,
+  "warmup": false,
+  "window_id": "P9-L3-20261210-01",
+  "window_trial_position": 25,
+  "clock_skew_s": 0,
+  "source": {
+    "commit_sha": "c60be85035bfd048881c0808dbc94c132063a8eb",
+    "git_dirty": false,
+    "versions": {
+      "rag-sandbox": "rag-sandbox@sha256:850c77c200a798b5706ce56c7878164d4887fcf3661bbec91b2d8564df735263",
+      "batch-training": "batch-training@sha256:d2bb517d884710dd269285773b6fd5de74b631a4faafdb2fd2a3c0020cbb470e"
+    },
+    "charts": {
+      "crossplane": "2.4.3",
+      "kro": "0.9.4",
+      "kyverno": "3.10.0",
+      "keda": "2.21.1",
+      "karpenter": "1.15.3",
+      "prometheus": "30.0.1",
+      "opencost": "2.5.35"
+    },
+    "providers": {
+      "provider-family-aws": "sha256:ea0d1ff932c78d5a6ef34d6ca1c83a5e6a304173b0735a05fee389f82db25f92",
+      "provider-aws-s3": "sha256:4e6277277e91672d4a8b444f98b22723b4ca984d2e5845042188f429807919bd",
+      "provider-aws-ec2": "sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c"
+    }
+  },
+  "environment": {
+    "account_alias": "zdr-sandbox",
+    "region": "us-east-1",
+    "az": null,
+    "cluster_alias": "zdr-eks",
+    "tenant_alias": "none",
+    "kubernetes_version": "v1.35.9-eks-91f89a9"
+  },
+  "preflight": {
+    "state_class": "cold_request",
+    "checks": {
+      "no_trial_ragsandbox": "PASS",
+      "no_trial_batchtrainingjob": "PASS",
+      "no_trial_request_on_main": "PASS"
+    },
+    "result": "PASS"
+  },
+  "preflight_at_utc": "2026-12-10T09:33:15.130Z",
+  "workload": {
+    "blueprint": "isolation-suite",
+    "profile_id": "p5-suite"
+  },
+  "suite_run_id": "P9-L3-20261210-01-suite",
+  "automated_actions_count": 0,
+  "manual_interactions": 0,
+  "commands_count": 1
+}

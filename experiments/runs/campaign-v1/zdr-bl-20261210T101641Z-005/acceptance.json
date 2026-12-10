@@ -1,0 +1,10 @@
+{
+  "checks": {
+    "sheet_rows": "PASS",
+    "sheet_result": "PASS",
+    "app_ready": "PASS",
+    "db_query": "PASS",
+    "sheet_inventory_clean": "PASS"
+  },
+  "metrics": {}
+}

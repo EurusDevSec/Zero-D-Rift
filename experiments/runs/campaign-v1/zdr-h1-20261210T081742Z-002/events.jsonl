@@ -1,0 +1,7 @@
+{"schema_version":"1.0","run_id":"zdr-h1-20261210T081742Z-002","event_at_utc":"2026-12-10T08:18:05.288Z","event_type":"preflight","source":"harness","status":"clock checked; state cold_request PASS","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h1-20261210T081742Z-002","event_at_utc":"2026-12-10T08:18:18.470Z","event_type":"request_pushed","source":"git","status":"pushed","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h1-20261210T081742Z-002","event_at_utc":"2026-12-10T08:18:21.672Z","event_type":"t0","source":"argocd","status":"revision first reported","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h1-20261210T081742Z-002","event_at_utc":"2026-12-10T08:18:40.582Z","event_type":"app_ready","source":"kubernetes","status":"ACTIVE, available=1","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h1-20261210T081742Z-002","event_at_utc":"2026-12-10T08:19:20.771Z","event_type":"db_query_pass","source":"probe","status":"independent probe PASS","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h1-20261210T081742Z-002","event_at_utc":"2026-12-10T08:19:20.771Z","event_type":"end","source":"harness","status":"later of app_ready and db_query_pass","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h1-20261210T081742Z-002","event_at_utc":"2026-12-10T08:20:24.031Z","event_type":"cleanup_done","source":"harness","status":"request pruned, cleanup Job complete","evidence_ref":"","synthetic":false}

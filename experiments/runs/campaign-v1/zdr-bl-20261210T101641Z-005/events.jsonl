@@ -1,0 +1,6 @@
+{"schema_version":"1.0","run_id":"zdr-bl-20261210T101641Z-005","event_at_utc":"2026-12-10T10:17:08.134Z","event_type":"preflight","source":"harness","status":"clock checked; state cold_request PASS","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-bl-20261210T101641Z-005","event_at_utc":"2026-12-10T10:18:05Z","event_type":"t0","source":"operator","status":"step 1 started (sheet)","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-bl-20261210T101641Z-005","event_at_utc":"2026-12-10T10:20:13Z","event_type":"app_ready","source":"operator","status":"readiness pass (sheet)","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-bl-20261210T101641Z-005","event_at_utc":"2026-12-10T10:20:13Z","event_type":"db_query_pass","source":"operator","status":"independent DB query pass (sheet)","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-bl-20261210T101641Z-005","event_at_utc":"2026-12-10T10:20:13Z","event_type":"end","source":"operator","status":"later of readiness and DB query","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-bl-20261210T101641Z-005","event_at_utc":"2026-12-10T10:21:12Z","event_type":"cleanup_done","source":"operator","status":"inventory clean (sheet)","evidence_ref":"","synthetic":false}

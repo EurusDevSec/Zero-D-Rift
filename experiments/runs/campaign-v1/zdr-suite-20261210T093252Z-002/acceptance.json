@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "suite": "FAIL:exit=2"
+  },
+  "metrics": {
+    "cases": {
+      "total": 82,
+      "pass": 82,
+      "fail": 0,
+      "skipped": 0
+    }
+  }
+}
