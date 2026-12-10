@@ -61,10 +61,35 @@ The Bills reading replaces them here; §6 itself is not edited.
 
 | Read | Value |
 |---|---|
-| Bills reading (owner, date) | PENDING |
-| Gross for 09/12 windows | PENDING |
-| Remaining envelope after P8 | PENDING |
-| P9 go/no-go against the proposed 17 USD cap | unchanged until the reading |
+| Bills reading (owner, date) | Bills page, December 2026, read by the owner 10/12 about 04:37Z: net charges 0.00 USD, credits applied 21.19 USD |
+| Gross for 09/12 windows | 2.17 USD: 21.19 now minus 19.02 on 08/12 (a remainder, not a per-window reading) |
+| Estimate for the same windows | about 2.8 USD (1.9 + 0.9) |
+| Remaining envelope after P8 | about 76 USD (100 − 2.39 to 27/11 − 21.19 for December) |
+| P9 go/no-go against the proposed 17 USD cap | go: 17 USD leaves about 59 USD for P10–P11 |
+
+Per service, credits applied (USD):
+
+| Service | 08/12 | 10/12 | Change |
+|---|---|---|---|
+| EC2 | 10.91 | 11.86 | 0.95 |
+| EKS | 5.61 | 6.08 | 0.47 |
+| CloudWatch | 0.65 | 1.16 | 0.51 |
+| RDS | 1.11 | 1.26 | 0.15 |
+| VPC | 0.56 | 0.61 | 0.05 |
+| Data transfer | 0.13 | 0.16 | 0.03 |
+| Secrets Manager | 0.05 | 0.06 | 0.01 |
+| S3 | 0.00 | 0.00 | 0.00 |
+| **Total** | **19.02** | **21.19** | **2.17** |
+
+Limits of this reading:
+- Bills gives one figure per service per month. The change since 08/12 cannot be split between window -01 and
+  window -02, and may still hold a part of 07/12 if the 08/12 reading lagged.
+- Bills may lag up to a day; window -02 ended 15:11Z on 09/12, about 13.5 h before this reading.
+- The 2.17 USD is below the 2.8 USD estimate, so the stack rate of about 0.5 USD/h in freeze record §6 is, if
+  anything, high. §6 keeps it; the P9 plan stays on the safe side.
+- CloudWatch rose 0.51 USD, about as much as EKS. Not split further; checked again after P9-1.
+
+No Cost Explorer API was used.
 
 ## Approval of this addendum
 

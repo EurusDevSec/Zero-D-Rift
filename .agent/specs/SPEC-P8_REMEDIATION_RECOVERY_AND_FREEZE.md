@@ -504,7 +504,11 @@ shared database; a snapshot or instance without the recovery prefix.
 
 - [ ] Acceptance audit in `docs/evidence/p8/`: scenario → evidence, the spike
       result and the ADRs, limits.
-- [ ] Delayed inventory and billing for every window; ledger updated.
+- [x] Delayed inventory and billing for every window; ledger updated.
+      **Closed 10/12:** windows 05/12 (idle incident) and 07/12: delayed inventory CLEAN and Bills read 08/12
+      (`P8_L3_WINDOW_20261207.md`); windows -01 and -02 of 09/12: delayed inventory CLEAN 04:38Z and 04:40Z, Bills
+      read 10/12, change 2.17 USD (`P8-T4.2_PILOT_BASELINE_20261209.md`, freeze addendum A4). December credits
+      21.19 USD, net 0.00; P8 total about 5.2–6.6 USD under the 8 USD cap, incident outside it; about 76 USD left.
 - [ ] Independent review by the second agent, including the freeze record.
 - [ ] Owner teach-back on §7; learning status from demonstration only.
 
