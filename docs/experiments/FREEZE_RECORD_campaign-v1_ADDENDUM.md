@@ -187,3 +187,80 @@ chat: should the three gaps be accepted as a recorded deviation from §8; answer
 
 Owner approval of A5–A6: **approved, 2026-12-10T05:42:34Z**. Answer, verbatim (option chosen on the question to approve
 A5 and push the branch): "Duyệt, push PR (Recommended)". A5–A6 change documents only, so no new tag.
+
+## A7. Suite reads its own output by path (window P9-1, 10/12): `campaign-v1.2`
+
+A7 is the first change after official trials began. It is written here, not in a new freeze record, because it
+touches only the isolation suite's final read and one stale runbook line. No H1–H6 code path changes.
+
+**What happened.** `experiments/run_trial.sh` exports `MSYS_NO_PATHCONV=1` and calls the suite with
+`OUT="$B/acceptance-suite.json"`, an absolute MSYS path (`/r/...`). `finish()` in `tests/isolation/run.sh` wrote
+`$OUT` with a shell redirect (bash opens it, fine), then read it back with `jq ... "$OUT"`. Native jq on Git for
+Windows gets the unconverted `/r/...` path and cannot open it. The first read (the summary line) exits 2, and
+`set -e` ends the suite there with exit 2, after every case and the cleanup check had already passed. Suite 2 in
+P9-1 (`zdr-suite-20261210T093252Z-002`) shows it: 82/82 enforced cases PASS, 0 skipped, last line of `suite.log`
+`jq: error: Could not open file /r/...acceptance-suite.json`, bundle `FAILED_ACCEPTANCE` (`suite FAIL:exit=2`). The
+P9-1 evidence names the second read (the eks "skipped == 0" check); it has the same fault and was never reached.
+
+**Change.**
+
+| File | Change | Blob before → after |
+|---|---|---|
+| `tests/isolation/run.sh` | the two `jq` reads in `finish()` take `< "$OUT"` (stdin) instead of a path argument | `42c2494ffa91` → `6e017b818eaf` |
+| `docs/runbooks/BASELINE_RAG_MANUAL.md` | line 206: `window.sh` accepts run ids up to `P9-L3-*` (A1), not `P7-L3-*`. Text only; no command changes | `dbd6bef780ae` → `8df645fbb28a` |
+| `tests/isolation/finish_out_path_offline.sh` | new offline test | new |
+
+The test takes `finish()` verbatim from `run.sh` and runs it with an absolute POSIX `OUT` and
+`MSYS_NO_PATHCONV=1`. Three cases: all PASS gives `RESULT: PASS`; a skipped case in eks mode still fails; a failed
+case still fails. Result after the fix: 3/3 PASS. Mutation check: with the pre-A7 `run.sh` (`RUN_SH=<old copy>`) all
+3 fail on Git for Windows, each with exit 2 at the summary read, as suite 2 did. The test runs `finish()` under
+`set -e`, like `run.sh`. On
+Linux or macOS the path form is harmless, so the test passes there before and after.
+
+**Same bug class elsewhere (sweep, 10/12).** Every frozen script that `run_trial.sh` runs for P9-2 to P9-4 was read
+for a native `jq`, `python`, `terraform`, `kubectl -f` or `aws file://` given an absolute MSYS path:
+`run_trial.sh` (all `python` calls use `cygpath -m`; jq reads use stdin or write by redirect),
+`gitops/tests/batch-suite.sh` (converts `OUT` with `cygpath -m`, line 39), `experiments/lib/collect_timeline.sh`
+(`pyp`), `experiments/drift/observe.sh` and `mutate.sh` (`wp`, stdin), `experiments/recovery/recover.sh` (stdin),
+`infra/p4-window/window.sh`, `infra/p6-window/window.sh`, `infra/p8-window/drift-lab.sh`, `recovery-lab.sh`
+(relative `TF=infra/terraform`; no file path to a native tool), and `BASELINE_BATCH_MANUAL.md` (already
+`cygpath -m` for the `file://` user data). No other match. `finish()` was the only place.
+
+**Unchanged.** Runner `da4993621016`, the contract, every target, timeout and sample, the analysis, the cost
+calculator, the profile, the pair mapping, the H1–H6 code paths and `BASELINE_BATCH_MANUAL.md` /
+`BASELINE_INTERACTION_SHEET.md`. Only `ISOLATION_SUITE` calls `finish()`. RAG manual baseline runs n=1–5 typed on
+10/12 followed the same commands; line 206 is an explanation under step 8, not a command.
+
+**Tag and campaign name.** The merge commit that holds A7 gets the annotated tag **`campaign-v1.2`**, on the owner's
+instruction after merge, the same way as `campaign-v1.1`. From then on the gate read (A5) is
+`git diff --stat campaign-v1.2 HEAD -- …` and must print nothing. The manifests keep `CAMPAIGN=campaign-v1`:
+- A1 set the rule: a version tag that fixes a harness defect without touching the contract keeps the campaign name.
+- Every manifest already records its Git revision, so a reader can tell which trials ran on `campaign-v1.1` and
+  which on `campaign-v1.2`.
+- The P9-1 H1 and RAG manual trials used no code that A7 changes. Splitting the campaign would cut one dataset in two
+  for a change that cannot move any of their numbers.
+- EXPERIMENT_PLAN §11 asks for a new contract or dataset version only when an exclusion reason appears after
+  collection. A7 adds no exclusion reason.
+
+**Suite rerun.** One official suite (×1) runs at the start of P9-2, right after `up.sh` and the suite control phase,
+on `campaign-v1.2`. It is the suite trial the analysis counts.
+
+**Suite 1 and suite 2 classification.** Owner decision, 2026-12-10T11:40:49Z, option chosen in chat on the question how to record
+suite 2: "Loại, ghi lỗi pipeline (Recommended)".
+
+| Trial | Window | Classification | Reason |
+|---|---|---|---|
+| suite 1 `zdr-suite-20261210T080340Z-001` | P9-1 | EXCLUDED `OPERATOR_PROTOCOL_VIOLATION` | control file passed as `/c/...` by the operator; owner approval 08:50:25Z "Duyệt, MFA xong"; audit record: P9-1 evidence, deviation 3 |
+| suite 2 `zdr-suite-20261210T093252Z-002` | P9-1 | EXCLUDED `EVIDENCE_PIPELINE_FAILURE` | the harness could not read its own output file (this A7); not the system under test. Its 82/82 case results are cited as supporting evidence only |
+| suite 3 | P9-2 | the counted suite trial | rerun on `campaign-v1.2` |
+
+The ledger reports the suite as attempted 3, included 1, excluded 2, each with its reason (EXPERIMENT_PLAN §11). Both
+exclusions are approved by the owner before primary analysis. The manifests are not edited; the analysis applies these
+codes from this record.
+
+## Approval of A7
+
+Owner approval of A7: **approved, 2026-12-10T11:40:49Z**. Option chosen in chat on the question to approve A7 (the `run.sh` stdin
+fix, the offline test, runbook line 206, the `campaign-v1.2` tag plan), the P9-2 request and the lessons, and push the
+branch: "Duyệt, push PR (Recommended)". The tag `campaign-v1.2` is created on the merge commit only after the owner
+merges and instructs it.

@@ -106,6 +106,31 @@ Each line: what went wrong → the rule that prevents it.
 - Before saying a background trial died, read its events file, not `ps` (09/12: Git Bash `ps` did not
   list a running trial; the extra launch was refused by preflight, as designed).
 
+### P9-1 (10/12): three operator errors and one harness defect, root-fixed before P9-2
+Three of the four were repeats of a lesson already written above. A lesson in this file is not enough; each now has
+a guard in code that refuses the wrong action.
+- **MSYS paths, again.** (a) Claude's gate helper exported `MSYS_NO_PATHCONV=1` for the whole script, which broke
+  `gitops/check.sh` (the 09/12 lesson above, repeated). (b) Claude passed the suite control file as `/c/...` to
+  `run_trial.sh`; native jq could not open it, and suite 1 was excluded as `OPERATOR_PROTOCOL_VIOLATION`.
+  (c) The frozen suite read its own `OUT` by path (`tests/isolation/run.sh` `finish()`), and suite 2 ended with exit 2
+  after 82/82 cases passed. Fixes: the gate helper unsets the variable; `q.sh` converts every absolute path argument
+  with `cygpath -m` and refuses a missing file before it takes a position (G2, G3); `finish()` reads `OUT` from stdin
+  (addendum A7, tag `campaign-v1.2`, offline test `tests/isolation/finish_out_path_offline.sh`). A sweep of every frozen
+  script the runner calls found no other match. **Rule:** in any script that may run under `MSYS_NO_PATHCONV=1`, a
+  native tool (jq, python, terraform, aws `file://`) gets a file through stdin or a `cygpath -m` path, never a raw
+  `/c/`, `/r/` or `/tmp/` path; a new script of that kind gets an offline test with an absolute path under that variable.
+- **Never pipe the queue.** `q.sh ... | head -0` killed the queue by SIGPIPE after it had taken position 2. `q.sh`
+  now refuses a pipe on stdout (G1); its output always goes to a file.
+- **MFA refresh = remove the cache first.** A refresh at 09:31 did nothing: with more than 15 min left the AWS CLI
+  reused the cached session. The only refresh command given to the owner is the canonical pair:
+  `rm -f ~/.aws/cli/cache/*.json`, then
+  `aws sts get-caller-identity --profile zdr-bootstrap --query Arn --output text | sed -E 's/[0-9]{12}/<ACCOUNT>/'`
+  (`zdr-tf` wraps `zdr-bootstrap` through `credential_process`). Never a `zdr-tf`-only command.
+- **`run.tfvars` belongs to the window.** The gate helper now stops unless `run_id` and `expires_at` in the
+  git-ignored `run.tfvars` equal the window's `window.env`.
+- **Tear down right after the last trial**, then write the evidence (P9-1 ended 2 h before its hard end; the evidence
+  needs no cluster).
+
 ### Process
 - **Re-read the SPEC checklist before saying a step is not needed** (07/12: Claude said the M1 trial
   was unnecessary; SPEC P8-T2 C required it).
