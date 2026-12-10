@@ -31,7 +31,7 @@ cd "$(dirname "$0")/../.."
 MODE="${MODE:?MODE=eks|kind}"; CTX="${CTX:?CTX=<kubectl context>}"
 # Every record carries mode and run id; `report` refuses rows of another run.
 if [[ "$MODE" == eks ]]; then
-  [[ "${RUN_ID:-}" =~ ^P[6-8]-L3-[0-9]{8}-[0-9]{2}$ ]] || { echo "FAIL  export RUN_ID=P<6-8>-L3-YYYYMMDD-NN"; exit 2; }
+  [[ "${RUN_ID:-}" =~ ^P[6-9]-L3-[0-9]{8}-[0-9]{2}$ ]] || { echo "FAIL  export RUN_ID=P<6-9>-L3-YYYYMMDD-NN"; exit 2; }
 else RUN_ID="${RUN_ID:-kind-local}"; fi
 export RUN_ID
 OUT="${OUT:-batch-acceptance.json}"

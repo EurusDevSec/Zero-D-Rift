@@ -131,6 +131,14 @@ a guard in code that refuses the wrong action.
 - **Tear down right after the last trial**, then write the evidence (P9-1 ended 2 h before its hard end; the evidence
   needs no cluster).
 
+### P9-2 (10/12): a sweep limited to one folder missed the same bug
+A1 widened the run-id guard to P9 in five `infra/` scripts; `gitops/tests/batch-suite.sh` kept `^P[6-8]`, so the H2
+warm-up in P9-2 stopped at the runner preflight (`queue_empty=FAIL`). Even the A7 sweep read `batch-suite.sh`, but only
+for the path bug. Fixed as addendum A8 (tag `campaign-v1.3`, offline test `gitops/tests/batch_suite_runid_offline.sh`).
+**Rule:** a sweep for a bug class covers the whole tree (`infra gitops workloads experiments tests docs/runbooks`),
+every file type, and every bug class already found in the same campaign, not only the folder where the bug showed up.
+Before a window, every script the runner calls is run offline once with the window's own run id.
+
 ### Process
 - **Re-read the SPEC checklist before saying a step is not needed** (07/12: Claude said the M1 trial
   was unnecessary; SPEC P8-T2 C required it).

@@ -264,3 +264,51 @@ Owner approval of A7: **approved, 2026-12-10T11:40:49Z**. Option chosen in chat 
 fix, the offline test, runbook line 206, the `campaign-v1.2` tag plan), the P9-2 request and the lessons, and push the
 branch: "Duyệt, push PR (Recommended)". The tag `campaign-v1.2` is created on the merge commit only after the owner
 merges and instructs it.
+
+## A8. Batch suite refused P9 run ids (window P9-2, 10/12): `campaign-v1.3`
+
+**What happened.** In window `P9-L3-20261210-02`, after suite 3 passed, the H2 warm-up (position 2,
+`zdr-h2-20261210T125902Z-902`, `WARMUP=1`) stopped at the runner preflight (§4.2, state `batch_optimized`):
+`queue_empty=FAIL:FAIL  export RUN_ID=P<6-8>-L3-YYYYMMDD-NN`. The runner reads the queue with
+`gitops/tests/batch-suite.sh stats`, and that script's eks run-id guard still accepted only P6–P8. A1 widened the
+same guard in five `infra/` scripts and missed this one, because the A1 sweep covered `infra/` only. Every H2, H5 pair
+and batch baseline preflight calls it, so no batch trial of any kind could start in P9. No official batch trial ran
+before the fix; the warm-up bundle keeps its code `SAFETY_ABORT_BEFORE_T0`.
+
+**Change.**
+
+| File | Change | Blob before → after |
+|---|---|---|
+| `gitops/tests/batch-suite.sh` | line 34: `^P[6-8]-L3-…` → `^P[6-9]-L3-…` (P9 only, as A1) | `3cc9282032f7` → `1d5b9ebfe56d` |
+| `gitops/tests/batch_suite_runid_offline.sh` | new offline test | new |
+
+The test runs the suite in eks mode with no phase, so an accepted id ends at the usage text before any kubectl call.
+Eight cases: P6, P8 and P9 window ids accepted; P5, P10, a short date, an L2 id and an empty id refused. Result 8/8
+PASS. Mutation check: with the pre-A8 file (`SUITE=<old copy>`) the P9 case fails (7/8).
+
+**Same bug class (sweep of the whole tree, 10/12).** Every run-id guard in `infra`, `gitops`, `workloads`,
+`experiments`, `tests` and `docs/runbooks`, in shell, Python and YAML, was read for a range that stops below P9:
+- `infra/p4-window/window.sh` `P[4-9]`, `infra/p6-window/window.sh` `P[6-9]`;
+- `infra/p8-window/down.sh`, `drift-lab.sh`, `recovery-lab.sh` `P[89]`;
+- `experiments/run_trial.sh` `P[0-9]+`, `collect_timeline.sh` and `export_metrics.sh` any id;
+- no Kyverno or RGD rule matches a run-id pattern.
+No other match. `batch-suite.sh` was the only place.
+
+**Why in the window.** SPEC-P9 D3 says a harness defect is fixed in a new campaign version, not inside the run. The
+owner chose to make that new version now, inside P9-2, and not to tear down and repeat the window:
+- no official batch trial had started, so all twenty H2 trials and every H5 pair run on one code version;
+- suite 3, the only official trial of this window so far, does not call `batch-suite.sh`;
+- after the merge the gate's Git steps run again against the new tag before the next trial.
+
+**Unchanged.** Runner `run_trial.sh`, the contract, every target, timeout and sample, the analysis, the cost
+calculator, the profile, the pair mapping and every H1–H6 code path. `batch-suite.sh` changes on one line, the guard.
+
+**Tag and campaign name.** The merge commit gets the annotated tag **`campaign-v1.3`** after the owner merges and
+instructs it. The gate read (A5) becomes `git diff --stat campaign-v1.3 HEAD -- …`. Manifests keep
+`CAMPAIGN=campaign-v1`, by the A1 and A7 rule: the guard cannot move any number.
+
+## Approval of A8
+
+Owner decision, **2026-12-10T13:02:30Z** (UTC time Claude recorded the answer): option chosen in chat on the question to fix the
+guard tonight inside P9-2 or tear down and run batch the next day: "Sửa ngay tối nay". That option named the A8
+change, the offline test, the owner's merge, the tag `campaign-v1.3` and a fresh gate before the next trial.
