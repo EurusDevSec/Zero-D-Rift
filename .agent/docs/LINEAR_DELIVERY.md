@@ -93,7 +93,14 @@ lab session of up to about a day, with lettered parts inside it, not more issues
 | [DRF-94](https://linear.app/zero-door/issue/DRF-94) | P8 | P8-T3 — RDS data recovery; sub-tasks DRF-95 (T3.1), DRF-96 (T3.2) |
 | [DRF-97](https://linear.app/zero-door/issue/DRF-97) | P8 | P8-T4 — Harness, pilot và freeze; sub-tasks DRF-98 (T4.1), DRF-99 (T4.2), DRF-100 (T4.3) |
 | [DRF-101](https://linear.app/zero-door/issue/DRF-101) | P8 | P8-T5 — Nghiệm thu P8 |
-| DRF-26..33 | P9–P11 | Outline issues, cancelled by the owner on 02/12/2026 before their gates; outcomes stay in ver3 §12 and ROADMAP; P9-T/P10-T/P11-T issues are created at each SPEC approval |
+| DRF-26, DRF-27, DRF-28 | P9 | Outline issues, cancelled 02/12/2026; marked superseded 10/12 by the P9-T tasks below (SPEC-P9 approved 10/12) |
+| [DRF-102](https://linear.app/zero-door/issue/DRF-102) | P9 | P9-T1 — Hợp đồng P9: SPEC, D1–D16, runbook window và cổng chiến dịch; no sub-tasks |
+| [DRF-103](https://linear.app/zero-door/issue/DRF-103) | P9 | P9-T2 — Window P9-1: RAG (H1 ×20, suite, RAG gõ tay ×5, includeIdle); no sub-tasks |
+| [DRF-104](https://linear.app/zero-door/issue/DRF-104) | P9 | P9-T3 — Window batch: H2 ×20, scale-down và cặp H5; sub-tasks DRF-105 (T3.1, P9-2), DRF-106 (T3.2, P9-3), DRF-107 (T3.3, P9-R if triggered) |
+| [DRF-108](https://linear.app/zero-door/issue/DRF-108) | P9 | P9-T4 — Window P9-4: H4 ×20 (M3) và H6 ×5; no sub-tasks |
+| [DRF-109](https://linear.app/zero-door/issue/DRF-109) | P9 | P9-T5 — Analysis, Bills append và chốt dataset (12/12); no sub-tasks |
+| [DRF-110](https://linear.app/zero-door/issue/DRF-110) | P9 | P9-T6 — Nghiệm thu P9: evidence, review độc lập, teach-back P7–P9 |
+| DRF-29..33 | P10–P11 | Outline issues, cancelled by the owner on 02/12/2026 before their gates; outcomes stay in ver3 §12 and ROADMAP; P10-T/P11-T issues are created at each SPEC approval |
 
 ## Phase gate checklist (run when the owner approves a phase SPEC)
 
