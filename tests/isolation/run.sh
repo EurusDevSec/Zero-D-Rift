@@ -210,9 +210,9 @@ finish() {
                    fail:([$c[]|select(.result=="FAIL")]|length),
                    skipped:([$c[]|select(.result|startswith("SKIPPED"))]|length)}}' > "$OUT"
     echo
-    jq -r '.summary | "total \(.total), pass \(.pass), fail \(.fail), skipped \(.skipped)"' "$OUT"
+    jq -r '.summary | "total \(.total), pass \(.pass), fail \(.fail), skipped \(.skipped)"' < "$OUT"
     if (( bad )); then echo "RESULT: FAIL ($1, $OUT)"; exit 1; fi
-    if [[ "$MODE" == eks && "$(jq '.summary.skipped' "$OUT")" != 0 ]]; then echo "RESULT: FAIL (skipped cases in eks mode)"; exit 1; fi
+    if [[ "$MODE" == eks && "$(jq '.summary.skipped' < "$OUT")" != 0 ]]; then echo "RESULT: FAIL (skipped cases in eks mode)"; exit 1; fi
     echo "RESULT: PASS ($1, $OUT)"; exit 0
 }
 
