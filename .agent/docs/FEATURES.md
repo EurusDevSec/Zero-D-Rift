@@ -14,7 +14,7 @@ This is a lightweight routing index. Dates, status, and exit criteria live in
 | BatchTrainingJob golden path | P6 | Not yet specified | Create near end of P5 |
 | Cost observability | P7 | Not yet specified | Create near end of P6 |
 | Drift and data recovery | P8 | Not yet specified | Create near end of P7 |
-| Official experiment campaign | P9 | Not yet specified | Create near end of P8 |
+| Official experiment campaign | P9 | Candidate 10/12, waiting for owner approval | `../specs/SPEC-P9_OFFICIAL_CAMPAIGN.md` |
 | Release candidate and defense | P10/P11 | Not yet specified | Create after dataset freeze |
 
 Do not generate all future specs in advance. That would duplicate the roadmap
