@@ -4,7 +4,7 @@ status: LIVE (append only; SPEC-P7 D10)
 issue: DRF-87 (P7-T3)
 basis: gross before credits, account-wide, us-east-1, read by the owner on the Billing console
 cap: 100 USD gross for the project (COST_PLAN §4); phase caps in each SPEC
-last_reading: 2026-11-27 (November gross 2.39 USD)
+last_reading: 2026-12-10 (December gross 21.19 USD; November read to 27/11, 2.39 USD)
 ---
 
 # Cost ledger
@@ -62,3 +62,50 @@ Estimates inside the combined row, from the evidence, **not readings**:
 |---|---|---|
 | 30/11 | P7 + P8 window (29/11): gross by service, the share by difference, and computed variable compute versus billed EC2 batch | owner reads; Claude records |
 | 03/12 onward | P9 campaign windows, one row each, plus the delayed-billing append (ROADMAP gate 7) | same |
+
+## 5. December 2026 (appended 10/12)
+
+The 29/11 "P7 + P8 (joint)" row in §2 and the 30/11 and "03/12 onward" rows in §4 did not take place as planned: P7 ran
+on 02/12, and P8 ran windows on 05/12 (left running until 07/12, the cost incident), 07/12 and 09/12 (two). November
+after 27/11 was not read again; no window ran between 27/11 and 02/12.
+
+### 5.1 Readings (account-wide, December to date)
+
+| Read on | Period | Gross USD | Source | Evidence |
+|---|---|---:|---|---|
+| 2026-12-07 | December to date | 11.25 (not final; EC2 6.61, EKS 3.57, RDS 0.64, VPC 0.35, Data Transfer 0.06, Secrets 0.02) | billing page, credits | `docs/evidence/p8/P8_L3_WINDOW_20261207.md`, incident section |
+| 2026-12-08 | December to date | **19.02** | Bills, credits applied | `docs/evidence/p8/P8_L3_WINDOW_20261207.md`, "Bills read 08/12" |
+| 2026-12-10 | December to date | **21.19** | Bills, credits applied | `docs/experiments/FREEZE_RECORD_campaign-v1_ADDENDUM.md` A4 |
+
+Service tables (credits applied, gross before credits; net charges 0.00):
+
+| Read on | EKS | EC2 (mixed) | RDS | CloudWatch | VPC | Data Transfer | Secrets, S3 | **Total** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-08 | 5.61 | 10.91 | 1.11 | 0.65 | 0.56 | 0.13 | 0.05 | **19.02** |
+| 2026-12-10 | 6.08 | 11.86 | 1.26 | 1.16 | 0.61 | 0.16 | 0.06 | **21.19** |
+| Change | 0.47 | 0.95 | 0.15 | 0.51 | 0.05 | 0.03 | 0.01 | **2.17** |
+
+CloudWatch appears for the first time in December. The §2 category map has no line for it; it is logging, which ver3 §8.4 lists with RDS, storage and network.
+
+### 5.2 By window (gross USD)
+
+Only the 09/12 row is read by difference. The other December rows share one month total and are split with
+estimates, so they are labelled.
+
+| Window | USD | Status | Cap |
+|---|---:|---|---:|
+| P7 `P7-L3-20261202-01` (02/12) | about 1.4 | estimate: computed 1.435, logging and other not included | P7 2 (D12) |
+| P8 `P8-L3-20261205-01` (05/12), intended part | about 1–2 | owner decision 07/12 | P8 8 |
+| P8 `P8-L3-20261207-01` (07/12) | about 1.4–2.4 | estimate: 4.2 h at 0.34 USD/h (P7 measured, SPEC-P8 §11) up to the 07/12 evidence figure 2.0–2.4 (0.45 USD/h runbook rate plus labs) | P8 8 |
+| P8 `P8-L3-20261209-01` and `-02` (09/12) | **2.17** | `READ` by difference 21.19 − 19.02 | P8 8 |
+| Idle overrun 05–07/12 (cost incident) | about 13–15 | remainder estimate: 21.19 − the rows above; not a bound | outside the P8 cap |
+| **December to date** | **21.19** | `READ` 10/12 | |
+
+P8 total against its cap: about 4.6–6.6 USD (1–2 + 1.4–2.4 + 2.17). Project to date: 2.39 (to 27/11) + 21.19 = about
+23.6 USD of the 100 USD cap; about 76 USD left.
+
+### 5.3 Next rows
+
+| When | Row | Who |
+|---|---|---|
+| day after each P9 window | Bills reading, the window's share by difference, computed variable compute versus EC2 | owner reads; Claude records |
