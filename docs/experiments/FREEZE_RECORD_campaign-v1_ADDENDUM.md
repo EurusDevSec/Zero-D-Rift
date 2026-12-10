@@ -245,8 +245,22 @@ instruction after merge, the same way as `campaign-v1.1`. From then on the gate 
 **Suite rerun.** One official suite (×1) runs at the start of P9-2, right after `up.sh` and the suite control phase,
 on `campaign-v1.2`. It is the suite trial the analysis counts.
 
-**Suite 1 and suite 2 classification.** Owner decision: OWNER_DECISION_PENDING
+**Suite 1 and suite 2 classification.** Owner decision, 2026-12-10T11:40:49Z, option chosen in chat on the question how to record
+suite 2: "Loại, ghi lỗi pipeline (Recommended)".
+
+| Trial | Window | Classification | Reason |
+|---|---|---|---|
+| suite 1 `zdr-suite-20261210T080340Z-001` | P9-1 | EXCLUDED `OPERATOR_PROTOCOL_VIOLATION` | control file passed as `/c/...` by the operator; owner approval 08:50:25Z "Duyệt, MFA xong"; audit record: P9-1 evidence, deviation 3 |
+| suite 2 `zdr-suite-20261210T093252Z-002` | P9-1 | EXCLUDED `EVIDENCE_PIPELINE_FAILURE` | the harness could not read its own output file (this A7); not the system under test. Its 82/82 case results are cited as supporting evidence only |
+| suite 3 | P9-2 | the counted suite trial | rerun on `campaign-v1.2` |
+
+The ledger reports the suite as attempted 3, included 1, excluded 2, each with its reason (EXPERIMENT_PLAN §11). Both
+exclusions are approved by the owner before primary analysis. The manifests are not edited; the analysis applies these
+codes from this record.
 
 ## Approval of A7
 
-OWNER_APPROVAL_PENDING
+Owner approval of A7: **approved, 2026-12-10T11:40:49Z**. Option chosen in chat on the question to approve A7 (the `run.sh` stdin
+fix, the offline test, runbook line 206, the `campaign-v1.2` tag plan), the P9-2 request and the lessons, and push the
+branch: "Duyệt, push PR (Recommended)". The tag `campaign-v1.2` is created on the merge commit only after the owner
+merges and instructs it.
