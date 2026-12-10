@@ -266,7 +266,8 @@ evidence.
       platform smoke and batch suite PASS already recorded. 10/12: P7 audit now 8/8 scenarios.
 - [ ] For P7 scenario 2 (not a condition of scenario 1): `export_metrics.sh` once
       with `includeIdle=true`, to see OpenCost's own idle row next to
-      `opencost_idle.py`.
+      `opencost_idle.py`. Owner 10/12: run it at the start of window P9-1, read only, before the first trial
+      (`FREEZE_RECORD_campaign-v1_ADDENDUM.md`).
 
 ## P8-T1 — Contract, decisions and the drift spike (6 h)
 
@@ -399,12 +400,14 @@ part C; no H4 dry trial before items (a)–(b) are approved.
       source; the writer recreates its schema on the same Terraform-owned source
       (Terraform `-replace` only if the source is in doubt); the next trial
       starts only when inventory shows no recovery-prefix leftovers.
-- [ ] kind rehearsal with two in-cluster PostgreSQL instances standing in for
+- [x] kind rehearsal with two in-cluster PostgreSQL instances standing in for
       "old" and "restored": the old one stays up and accepts connections; PASS
       only when the application itself reports the restored nonce, without a
       redeploy; verifier; RPO arithmetic. It proves nothing about RDS.
       Local, 03/12: rehearsed in Docker with three PostgreSQL servers, not in kind; open until the
-      owner accepts that (`docs/evidence/p8/P8-T3_LOCAL_20261203.md`).
+      owner accepts that (`docs/evidence/p8/P8-T3_LOCAL_20261203.md`). **Owner accepted the Docker rehearsal
+      in place of kind on 10/12**, answering "chấp nhận bản diễn tập recovery chạy bằng Docker với 3 PostgreSQL
+      thay cho kind không?" with "Nhận Docker".
 
 ### P8-T3.2 — L3 lab (4 h)
 

@@ -18,7 +18,7 @@ die() { echo "FAIL  $*"; exit 1; }
 a() { timeout 60 aws "$@" </dev/null 2>/dev/null | tr -d '\015'; }
 
 cmd_apps() {
-    [[ "${RUN_ID:-}" =~ ^P8-L3-[0-9]{8}-[0-9]{2}$ ]] || die "export RUN_ID=P8-L3-YYYYMMDD-NN (window request)"
+    [[ "${RUN_ID:-}" =~ ^P[89]-L3-[0-9]{8}-[0-9]{2}$ ]] || die "export RUN_ID=P<8-9>-L3-YYYYMMDD-NN (window request)"
     [[ "${EXPIRES_AT:-}" =~ ^[0-9-]{10}T[0-9:]{8}Z$ ]] || die "export EXPIRES_AT=YYYY-MM-DDTHH:MM:SSZ"
     local image acct src host master
     image="$(tr -d '\015\012 ' < infra/p8-window/recovery-image.txt)"
