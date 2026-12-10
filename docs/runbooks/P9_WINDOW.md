@@ -4,7 +4,8 @@
 > - **Để làm gì:** chạy các trial **chính thức** của `campaign-v1` (tag `campaign-v1.1`), mỗi window một lần dựng,
 >   một lần dọn, `RESULT: CLEAN` trong cùng session.
 > - **Đích đạt:** đủ số trial của từng window theo freeze §5, mọi bundle có hash, inventory CLEAN ngay và hôm sau.
-> - **Trạng thái:** mục 1 là mẫu đơn; mục 1b là đơn P9-1 đã điền, chờ bạn duyệt.
+> - **Trạng thái:** mục 1 là mẫu đơn; 1b là đơn P9-1 (đã chạy 10/12, evidence `P9-T2_WINDOW_20261210.md`); 1c là đơn
+>   P9-2, chờ bạn duyệt. Từ P9-2, cổng đọc tag `campaign-v1.2` (addendum A7).
 > - **Liên quan:** SPEC-P9 §5, §6, §10.2, D1–D16; freeze record `campaign-v1` và addendum A1–A6; EXPERIMENT_PLAN 0.3.0;
 >   `P8_PILOT_WINDOW.md` (cách chạy pilot); `P8_WINDOW_TEARDOWN.md` (dọn); `.agent/memory/cold_memory.md` "Window operations".
 
@@ -65,6 +66,53 @@ Envelope 100 USD:  còn khoảng 76 USD (Bills 10/12)
 Owner duyệt:       "Duyệt window P9-L3-20261210-01, trần 2,5 USD" (gõ trong chat)
 ```
 
+## 1c. Đơn P9-2 (batch, cặp 1–3), chờ bạn duyệt
+
+```
+WINDOW REQUEST — P9-2 (batch, cặp 1–3)
+RunId:             P9-L3-20261210-02
+Trước cổng:        bạn merge PR A7 (sửa suite), rồi bảo Claude gắn tag campaign-v1.2 lên merge commit
+Bắt đầu:           10/12 <HH:MM> Asia/Saigon do bạn chọn (đề xuất 19:45 = 12:45Z, sau khi có tag)
+Kết thúc cứng:     bắt đầu + 7,5 giờ (đề xuất 20:15Z = 03:15 Asia/Saigon); ExpiresAt = giờ này
+Freeze-new-create: trial nào có (phút dự kiến + 40) vượt kết thúc cứng thì không bắt đầu
+Nhắc dọn:          kết thúc cứng − 1 giờ; dọn ngay sau trial cuối, rồi mới viết evidence
+Teardown owner:    HoangLV; `bash infra/p8-window/down.sh`, rồi `RESULT: CLEAN` trong cùng session
+Người chạy:        Claude: cổng, dựng, queue, evidence, dọn. Bạn: MFA, gõ tay 3 arm BASELINE_BATCH_MANUAL.md
+Git revision:      origin/main có tag campaign-v1.2; SHA ghi ở cổng; KHÔNG sửa code trong window (D3)
+Cổng freeze:       A5 diff so với campaign-v1.2 rỗng; git status tests/runbooks rỗng; run.tfvars đúng RunId và ExpiresAt
+Plan:              base 96, plan_assert PASS (ADMIN_WINDOW P4_WINDOW P5_WINDOW P6_WINDOW)
+IAM:               role rộng (D14 hoãn); không đổi IAM
+Trial (CAMPAIGN=campaign-v1, q.sh của thư mục -02):
+  1  pha control suite, rồi `suite 3 <file control>`, OFFICIAL=1 (chạy lại suite trên v1.2, A7)  ≈ 22 phút
+  2  h2 902, WARMUP=1 (warm-up batch, không tính)                                                 ≈ 13
+  3  cặp p1: baseline_manual 1 batch <phiếu-1> p1 (tenant-a) → h2 1 p1                            ≈ 63
+  4  cặp p2: h2 2 p2 → baseline_manual 2 batch <phiếu-2> p2 (tenant-b)                            ≈ 63
+  5  cặp p3: baseline_manual 3 batch <phiếu-3> p3 (tenant-a) → h2 3 p3                            ≈ 63
+  6  h2 4 … h2 10, OFFICIAL=1 (chẵn tenant-b, lẻ tenant-a)                                         ≈ 91
+Ước tính:          6,5 giờ × ≈ 0,5 USD/giờ + 3 arm baseline ≈ 3,5 USD (SPEC §10.2 là 6,1 giờ, 3,3 USD; cộng suite)
+Trần window:       4,3 USD gross
+P9 đã tiêu:        khoảng 1,6 USD (P9-1, ước); trần P9 17 USD
+Envelope 100 USD:  còn khoảng 74 USD (76 trước P9, trừ P9-1 ước)
+Owner duyệt:       "Duyệt window P9-L3-20261210-02, trần 4,3 USD" (gõ trong chat)
+```
+
+Luật riêng của P9-2:
+- Mỗi arm baseline batch (50 phút) chỉ bắt đầu khi MFA còn ít nhất 3.300 s (`q.sh` tự chặn). Bạn làm mới MFA ngay sau
+  30 phút giữ node (bước 6), trước bước 7 của `BASELINE_BATCH_MANUAL.md`.
+- Arm của cặp p2 chạy ở `tenant-b`: ở bước 0 bạn gõ `T=tenant-b`.
+- Trial H2 sau một arm chờ cost window của arm đó đóng (§15.5); runner tự kiểm.
+- `q.sh` mới có 3 chặn lỗi: không cho pipe output (G1); tự đổi đường dẫn `/c/…` sang `C:/…` (G2); file phải tồn tại
+  trước khi lấy vị trí (G3).
+
+## 1d. Làm mới MFA (lệnh duy nhất đưa cho bạn)
+
+Chỉ khi không lệnh nào đang chạy. Bước `rm` là bắt buộc: còn trên 15 phút thì AWS CLI dùng lại phiên cũ (P9-1, 09:31).
+
+```bash
+rm -f ~/.aws/cli/cache/*.json
+aws sts get-caller-identity --profile zdr-bootstrap --query Arn --output text | sed -E 's/[0-9]{12}/<ACCOUNT>/'
+```
+
 ## 2. Việc trước window (không AWS)
 
 | # | Việc | Ai | Xong khi |
@@ -82,11 +130,11 @@ Chạy ở bản checkout chính, sau `git fetch`:
 
 ```bash
 git fetch -q origin && git checkout -q main && git merge -q --ff-only origin/main && git rev-parse --short HEAD
-git diff --stat campaign-v1.1 HEAD -- infra gitops ':!gitops/requests' workloads experiments ':!experiments/runs' \
-  tests docs/experiments/EXPERIMENT_PLAN.md 'docs/runbooks/BASELINE_*'     # phải KHÔNG in gì (A5)
+git diff --stat campaign-v1.2 HEAD -- infra gitops ':!gitops/requests' workloads experiments ':!experiments/runs' \
+  tests docs/experiments/EXPERIMENT_PLAN.md 'docs/runbooks/BASELINE_*'     # phải KHÔNG in gì (A5; P9-1 dùng v1.1)
 git status --short -- tests docs/runbooks                                   # phải KHÔNG in gì (A5)
 bash gitops/check.sh | tail -1                                              # RESULT: PASS
-bash ~/zdr-p8-raw/P9-L3-20261210-01/gate-apply.sh                           # inventory CLEAN, plan 96, plan_assert PASS, rồi apply
+bash ~/zdr-p8-raw/<RunId>/gate-apply.sh                                      # inventory CLEAN, plan 96, plan_assert PASS, rồi apply
 ```
 
 Dừng ngay, không apply, nếu một dòng nào sai. `gate-apply.sh` tự dừng khi MFA còn dưới 2.400 s.
