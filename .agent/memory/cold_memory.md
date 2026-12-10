@@ -55,8 +55,8 @@ state belongs in `workflows/active_context.md`; raw evidence belongs in
 Each line: what went wrong → the rule that prevents it.
 
 ### Cost and teardown
-- **05/12 forgotten teardown** (P8-L3-20261205-01, about 48 h idle, at most about 15.2–15.6 USD gross by
-  Bills 10/12, replacing the pre-Bills estimate of 20–22; Budgets email found it)
+- **05/12 forgotten teardown** (P8-L3-20261205-01, about 48 h idle, about 15–16 USD gross (Bills 10/12
+  remainder estimate), replacing the pre-Bills estimate of 20–22; Budgets email found it)
   → a window never ends without teardown in the same session. If the owner must leave, tear down first and
   rebuild later (bring-up is about 30 min, cheaper than one idle night). Every window plan names a reminder
   before its hard stop. The `ExpiresAt` tag is passive: nothing enforces it (TTL reaper outside the cluster

@@ -3,7 +3,7 @@
 Status: **DONE**. Each of M1, M2, M3 applied once to the lab Security Group; the owner then approved EXPERIMENT_PLAN 0.3.0
 items (a)–(b) at 05:00:13Z, verbatim: "Duyệt M3, poll 60 s" (H4 = M3, `--poll` 60 s; ADR-0010 option A, commit `c5ebd53`).
 
-Setup: one lab group, one declared inbound rule (tcp 5432 from 192.168.250.0/24, a documentation-only range),
+Setup: one lab group, one declared inbound rule (tcp 5432 from 192.168.250.0/24, a private RFC 1918 range not used by the VPC),
 `provider-aws-ec2` at the pinned version with `--poll=1m`. Mutations by `experiments/drift/mutate.sh` as the injector role;
 `observe.sh` polled AWS until the declared state returned, then watched for repeat corrections. Raw polls, events and
 CloudTrail JSON stay outside Git; this file holds only aliases, UTC times, actions and outcomes.

@@ -16,6 +16,9 @@ drafted_from: main at df275e4 (2026-11-16); refreshed against main a0885d7 (2026
 
 # 0. Status
 
+**10/12:** P8-T0 to P8-T4 done (tags `campaign-v1`, `campaign-v1.1`); P8-T5 open (acceptance audit, owner
+teach-back). Windows ran differently from the D17 plan: see the notes under D17 and §11.
+
 Candidate of 02/12/2026. Started from the Fable draft of 16/11 (branch
 `claude/specs-p5-p9-draft-ecc762`) and rechecked against `main` `a0885d7`: §2 now
 records what P4–P7 actually proved, §9.1 adds D17 (schedule and windows), §5 adds
@@ -141,7 +144,7 @@ Outcome trace: remediation and recovery are the third value group of the PoC
 | A13 | Argo CD polls Git about every 3 minutes by default and a refresh can be requested | **Source-verified 02/12** (S9): `timeout.reconciliation` 120 s + jitter 60 s at v3.5.7 | — |
 | A14 | A restore of a small `db.t4g.micro` instance takes roughly 10–20 minutes | author's estimate, not measured | P8-T3.2 measures it |
 | A15 | CloudTrail event history shows the mutation and the corrective API calls with caller and time, at no extra charge | **Doc-verified 02/12** (S8): management events, 90 days, no charge to view; delivery about 5 minutes on average | check in the spike |
-| A16 | Enough of the 100 USD envelope and the 15 USD GPU and RDS lines remain | **02/12:** 2.39 USD read to 27/11; P7 window computed ≈ 1.44 USD (hours are an upper bound; `logging` and `other` not computed; Bills `PENDING`, 03/12); about 96 USD left | ledger on the day |
+| A16 | Enough of the 100 USD envelope and the 15 USD GPU and RDS lines remain | **02/12:** 2.39 USD read to 27/11; P7 window computed ≈ 1.44 USD (hours are an upper bound; `logging` and `other` not computed; Bills `PENDING`, 03/12); about 96 USD left. **10/12:** about 76 USD left (`docs/finops/COST_LEDGER.md` §5) | ledger on the day |
 
 # 3. Learning objectives
 
@@ -508,8 +511,12 @@ shared database; a snapshot or instance without the recovery prefix.
       **Closed 10/12:** windows 05/12 (idle incident) and 07/12: delayed inventory CLEAN and Bills read 08/12
       (`P8_L3_WINDOW_20261207.md`); windows -01 and -02 of 09/12: delayed inventory CLEAN 04:38Z and 04:40Z, Bills
       read 10/12, change 2.17 USD (`P8-T4.2_PILOT_BASELINE_20261209.md`, freeze addendum A4). December credits
-      21.19 USD, net 0.00; P8 total about 5.2–6.6 USD under the 8 USD cap, incident outside it; about 76 USD left.
-- [ ] Independent review by the second agent, including the freeze record.
+      21.19 USD, net 0.00; P8 total about 4.6–6.6 USD under the 8 USD cap, incident outside it; about 76 USD left.
+      Ledger: `docs/finops/COST_LEDGER.md` §5 (December rows appended 10/12, review H2).
+- [x] Independent review by the second agent, including the freeze record.
+      **Closed 10/12:** separate Claude session on `campaign-v1.1` (2 HIGH, 5 MEDIUM, 8 LOW),
+      `docs/evidence/p8/P8-T5_INDEPENDENT_REVIEW_20261210.md`; every finding answered there; owner approved addendum
+      A5–A6 and accepted the §8 pilot gaps (A6) at 05:42:34Z.
 - [ ] Owner teach-back on §7; learning status from demonstration only.
 
 # 6. Verification tiers
@@ -576,7 +583,7 @@ D1 and D13 (a)–(b) are approved as rules: their concrete values are written af
 | D14 | R1 least privilege | Do it in P8 as the first step of P8-T4.2, before the pilot set, then rerun the access negatives | An IAM change after the freeze would invalidate the precondition "access tests rerun after IAM changes" | At DRF-29, with the campaign on the broad role; the request for window 05/12 and the report state it. **Owner 08/12: deferred**, verbatim: "d14 không thu hẹp vì phải chỉnh lại iam role khá nhiều cứ để vậy". The campaign runs on the broad Terraform role. Every window request and the report say so. R1 goes to the limitations and "Hướng phát triển". No IAM change before or after the freeze, so the access tests stay valid. |
 | D15 | Freeze tag | Annotated tag `campaign-v1` on the frozen commit, pushed by the owner's instruction | ver3 §15.2 | Commit SHA only |
 | D16 | P8 gross cap | 8 USD for all P8 windows and retries; GPU 0 (ADR-0009, quota denied) | §11 | — |
-| D17 | Schedule and windows | Three L3 windows, named like P4 and P7 (run ID `P8-L3-<date>-01`): **window 03/12** (`P8-L3-20261203-01`) P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **window 04/12** (`P8-L3-20261204-01`) recovery lab; **window 05/12** (`P8-L3-20261205-01`) pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost |
+| D17 | Schedule and windows | Three L3 windows, named like P4 and P7 (run ID `P8-L3-<date>-01`): **window 03/12** (`P8-L3-20261203-01`) P8-T0 + drift spike + drift lab (same cluster, the spike decides D1 first); **window 04/12** (`P8-L3-20261204-01`) recovery lab; **window 05/12** (`P8-L3-20261205-01`) pilot and freeze. Local work (ADRs, modules, scripts, kind rehearsal, harness) between windows. P9 starts from the freeze; whether 20/20/20/5 trials fit before 09/12 is decided from the pilot cycle times, never by cutting samples | Fixed cost dominates (P7: about 14× variable), so fewer, fuller windows; the spike and the lab need the same objects | Four windows as drafted (spike alone), about 1.5 USD more fixed cost. **Actual (note 10/12):** window 03/12 and 04/12 did not run; `P8-L3-20261205-01` applied on 05/12 and was left running until 07/12 (cost incident, `P8_L3_WINDOW_20261207.md`); `P8-L3-20261207-01` ran P8-T0, spike, drift lab and recovery lab; `P8-L3-20261209-01` and `-02` ran the pilot (`P8-T4.2_PILOT_20261209.md`, `P8-T4.2_PILOT_BASELINE_20261209.md`); freeze 09/12, tag `campaign-v1`, addendum tag `campaign-v1.1` 10/12 |
 | D18 | Request push by the trial runner (owner 2026-12-07 about 08:15Z, "Cho push, có guard") | `experiments/run_trial.sh` H1 and H2 commit the request and its removal and push them to `main` (two commits per trial). Guards in `push_request`: the change may touch only `gitops/requests/` and must pass `gitops/check.sh`; the message starts with `trial(<run id>)`; `RUN_ID` is a window run id and `EXPIRES_AT` is still ahead. The script cannot see an approval: running it only inside an approved window stays an operator rule. A bounded exception to AGENTS.md §6 "never push directly to `main`"; every other change still goes through a PR | A developer pushing a request is the golden path itself; Argo CD reads `main` | A separate request branch read by Argo CD (a GitOps change just before the freeze); the owner pushes by hand (adds manual interactions to every trial) |
 
 ## 9.2. Traceability
@@ -675,6 +682,11 @@ not a bound. Unit prices from COST_PLAN §5.2 (`db.t4g.micro` 0.016 USD/h, RDS g
 
 Proposed cap (D16): 8 USD, no GPU. One recovery trial costs about 0.05 USD outside
 the cluster time.
+
+**Actual (note 10/12).** The windows ran on 05/12, 07/12 and 09/12 (two), not as planned above (D17 note).
+December Bills 10/12: 21.19 USD credits, net 0.00. P8 against its cap: about 4.6–6.6 USD (05/12 intended part
+1–2, 07/12 1.4–2.4, 09/12 2.17 read by difference). The 05–07/12 idle overrun, about 13–15 USD (remainder
+estimate), is a separate line outside the cap. Rows: `docs/finops/COST_LEDGER.md` §5.
 
 # 12. Open risks
 

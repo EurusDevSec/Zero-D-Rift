@@ -97,3 +97,93 @@ Owner approval of A1–A3: **approved, received 2026-12-10T04:47:34Z** (UTC time
 the coordinating session; its question to the owner, verbatim: "Nhắn nó sửa số sự cố, rồi duyệt phụ lục và push
 PR?"; owner's answer, verbatim: "Nhắn nó làm". The tag `campaign-v1.1` is created on the merge commit only after the
 owner merges and instructs it.
+
+Tag `campaign-v1.1` → `6956854` (merge of PR #142), created on the owner's instruction "Đã merge, gắn tag" (10/12).
+
+## A5. Gate read, reserve and warm-up numbers (independent review 10/12)
+
+Source: independent review by a separate Claude session, `docs/evidence/p8/P8-T5_INDEPENDENT_REVIEW_20261210.md`
+(H1, M1, M2, L1–L4). A5 changes documents only: no frozen blob changes, so no new tag. Nothing has run on
+`campaign-v1.1`.
+
+**Gate read (H1, M2).** Freeze record §1 lists too few paths: `run_trial.sh` also runs `experiments/drift/`,
+`experiments/recovery/`, `tests/isolation/run.sh`, `gitops/tests/batch-suite.sh` and `gitops/check.sh`, and the owner
+types the manual baselines from three runbooks. From the first P9 gate on, the read is:
+
+```bash
+git diff --stat campaign-v1.1 HEAD -- infra gitops ':!gitops/requests' workloads experiments ':!experiments/runs' \
+  tests docs/experiments/EXPERIMENT_PLAN.md 'docs/runbooks/BASELINE_*'
+```
+
+It must print nothing. On 10/12 it prints nothing against `origin/main`. Frozen blobs of the three runbooks, the same at
+`campaign-v1` and `campaign-v1.1`:
+
+| Runbook | Blob |
+|---|---|
+| `docs/runbooks/BASELINE_BATCH_MANUAL.md` | `9714e16299f7` |
+| `docs/runbooks/BASELINE_RAG_MANUAL.md` | `dbd6bef780ae` |
+| `docs/runbooks/BASELINE_INTERACTION_SHEET.md` | `5855eb536776` |
+
+Stated limit, not fixed (a fix changes a frozen blob): `git_dirty` in the manifest covers `infra gitops workloads
+experiments`, not `tests/` or `docs/runbooks/`. An uncommitted edit there gives `git_dirty=false`. The gate read above
+covers committed changes only, so the P9 gate also checks that `git status --short -- tests docs/runbooks` is empty
+before the first trial.
+
+**Reserve pair numbers (M1).** Freeze record §5 gives the reserve arms n=6, 7, 8, which H2 trials in P9-2 already use.
+`run_trial.sh` says a reserve arm takes a number no H2 trial uses; with the same number the request name, run id
+suffix and batch bucket name repeat. New numbers, same tenants (the runner sets the tenant from the parity of N):
+
+| Pair | Optimized arm, before | Optimized arm, A5 | Tenant |
+|---|---|---|---|
+| 6 | `H5_RESERVE_OPTIMIZED` n=6 | n=96 | `tenant-b` |
+| 7 | `H5_RESERVE_OPTIMIZED` n=7 | n=97 | `tenant-a` |
+| 8 | `H5_RESERVE_OPTIMIZED` n=8 | n=98 | `tenant-b` |
+
+The baseline arms keep `BASELINE_BATCH_MANUAL` n=6, 7, 8 (a different experiment, run id `zdr-bl-…`). Pair ids,
+arm order, trigger and stop rule are unchanged.
+
+**Run ids and warm-up numbers (L1).** EXPERIMENT_PLAN §12.2 and §15.8 ask for planned run ids. A run id is
+`zdr-<exp>-<start UTC>-<NNN>` (`run_trial.sh`), so only `NNN` can be planned; §5 tables are that plan. Warm-ups get
+their own numbers, one per window, so no warm-up shares a suffix or a bucket name with a counted trial or another
+window:
+
+| Window | Warm-up (`WARMUP=1`, not counted) | N |
+|---|---|---|
+| P9-1 | RAG warm-up (`h1`) | 901 |
+| P9-2 | batch warm-up (`h2`) | 902 |
+| P9-3 | batch warm-up (`h2`) | 903 |
+| P9-4 | declared H4 smoke (`h4`, M3) | 904 |
+| P9-R | batch warm-up (`h2`) | 905 |
+
+Node pools are not split by tenant, so the warm-up tenant does not matter.
+
+**Replacements (L2).** A replacement takes the next unused number of the same parity from 21 up (H1, H2, H4) or from
+6 up (H6), so it keeps the slot's tenant.
+
+**P9-R warm-up (L3).** P9-R starts with the batch warm-up above, like every window (§15.8). Freeze record §6 P9-R
+becomes up to 13 + 189 = 202 min plus 70 fixed, about 4.5 h and 2.6 USD; total with P9-R about 26 h and 14.6 USD,
+still under the proposed 17 USD cap.
+
+**Stale comments (L4).** `infra/p4-window/window.sh` ("the P4 to P7 prefixes are valid") and
+`infra/p4-window/tests/cleanup_guard.sh` ("P8 or L2 ids stop") contradict the code next to them. Comment only; left
+as is because a fix changes a frozen blob. Fix at the next material version.
+
+## A6. SPEC-P8 §8 completion rule and the pilot gaps (independent review M5)
+
+SPEC-P8 §8 wants a complete pilot bundle for every experiment and every EXPERIMENT_PLAN §2 precondition met before the
+freeze. Three gaps remained when the owner approved the freeze record (§7 there lists them as risks):
+
+| Gap | Mitigation in the P9 plan |
+|---|---|
+| The pilot suite bundle was quarantined (F4, fixed in PR #139 with an offline test) | the P9-1 suite is the first EKS run of the fix; a failed bundle is a failed trial, replaced in the same window |
+| `BASELINE_RAG_MANUAL` never ran through the runner on EKS | the offline test covers the `batch` path of `baseline_manual` only, not `rag`; P9-1 runs the RAG baseline after H1, so a fault costs no H1 trial, and a failed bundle is replaced in the window |
+| F1–F5 fixes never ran on EKS | the declared H4 smoke in P9-4 (N=904) and the warm-ups run each fixed path once before counted trials |
+
+Owner decision on accepting these gaps as a deviation from §8: **accepted, 2026-12-10T05:42:34Z**. Question asked in
+chat: should the three gaps be accepted as a recorded deviation from §8; answer, verbatim (option chosen): "Chấp nhận
+(Recommended)".
+
+## Approval of A5 and A6
+
+Owner approval of A5–A6: **approved, 2026-12-10T05:42:34Z**. Answer, verbatim (option chosen on the question to approve
+A5 and push the branch): "Duyệt, push PR (Recommended)". A5–A6 change documents only, so no new tag.
