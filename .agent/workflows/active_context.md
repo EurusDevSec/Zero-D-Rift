@@ -24,7 +24,7 @@ Follow [context governance](../references/context-governance.md). Chronology bef
 - P8 done on EKS 07/12 (PR #134): T0 PASS; T1 spike (M1 not corrected, M2 and M3 corrected);
   EXPERIMENT_PLAN 0.3.0 (a)–(b) approved: H4 = M3, `--poll` 60 s (ADR-0010 ACCEPTED); T2 C (5 dry M3,
   1 M1, negative denied); T3.2 (two recoveries PASS, negatives, failed path). Evidence `docs/evidence/p8/*20261207.md`.
-- Cost incident 05–07/12: window `P8-L3-20261205-01` left running about 48 h (about 20–22 USD
+- Cost incident 05–07/12: window `P8-L3-20261205-01` left running about 48 h (at most about 15.2–15.6 USD
   gross, credits). Owner booked it outside the P8 8 USD cap; recorded in `P8_L3_WINDOW_20261207.md`.
 - P8 cap 8 USD: used about 1–2 (05/12 intended part) + 2.0–2.4 (07/12) gross; about 3.5–5 left.
 - Linear: DRF-91, DRF-92, DRF-93, DRF-96 In Review; DRF-98 In Progress; DRF-99/100/101 Backlog.

@@ -262,11 +262,12 @@ evidence.
 - [x] RAG golden-path probe of `docs-qa` for both tenants: **both PASS** required
       (P7 audit scenario 1: sandboxes were `ACTIVE`, the probe was not recorded).
       Both PASS 07/12, 7/7 checks each (same file).
-- [ ] P7 audit §3 scenario 1 and §1 updated from this evidence, citing the P7
-      platform smoke and batch suite PASS already recorded.
+- [x] P7 audit §3 scenario 1 and §1 updated from this evidence, citing the P7
+      platform smoke and batch suite PASS already recorded. 10/12: P7 audit now 8/8 scenarios.
 - [ ] For P7 scenario 2 (not a condition of scenario 1): `export_metrics.sh` once
       with `includeIdle=true`, to see OpenCost's own idle row next to
-      `opencost_idle.py`.
+      `opencost_idle.py`. Owner 10/12: run it at the start of window P9-1, read only, before the first trial
+      (`FREEZE_RECORD_campaign-v1_ADDENDUM.md`).
 
 ## P8-T1 — Contract, decisions and the drift spike (6 h)
 
@@ -399,12 +400,14 @@ part C; no H4 dry trial before items (a)–(b) are approved.
       source; the writer recreates its schema on the same Terraform-owned source
       (Terraform `-replace` only if the source is in doubt); the next trial
       starts only when inventory shows no recovery-prefix leftovers.
-- [ ] kind rehearsal with two in-cluster PostgreSQL instances standing in for
+- [x] kind rehearsal with two in-cluster PostgreSQL instances standing in for
       "old" and "restored": the old one stays up and accepts connections; PASS
       only when the application itself reports the restored nonce, without a
       redeploy; verifier; RPO arithmetic. It proves nothing about RDS.
       Local, 03/12: rehearsed in Docker with three PostgreSQL servers, not in kind; open until the
-      owner accepts that (`docs/evidence/p8/P8-T3_LOCAL_20261203.md`).
+      owner accepts that (`docs/evidence/p8/P8-T3_LOCAL_20261203.md`). **Owner accepted the Docker rehearsal
+      in place of kind on 10/12**, answering "chấp nhận bản diễn tập recovery chạy bằng Docker với 3 PostgreSQL
+      thay cho kind không?" with "Nhận Docker".
 
 ### P8-T3.2 — L3 lab (4 h)
 
@@ -492,15 +495,20 @@ shared database; a snapshot or instance without the recovery prefix.
 - [x] Window plan and priced estimate for P9 from the cycle-time table; go or
       no-go against the remaining envelope. Freeze record §6: four windows plus one reserve window, about
       12.0 USD (14.5 with reserve), proposed cap 17 USD, go subject to the Bills of 10/12.
-- [ ] Freeze record; owner approval with timestamp; Git tag per D15.
+- [x] Freeze record; owner approval with timestamp; Git tag per D15.
       09/12: record `docs/experiments/FREEZE_RECORD_campaign-v1.md`, owner approval 15:15:38Z ("Duyệt, push PR").
       Box closes when the annotated tag `campaign-v1` is on the merge commit (owner's instruction).
+      **Closed 09/12:** annotated tag `campaign-v1` on `648ce39` (merge of PR #141), owner instruction "Đã merge, gắn tag".
 
 ## P8-T5 — Acceptance: evidence, review, teach-back (3 h)
 
 - [ ] Acceptance audit in `docs/evidence/p8/`: scenario → evidence, the spike
       result and the ADRs, limits.
-- [ ] Delayed inventory and billing for every window; ledger updated.
+- [x] Delayed inventory and billing for every window; ledger updated.
+      **Closed 10/12:** windows 05/12 (idle incident) and 07/12: delayed inventory CLEAN and Bills read 08/12
+      (`P8_L3_WINDOW_20261207.md`); windows -01 and -02 of 09/12: delayed inventory CLEAN 04:38Z and 04:40Z, Bills
+      read 10/12, change 2.17 USD (`P8-T4.2_PILOT_BASELINE_20261209.md`, freeze addendum A4). December credits
+      21.19 USD, net 0.00; P8 total about 5.2–6.6 USD under the 8 USD cap, incident outside it; about 76 USD left.
 - [ ] Independent review by the second agent, including the freeze record.
 - [ ] Owner teach-back on §7; learning status from demonstration only.
 

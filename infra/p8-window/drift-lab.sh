@@ -33,7 +33,7 @@ lab_groups() { # -> number of lab-tagged groups on AWS, or READ_FAILED
 }
 
 cmd_apps() {
-    [[ "${RUN_ID:-}" =~ ^P8-L3-[0-9]{8}-[0-9]{2}$ ]] || die "export RUN_ID=P8-L3-YYYYMMDD-NN (window request)"
+    [[ "${RUN_ID:-}" =~ ^P[89]-L3-[0-9]{8}-[0-9]{2}$ ]] || die "export RUN_ID=P<8-9>-L3-YYYYMMDD-NN (window request)"
     [[ "${EXPIRES_AT:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || die "export EXPIRES_AT=YYYY-MM-DDTHH:MM:SSZ"
     local role vpc
     role="$(timeout 60 aws iam get-role --role-name zero-drift-p8-crossplane-ec2 --query Role.Arn --output text \

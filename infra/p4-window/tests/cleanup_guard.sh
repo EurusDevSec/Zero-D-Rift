@@ -71,8 +71,11 @@ check notfound yes 0
 check reappear yes nonzero
 check after-forbidden yes nonzero 'cannot confirm request tenant-b/retry is still gone'
 check after-timeout yes nonzero 'cannot confirm request tenant-b/retry is still gone'
-# Run-id prefix (SPEC-P7 P7-T5): the P7 window reuses cleanup for the RAG baseline.
+# Run-id prefix: window.sh accepts P4-P9 L3 windows (P7 RAG baseline, P8 and P9 teardown); P3, P10 and L2 ids are refused.
 RID=P7-L3-20261203-01 check notfound yes 0
-RID=P8-L3-20261203-01 check notfound no nonzero 'export RUN_ID'
+RID=P8-L3-20261203-01 check notfound yes 0
+RID=P9-L3-20261203-01 check notfound yes 0
+RID=P3-L3-20261203-01 check notfound no nonzero 'export RUN_ID'
+RID=P10-L3-20261203-01 check notfound no nonzero 'export RUN_ID'
 RID=P7-L2-20261203-01 check notfound no nonzero 'export RUN_ID'
 [[ $fail -eq 0 ]] && echo "RESULT: PASS" || { echo "RESULT: FAIL"; exit 1; }

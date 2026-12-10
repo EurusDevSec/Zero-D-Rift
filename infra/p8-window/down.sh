@@ -15,7 +15,7 @@ set -uo pipefail
 export MSYS_NO_PATHCONV=1
 export AWS_PROFILE="${AWS_PROFILE:-zdr-tf}" AWS_REGION="${AWS_REGION:-us-east-1}"
 command -v kubectl >/dev/null 2>&1 || { [[ -d /r/_Dev_tools/kubectl ]] && export PATH="/r/_Dev_tools/kubectl:$PATH"; }
-[[ "${RUN_ID:-}" =~ ^P8-L3-[0-9]{8}-[0-9]{2}$ ]] || { echo "STOP  export RUN_ID=P8-L3-YYYYMMDD-NN (the window being torn down)"; exit 2; }
+[[ "${RUN_ID:-}" =~ ^P[89]-L3-[0-9]{8}-[0-9]{2}$ ]] || { echo "STOP  export RUN_ID=P<8-9>-L3-YYYYMMDD-NN (the window being torn down)"; exit 2; }
 [[ "${EXPIRES_AT:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "STOP  export EXPIRES_AT=YYYY-MM-DDTHH:MM:SSZ (from the window request)"; exit 2; }
 from="${1:-1}"; to="${2:-8}"
 [[ "$from" =~ ^[1-8]$ && "$to" =~ ^[1-8]$ ]] && (( from <= to )) || { echo "STOP  steps are 1..8 and from <= to (got '$from' '$to')"; exit 2; }
