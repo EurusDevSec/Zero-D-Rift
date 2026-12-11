@@ -1,0 +1,78 @@
+{
+ "arm": "optimized",
+ "inputs": {
+  "collected_at_utc": "2026-12-10T14:57:38Z",
+  "raw_sha256": {
+   "instances.json": "c0923fabc38b00e79cf533f5900e935a46e5fb0fd650fceff55a23a46afe45b5",
+   "k8s_events.json": "20c0438f4c8089aa4cab5b643c12d7a30cd4694f91618028398e441df15ed762",
+   "on_demand.json": "30caf8fa1a6ecebca9444eebb53eeca8f12e29aa68783338ae4d9d815e441093",
+   "spot_history.json": "1335e91916e23b12932cd6e2559814db79498bb35519f7138897287d5744517e"
+  },
+  "sources": {
+   "instances.json": "EC2 DescribeInstances (tag Project)",
+   "k8s_events.json": "kubectl get events -A",
+   "on_demand.json": "AWS Price List get-products",
+   "spot_history.json": "EC2 DescribeSpotPriceHistory"
+  }
+ },
+ "instances": [
+  {
+   "alias": "batch-1",
+   "capacity_type": "spot",
+   "instance_type": "m5.large",
+   "launch_utc": "2026-12-10T14:47:39Z",
+   "termination_utc": "2026-12-10T14:56:03Z",
+   "volume_gb": "20",
+   "zone": "us-east-1a"
+  }
+ ],
+ "pair_id": "p2",
+ "prices": {
+  "ebs_gp3_usd_per_gb_month": "0.08",
+  "on_demand": {
+   "m5.large": {
+    "source": "AWS Price List (get-products)",
+    "usd_per_hour": "0.0960000000"
+   }
+  },
+  "spot": [
+   {
+    "from_utc": "2026-12-09T10:00:00Z",
+    "instance_type": "m5.large",
+    "usd_per_hour": "0.044100",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-09T18:00:00Z",
+    "instance_type": "m5.large",
+    "usd_per_hour": "0.044000",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-10T02:00:00Z",
+    "instance_type": "m5.large",
+    "usd_per_hour": "0.044400",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-10T06:00:00Z",
+    "instance_type": "m5.large",
+    "usd_per_hour": "0.044400",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-10T12:00:00Z",
+    "instance_type": "m5.large",
+    "usd_per_hour": "0.044500",
+    "zone": "us-east-1a"
+   }
+  ]
+ },
+ "run_id": "zdr-h2-20261210T144614Z-002",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-10T14:57:33Z",
+  "start_utc": "2026-12-10T14:47:14Z"
+ }
+}

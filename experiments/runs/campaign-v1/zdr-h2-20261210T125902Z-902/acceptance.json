@@ -1,0 +1,6 @@
+{
+  "checks": {
+    "harness": "FAIL:aborted rc=2"
+  },
+  "metrics": {}
+}

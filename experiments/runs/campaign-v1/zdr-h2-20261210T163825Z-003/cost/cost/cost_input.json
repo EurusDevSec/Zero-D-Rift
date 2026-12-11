@@ -1,0 +1,76 @@
+{
+ "arm": "optimized",
+ "inputs": {
+  "collected_at_utc": "2026-12-10T16:49:29Z",
+  "raw_sha256": {
+   "instances.json": "eb1bcc795e79496847affb74ff67ce6d14aaf37f1e9084d3c7fab1ed3be2b995",
+   "k8s_events.json": "aa8562089c78424a8546edf0bb91975b4b5dc3b456f176c3459ae0f401e9f160",
+   "on_demand.json": "a89adb63373bfa16a46c87e0da9bedd7ec68520d0031979ed8276a3b741481f9",
+   "spot_history.json": "54e7d2fcd5932c75e60314a368eda855f85f4b74d27c7590da4b9668e84ab866"
+  },
+  "sources": {
+   "instances.json": "EC2 DescribeInstances (tag Project)",
+   "k8s_events.json": "kubectl get events -A",
+   "on_demand.json": "AWS Price List get-products",
+   "spot_history.json": "EC2 DescribeSpotPriceHistory"
+  }
+ },
+ "instances": [
+  {
+   "alias": "batch-1",
+   "capacity_type": "spot",
+   "instance_type": "c6i.large",
+   "launch_utc": "2026-12-10T16:39:48Z",
+   "termination_utc": "2026-12-10T16:48:10Z",
+   "volume_gb": "20",
+   "zone": "us-east-1a"
+  }
+ ],
+ "pair_id": "p3",
+ "prices": {
+  "ebs_gp3_usd_per_gb_month": "0.08",
+  "on_demand": {
+   "c6i.large": {
+    "source": "AWS Price List (get-products)",
+    "usd_per_hour": "0.0850000000"
+   },
+   "m5.large": {
+    "source": "AWS Price List (get-products)",
+    "usd_per_hour": "0.0960000000"
+   }
+  },
+  "spot": [
+   {
+    "from_utc": "2026-12-09T15:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.031800",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-10T00:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.031900",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-10T07:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.032100",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-10T12:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.032300",
+    "zone": "us-east-1a"
+   }
+  ]
+ },
+ "run_id": "zdr-h2-20261210T163825Z-003",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-10T16:49:26Z",
+  "start_utc": "2026-12-10T16:39:18Z"
+ }
+}
