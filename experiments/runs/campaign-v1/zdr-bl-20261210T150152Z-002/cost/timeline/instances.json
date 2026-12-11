@@ -1,0 +1,23 @@
+{
+ "instances": [
+  {
+   "alias": "baseline-1",
+   "capacity_type": "on-demand",
+   "instance_type": "m5.large",
+   "launch_utc": "2026-12-10T15:06:21Z",
+   "pool": null,
+   "role": "baseline",
+   "termination_source": "StateTransitionReason",
+   "termination_utc": "2026-12-10T15:47:37Z",
+   "volume_gb": "20",
+   "zone": "us-east-1a"
+  }
+ ],
+ "run_id": "zdr-bl-20261210T150152Z-002",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-10T15:48:03Z",
+  "start_utc": "2026-12-10T15:04:40Z"
+ }
+}

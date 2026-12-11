@@ -1,0 +1,154 @@
+{
+  "campaign_id": "campaign-v1",
+  "cleanup": {
+    "deleted": [],
+    "orphan_count": 0,
+    "post_teardown_inventory": "inventory-after.json",
+    "retain_allowlist": [
+      "eks-cluster",
+      "platform-controllers",
+      "shared-rds",
+      "docs-qa-sandboxes"
+    ]
+  },
+  "contract_version": "0.3.0",
+  "cost": {
+    "billing_observed_utc": null,
+    "billing_status": "PENDING",
+    "fixed_categories": null,
+    "fixed_cost_usd_gross": null,
+    "source": null,
+    "variable_compute_usd_gross": null
+  },
+  "data_class": "OBSERVED",
+  "environment": {
+    "account_alias": "zdr-sandbox",
+    "az": null,
+    "cluster_alias": "zdr-eks",
+    "kubernetes_version": "v1.35.9-eks-91f89a9",
+    "region": "us-east-1",
+    "tenant_alias": "none"
+  },
+  "evidence": {
+    "files_sha256": {
+      "acceptance-suite.json": "9bf9d935027a0994a44112443966a2f3f45f5503fa51df413e9f97a71432b4e5",
+      "acceptance.json": "cf021c86465fc1edf7b03eaec258d0aa970f495d37b939cc3f5c8173b051cf79",
+      "events.jsonl": "c136398fd6dd4d24745f3c08bcbfc3058119143d5b78f15ff9236bcf0ecbd359",
+      "facts.json": "86a119b8dd96e6cf6dcd9dfe9de847be9e9903b68065f4fd0f298e7707a084ef",
+      "inventory-after.json": "72e268ece2e7c9b19364ef3e975023aadadcce1e526f0c5ce85a3707beccd420",
+      "inventory-before.json": "c22602ddd2b0a66d09e6ea2d203376ed458745c99e64519543e72c221c175f03"
+    },
+    "redaction": {
+      "hits": 0,
+      "identifier_patterns": [
+        "ipv4",
+        "ec2-instance",
+        "arn",
+        "account-id",
+        "aws-host",
+        "ip-hostname",
+        "aws-resource-id"
+      ],
+      "marker_selftest": "PASS",
+      "scanner": "trial.py scan",
+      "secret_patterns": [
+        "synthetic-marker",
+        "aws-access-key-id",
+        "aws-secret-key",
+        "private-key",
+        "jwt",
+        "github-token",
+        "password-value"
+      ]
+    }
+  },
+  "exclusion_reason_code": null,
+  "experiment_id": "ISOLATION_SUITE",
+  "hypothesis_ids": [],
+  "inclusion_status": "INCLUDED",
+  "official": true,
+  "preflight": {
+    "checks": {
+      "no_trial_batchtrainingjob": "PASS",
+      "no_trial_ragsandbox": "PASS",
+      "no_trial_request_on_main": "PASS"
+    },
+    "result": "PASS",
+    "state_class": "cold_request"
+  },
+  "result": {
+    "acceptance_checks": {
+      "suite": "PASS"
+    },
+    "automated_actions_count": 0,
+    "commands_count": 1,
+    "duration_seconds": 705.149,
+    "error_class": null,
+    "error_code": null,
+    "manual_interactions": 0,
+    "metrics": {
+      "cases": {
+        "fail": 0,
+        "pass": 82,
+        "skipped": 0,
+        "total": 82
+      }
+    },
+    "remediation_count": 0,
+    "retry_count": 0,
+    "wait_seconds": 0
+  },
+  "result_status": "PASS",
+  "run_id": "zdr-suite-20261210T124631Z-003",
+  "schema_version": "1.2",
+  "source": {
+    "charts": {
+      "crossplane": "2.4.3",
+      "karpenter": "1.15.3",
+      "keda": "2.21.1",
+      "kro": "0.9.4",
+      "kyverno": "3.10.0",
+      "opencost": "2.5.35",
+      "prometheus": "30.0.1"
+    },
+    "commit_sha": "b9f124852621c69173ca7db742b86b575ae173c3",
+    "git_dirty": false,
+    "images": {
+      "batch-training": "batch-training@sha256:d2bb517d884710dd269285773b6fd5de74b631a4faafdb2fd2a3c0020cbb470e",
+      "rag-sandbox": "rag-sandbox@sha256:850c77c200a798b5706ce56c7878164d4887fcf3661bbec91b2d8564df735263"
+    },
+    "providers": {
+      "provider-aws-ec2": "sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c",
+      "provider-aws-s3": "sha256:4e6277277e91672d4a8b444f98b22723b4ca984d2e5845042188f429807919bd",
+      "provider-family-aws": "sha256:ea0d1ff932c78d5a6ef34d6ca1c83a5e6a304173b0735a05fee389f82db25f92"
+    }
+  },
+  "tenant_alias": null,
+  "timestamps": {
+    "billing_observed_utc": null,
+    "completed_utc": null,
+    "detected_utc": null,
+    "end_utc": "2026-12-10T12:58:44.288Z",
+    "preflight_utc": "2026-12-10T12:46:58.460Z",
+    "ready_utc": null,
+    "recovery_utc": null,
+    "scale_down_utc": null,
+    "started_utc": null,
+    "t0_utc": "2026-12-10T12:46:59.139Z",
+    "teardown_complete_utc": null
+  },
+  "trial_number": 3,
+  "window_id": "P9-L3-20261210-02",
+  "window_trial_position": 1,
+  "workload": {
+    "blueprint": "isolation-suite",
+    "capacity_type": null,
+    "idle_window_seconds": null,
+    "input_sha256": null,
+    "input_size": null,
+    "instance_type": null,
+    "profile_id": "p5-suite",
+    "storage": null,
+    "timeout_seconds": 900
+  }
+}

@@ -1,0 +1,23 @@
+{
+ "instances": [
+  {
+   "alias": "batch-1",
+   "capacity_type": "spot",
+   "instance_type": "m5.large",
+   "launch_utc": "2026-12-10T14:47:39Z",
+   "pool": "batch-spot",
+   "role": "batch",
+   "termination_source": "StateTransitionReason",
+   "termination_utc": "2026-12-10T14:56:03Z",
+   "volume_gb": "20",
+   "zone": "us-east-1a"
+  }
+ ],
+ "run_id": "zdr-h2-20261210T144614Z-002",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-10T14:57:33Z",
+  "start_utc": "2026-12-10T14:47:14Z"
+ }
+}
