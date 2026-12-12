@@ -312,3 +312,80 @@ instructs it. The gate read (A5) becomes `git diff --stat campaign-v1.3 HEAD -- 
 Owner decision, **2026-12-10T13:02:30Z** (UTC time Claude recorded the answer): option chosen in chat on the question to fix the
 guard tonight inside P9-2 or tear down and run batch the next day: "Sửa ngay tối nay". That option named the A8
 change, the offline test, the owner's merge, the tag `campaign-v1.3` and a fresh gate before the next trial.
+
+## A9. Window P9-3: classifications and plan changes (12/12)
+
+A9 records facts and owner decisions from window `P9-L3-20261212-01` (evidence
+`docs/evidence/p9/P9-T3_WINDOW_20261212.md`). It changes no file in the frozen paths. There is no new tag, and no
+bundle is edited.
+
+**Classifications.**
+
+| Trial | Manifest (runner) | Classification for analysis | Source |
+|---|---|---|---|
+| baseline 4 `zdr-bl-20261212T082749Z-004` (p4) | EXCLUDED `OPERATOR_PROTOCOL_VIOLATION`, checks 10/10 PASS | same | runner: T0 07:45:26Z is before its preflight 08:27:49Z. Claude cued the owner before starting the runner |
+| baseline 5 `zdr-bl-20261212T083003Z-005` (p5) | INCLUDED, `MATCHED`, cost null (`cost_calc refused`) | same | the runner's cost collection hit a credential error at about 09:30:05Z |
+| H2 13 `zdr-h2-20261212T094501Z-013` | FAILED_ACCEPTANCE (`scale_down`), INCLUDED | EXCLUDED `EVIDENCE_PIPELINE_FAILURE` (EXPERIMENT_PLAN §11.2) | owner decision below |
+
+Facts behind the H2 13 decision:
+- the owner refreshed MFA at 09:51Z while the trial ran;
+- the runner's `kubectl get nodeclaims` hung on a credential prompt from 09:50:51Z to 10:32:56Z;
+- the first Job completed at about 09:51Z, and KEDA created a second Job at 09:52:07Z (complete 09:53:12Z);
+- the node was gone at about 09:57Z;
+- the runner logged `job_complete` 10:32:56Z and then `scale_down` FAIL.
+
+The failed check comes from the stalled collector, not from the system under test.
+
+**H5 pairs** (frozen `trial.py` `pair_rows`, unchanged):
+- p4 has class `SPOT` with `official=false`, because its baseline arm is excluded. It is not `INCOMPLETE`.
+- p5 is `INCOMPLETE`, because the baseline cost is null.
+
+So three official `SPOT` pairs exist (p1–p3).
+
+The baseline 5 cost was re-collected read-only at 09:33Z, with the commands of `run_trial.sh` `baseline_cost`:
+1 instance, m5.large On-Demand, 0.065243 USD gross. The result stays in the raw folder (`recollect-bl5/`) as
+supporting evidence only. It does not change p5.
+
+A second baseline arm on p4 is refused by `pair_rows` (line 473: "give a make-up arm a new pair id"). Claude
+stopped and reported (SPEC-P9 D3).
+
+**Plan changes.**
+
+| Change | Freeze | Now | Decision |
+|---|---|---|---|
+| Reserve pair 6 | P9-R | moved into P9-3, then back to P9-R before it ran | owner 08:37:33Z "Cặp 6 trong P9-3"; owner 10:35:27Z "h2 14–20, cặp 6 để P9-R" |
+| Reserve pairs in P9-R | only when triggered | pairs 6 and 7 run, one for p4 (not counted) and one for p5 (`INCOMPLETE`) | owner 11:38:37Z (relayed by the coordinator) "Chọn cách 1, nhắn nó chạy 2 cặp dự phòng ở P9-R" |
+| H2 13 make-up | – | H2 21, tenant-a (A5 L2: next unused odd number from 21) | owner 11:44:07Z, verbatim below |
+| H2 20 and H2 21 | H2 20 in P9-3 | both in P9-R | not decided by anyone: `q.sh` refused H2 20 at 12:39:03Z (freeze-new-create, latest start 12:34Z) |
+| P9-R run id | `P9-L3-20261212-01` (`P9_WINDOW.md` §5) | a new id in the P9-R request | P9-3 ran a day late and used that id |
+
+H2 13 decision, verbatim: "Xếp h2 13 là EVIDENCE_PIPELINE_FAILURE (node đã tắt 09:57Z, runner treo do MFA), ghi ngay
+vào times.txt; chạy bù h2 21 sau h2 20".
+
+After pairs 6 and 7, only pair 8 is left in reserve. The stop rule is unchanged: no pair after five `SPOT` pairs, and
+none after pair 8. Arm order and tenants stay as A5: pair 6 `h5_pair 96 p6 reserve` (tenant-b) first, then baseline
+6; pair 7 baseline 7 first, then `h5_pair 97 p7 reserve` (tenant-a).
+
+**Baseline tenant.** Freeze record §5 says "Manual baselines use `tenant-a`". The batch baseline arms ran in the
+tenant of their pair: p2 (P9-2, `P9_WINDOW.md` §1c) and p5 (P9-3) in tenant-b, the others in tenant-a. This record
+keeps that rule for P9-R: baseline 6 in tenant-b, baseline 7 in tenant-a.
+
+**Operator errors (Claude).**
+1. Baseline 4: cued the owner before the runner was READY.
+2. Baseline 5: did not hold step 7 until the owner had refreshed MFA.
+3. H2 13: accepted an MFA refresh while a trial was running (`P9_WINDOW.md` §4: refresh only when no command runs).
+
+Rules kept to the end of P9:
+- the runner is READY before the owner types T0;
+- before any MFA cue, check that no runner, `q.sh`, `kubectl` or `aws` process runs;
+- warn at once if the owner refreshes while one runs;
+- give an explicit MFA cue at step 6 of every baseline arm.
+
+**Analysis.** As with A7, the manifests are not edited, and the analysis applies the H2 13 code from this record.
+`trial.py` today reads only the manifests: it has no input for A7 or A9 codes. How P9-T5 applies them is an owner
+decision at P9-T5.
+
+## Approval of A9
+
+Owner approval of A9: pending. A9 records decisions already taken in the window. Its approval covers the
+classification table, the plan changes and the baseline tenant rule above.
