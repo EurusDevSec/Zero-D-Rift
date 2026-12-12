@@ -71,6 +71,11 @@ Each line: what went wrong → the rule that prevents it.
 - **Owner IP change blocks kubectl** (EKS public endpoint allowlist): update `endpoint_public_access_cidrs`
   in `run.tfvars` at every gate. If it already happened at teardown, a direct `terraform destroy` still
   works; record the skipped in-cluster steps.
+- **Bills reminder dropped in P9** (11/12: `P9_WINDOW.md` §6 moved Bills to one 12/12 item, so the delayed
+  inventory for P9-1 and P9-2 ran without asking the owner to read Bills; P3, P4, P7 and P8 runbooks had both)
+  → the day after every window has two steps: delayed inventory (`down.sh 8 8`) and a reminder for the owner to
+  read Bills by day (UTC) and by `RunId` tag. The day after a window must be near 0. Never batch Bills to the end
+  of a phase. Record only the numbers the owner pastes.
 
 ### MFA and long runs
 - The MFA session lasts 1 h, but `credential_process` prompts about 15 min before expiry and commands
