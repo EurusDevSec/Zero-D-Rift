@@ -1,0 +1,47 @@
+{
+ "arm": "baseline",
+ "inputs": {
+  "collected_at_utc": "2026-12-12T15:48:46Z",
+  "raw_sha256": {
+   "instances.json": "c2e7301ef3a159b21392eda086300f53cddba0e5707894227684d6a50c96a3fc",
+   "k8s_events.json": "7375e8d7585fba7ce37f184d8b2741f90137eb42a3628edd61566a65f3eb90b7",
+   "on_demand.json": "80c9047af006a15c7fa06014c255ef4cccbc9d4d08e110484a891ad081141c4c",
+   "spot_history.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+  },
+  "sources": {
+   "instances.json": "EC2 DescribeInstances (tag Project)",
+   "k8s_events.json": "kubectl get events -A",
+   "on_demand.json": "AWS Price List get-products",
+   "spot_history.json": "EC2 DescribeSpotPriceHistory"
+  }
+ },
+ "instances": [
+  {
+   "alias": "baseline-1",
+   "capacity_type": "on-demand",
+   "instance_type": "m5.large",
+   "launch_utc": "2026-12-12T15:04:28Z",
+   "termination_utc": "2026-12-12T15:46:11Z",
+   "volume_gb": "20",
+   "zone": "us-east-1b"
+  }
+ ],
+ "pair_id": "p6",
+ "prices": {
+  "ebs_gp3_usd_per_gb_month": "0.08",
+  "on_demand": {
+   "m5.large": {
+    "source": "AWS Price List (get-products)",
+    "usd_per_hour": "0.0960000000"
+   }
+  },
+  "spot": []
+ },
+ "run_id": "zdr-bl-20261212T144635Z-006",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-12T15:46:49Z",
+  "start_utc": "2026-12-12T15:03:42Z"
+ }
+}

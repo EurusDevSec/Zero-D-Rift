@@ -1,0 +1,17 @@
+{
+  "checks": {
+    "sheet_rows": "PASS",
+    "sheet_result": "PASS",
+    "readiness_3600": "PASS",
+    "workload_2700": "PASS",
+    "idle_window_1800": "PASS",
+    "teardown_1800": "PASS",
+    "markers_5": "PASS",
+    "checkpoints": "PASS",
+    "queue_after_empty": "PASS",
+    "sheet_inventory_clean": "PASS"
+  },
+  "metrics": {
+    "h5_workload_s": 310
+  }
+}
