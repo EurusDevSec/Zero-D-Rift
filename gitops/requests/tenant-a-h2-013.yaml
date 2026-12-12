@@ -1,0 +1,9 @@
+apiVersion: kro.run/v1alpha1
+kind: BatchTrainingJob
+metadata:
+  name: h2-013
+  namespace: tenant-a
+spec:
+  steps: 300
+  runAttempt: 1
+  failProfile: normal
