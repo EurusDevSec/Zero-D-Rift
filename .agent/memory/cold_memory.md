@@ -74,8 +74,10 @@ Each line: what went wrong → the rule that prevents it.
 - **Bills reminder dropped in P9** (11/12: `P9_WINDOW.md` §6 moved Bills to one 12/12 item, so the delayed
   inventory for P9-1 and P9-2 ran without asking the owner to read Bills; P3, P4, P7 and P8 runbooks had both)
   → the day after every window has two steps: delayed inventory (`down.sh 8 8`) and a reminder for the owner to
-  read Bills by day (UTC) and by `RunId` tag. The day after a window must be near 0. Never batch Bills to the end
-  of a phase. Record only the numbers the owner pastes.
+  read the Bills page (month total per service); Claude takes the change since the last reading. Bills has no
+  split by day or `RunId` and Cost Explorer is outside the SPEC rule, so the EKS line (0.10 USD per cluster hour)
+  is checked against the cluster hours; extra means something may be left. Never batch Bills to the end of a
+  phase. Record only the numbers the owner pastes.
 
 ### MFA and long runs
 - The MFA session lasts 1 h, but `credential_process` prompts about 15 min before expiry and commands
