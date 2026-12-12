@@ -180,8 +180,8 @@ Tổng bốn trần đề xuất 15,6 USD (cộng P9-R 19,0) vượt trần P9 1
 | Khi | Việc | Ai |
 |---|---|---|
 | ngay | Evidence window; chép raw sang chỗ thứ hai (D5); PR evidence với bundle đã redact | Claude, bạn chép và merge |
-| hôm sau | Inventory trễ `down.sh 8 8` | Claude |
-| 12/12 | Bills, analysis, chốt dataset (P9-T5) | bạn đọc Bills, Claude chạy |
+| hôm sau | Inventory trễ `down.sh 8 8`; bạn đọc trang Bills tháng (credits theo dịch vụ), Claude lấy hiệu so với lần đọc trước; Bills không tách theo ngày hay `RunId` (Cost Explorer nằm ngoài luật SPEC), nên dòng EKS (0,10 USD/giờ cluster) phải khớp số giờ cluster, dư ra thì có thể còn sót tài nguyên. Áp dụng cho mọi window: P9-1, P9-2, P9-3, P9-4, P9-R | Claude chạy inventory và nhắc Bills, bạn đọc Bills |
+| 12/12 | Bills tổng của P9, analysis, chốt dataset (P9-T5) | bạn đọc Bills, Claude chạy |
 
 ## 7. Hoàn tác
 
