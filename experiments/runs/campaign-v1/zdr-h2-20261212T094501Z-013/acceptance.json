@@ -1,0 +1,12 @@
+{
+  "checks": {
+    "argocd_seen": "PASS",
+    "training_started": "PASS",
+    "job_complete": "PASS",
+    "karpenter_node": "PASS",
+    "markers_and_one_artifact": "PASS",
+    "scale_down": "FAIL",
+    "cleanup": "PASS"
+  },
+  "metrics": {}
+}

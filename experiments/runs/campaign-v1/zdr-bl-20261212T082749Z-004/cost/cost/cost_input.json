@@ -1,0 +1,82 @@
+{
+ "arm": "baseline",
+ "inputs": {
+  "collected_at_utc": "2026-12-12T08:28:36Z",
+  "raw_sha256": {
+   "instances.json": "07cbb3389c1fa2d8d4ce867c0364b89c87c79ced4dbcfc30390e3cabae104a4a",
+   "k8s_events.json": "02562a4414c444f554a3fbbaf1c20929c3f555841e994539e854895338ae83cb",
+   "on_demand.json": "543b647289a145f79533b1cce2d291fc584aa053f7c5fd803680737aa95cfcd6",
+   "spot_history.json": "865b63e86df1d215878de1fe644924b574f4d84d60e05ba144596e948375640b"
+  },
+  "sources": {
+   "instances.json": "EC2 DescribeInstances (tag Project)",
+   "k8s_events.json": "kubectl get events -A",
+   "on_demand.json": "AWS Price List get-products",
+   "spot_history.json": "EC2 DescribeSpotPriceHistory"
+  }
+ },
+ "instances": [
+  {
+   "alias": "baseline-1",
+   "capacity_type": "on-demand",
+   "instance_type": "m5.large",
+   "launch_utc": "2026-12-12T07:46:47Z",
+   "termination_utc": "2026-12-12T08:24:09Z",
+   "volume_gb": "20",
+   "zone": "us-east-1a"
+  }
+ ],
+ "pair_id": "p4",
+ "prices": {
+  "ebs_gp3_usd_per_gb_month": "0.08",
+  "on_demand": {
+   "c6i.large": {
+    "source": "AWS Price List (get-products)",
+    "usd_per_hour": "0.0850000000"
+   },
+   "m5.large": {
+    "source": "AWS Price List (get-products)",
+    "usd_per_hour": "0.0960000000"
+   }
+  },
+  "spot": [
+   {
+    "from_utc": "2026-12-11T07:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.032900",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-11T11:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.032900",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-11T19:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033200",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-12T00:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033300",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-12T07:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033600",
+    "zone": "us-east-1a"
+   }
+  ]
+ },
+ "run_id": "zdr-bl-20261212T082749Z-004",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-12T08:24:50Z",
+  "start_utc": "2026-12-12T07:45:26Z"
+ }
+}

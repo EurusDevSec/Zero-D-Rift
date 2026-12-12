@@ -146,6 +146,26 @@ for the path bug. Fixed as addendum A8 (tag `campaign-v1.3`, offline test `gitop
 every file type, and every bug class already found in the same campaign, not only the folder where the bug showed up.
 Before a window, every script the runner calls is run offline once with the window's own run id.
 
+### P9-3 (12/12): order of runner, owner and MFA cost two pairs and one H2 trial
+All three were Claude's operator errors, not code. They cost pair p4 (baseline excluded), pair p5 (cost null) and H2
+13 (owner reclassified it `EVIDENCE_PIPELINE_FAILURE`). The repair is two reserve pairs and H2 21 in P9-R (addendum A9).
+- **Runner READY first.** Claude cued the owner to type the baseline arm before starting the runner; the runner then
+  saw T0 before its own preflight and wrote `OPERATOR_PROTOCOL_VIOLATION`. **Rule:** start `q.sh`, wait for
+  `READY preflight PASS`, and only then cue "step 0 of `BASELINE_BATCH_MANUAL.md`".
+- **Hold step 7 until MFA is fresh.** The owner skipped the refresh before step 7; the runner's cost collection right
+  after T1 hit a credential error and the bundle kept `cost: null`. **Rule:** at step 6 of every baseline arm, give an
+  explicit MFA cue and wait for "đã refresh" before step 7. A null cost is not repaired by a re-collect outside the
+  bundle.
+- **Never accept a refresh while a trial runs.** A refresh (cache `rm`) during H2 13 left the runner's `kubectl` on a
+  credential prompt for 42 min, so `scale_down` failed after the node was long gone. **Rule:** before any MFA cue, check
+  that no runner, `q.sh`, `kubectl` or `aws` process runs; if one does, tell the owner to wait. If the owner reports a
+  refresh while one runs, warn at once.
+- **Freeze-new-create cuts the last trials.** The queue stopped on MFA at 12:03Z; the refresh came at 12:39Z, after
+  the latest H2 start of 12:34Z, so H2 20 and the make-up H2 21 moved to P9-R. **Rule:** near the end of a window,
+  tell the owner the latest start time with the MFA cue.
+- **A make-up arm cannot reuse a pair id.** Frozen `pair_rows` refuses two arms of the same kind in a pair. A failed
+  pair is replaced by a reserve pair, never by a second arm.
+
 ### Process
 - **Re-read the SPEC checklist before saying a step is not needed** (07/12: Claude said the M1 trial
   was unnecessary; SPEC P8-T2 C required it).

@@ -1,0 +1,173 @@
+{
+  "baseline_runbook_run_id": "BL-BATCH-20261212T074510Z",
+  "campaign_id": "campaign-v1",
+  "cleanup": {
+    "deleted": [
+      "manual baseline resources of the runbook (removed by the owner, step 7)"
+    ],
+    "orphan_count": 0,
+    "post_teardown_inventory": "inventory-after.json",
+    "retain_allowlist": [
+      "eks-cluster",
+      "platform-controllers",
+      "shared-rds",
+      "docs-qa-sandboxes"
+    ]
+  },
+  "contract_version": "0.3.0",
+  "cost": {
+    "billing_observed_utc": null,
+    "billing_status": "PENDING",
+    "fixed_categories": null,
+    "fixed_cost_usd_gross": null,
+    "source": "cost_calc.py",
+    "variable_compute_usd_gross": "0.061126"
+  },
+  "cost_attribution": "MATCHED",
+  "data_class": "OBSERVED",
+  "environment": {
+    "account_alias": "zdr-sandbox",
+    "az": null,
+    "cluster_alias": "zdr-eks",
+    "kubernetes_version": "v1.35.9-eks-91f89a9",
+    "region": "us-east-1",
+    "tenant_alias": "tenant-a"
+  },
+  "errors_count": 1,
+  "evidence": {
+    "files_sha256": {
+      "acceptance.json": "97ac5666d96fd2b0fd06460665b18afd04b009b432348822283a94b43325ffdd",
+      "cost/cost/cost_input.json": "0d2ed61fd60c5be7567610dcf0b68ec933bd1f7a3e7368da15c8597ca20391b7",
+      "cost/timeline/events.jsonl": "12514f70f856bee36da4d5d6932789d861fbe0a6065f986f11b735bfa58a8856",
+      "cost/timeline/instances.json": "823b6575ec105829cde34e9bcb1cea6ba0fef191d573518ea12d1a6b95660055",
+      "events.jsonl": "7b5219d56e4c25077a5636b62cb5096a58f73d897ecfc072975d59efe6f2cd77",
+      "facts.json": "3f8bb7b082b64e6ec7dcedd7d23317b01d30a23abfc63492214fadc02bbbeb1e",
+      "interactions.md": "ac48ed65280ce110d01b0020a73d88e6d456a3b010d16da5dd535531ae982c09",
+      "inventory-after.json": "49add60efa5a3c78005330cf85939a648b7504f1d4861cf11f53b5db8f1a4c61",
+      "inventory-before.json": "5f475edaa172bbbac41d2d2013b56b5b879936e7eb9b043a3aa006d25024c612"
+    },
+    "redaction": {
+      "hits": 0,
+      "identifier_patterns": [
+        "ipv4",
+        "ec2-instance",
+        "arn",
+        "account-id",
+        "aws-host",
+        "ip-hostname",
+        "aws-resource-id"
+      ],
+      "marker_selftest": "PASS",
+      "scanner": "trial.py scan",
+      "secret_patterns": [
+        "synthetic-marker",
+        "aws-access-key-id",
+        "aws-secret-key",
+        "private-key",
+        "jwt",
+        "github-token",
+        "password-value"
+      ]
+    }
+  },
+  "exclusion_reason_code": "OPERATOR_PROTOCOL_VIOLATION",
+  "experiment_id": "BASELINE_BATCH_MANUAL",
+  "h5_pair_id": "p4",
+  "h5_pair_kind": "planned",
+  "hypothesis_ids": [
+    "H5"
+  ],
+  "inclusion_status": "EXCLUDED",
+  "official": true,
+  "preflight": {
+    "checks": {
+      "no_baseline_instance": "PASS",
+      "no_batch_nodeclaim": "PASS",
+      "no_karpenter_instance": "PASS",
+      "no_trial_batchtrainingjob": "PASS",
+      "no_trial_request_on_main": "PASS",
+      "queue_empty": "PASS"
+    },
+    "result": "PASS",
+    "state_class": "batch_baseline"
+  },
+  "result": {
+    "acceptance_checks": {
+      "checkpoints": "PASS",
+      "idle_window_1800": "PASS",
+      "markers_5": "PASS",
+      "queue_after_empty": "PASS",
+      "readiness_3600": "PASS",
+      "sheet_inventory_clean": "PASS",
+      "sheet_result": "PASS",
+      "sheet_rows": "PASS",
+      "teardown_1800": "PASS",
+      "workload_2700": "PASS"
+    },
+    "automated_actions_count": 2,
+    "commands_count": 57,
+    "duration_seconds": 2364.0,
+    "error_class": null,
+    "error_code": null,
+    "manual_interactions": 22,
+    "metrics": {
+      "h5_workload_s": 309
+    },
+    "remediation_count": 0,
+    "retry_count": 0,
+    "wait_seconds": 2185
+  },
+  "result_status": "PASS",
+  "run_id": "zdr-bl-20261212T082749Z-004",
+  "schema_version": "1.2",
+  "source": {
+    "charts": {
+      "crossplane": "2.4.3",
+      "karpenter": "1.15.3",
+      "keda": "2.21.1",
+      "kro": "0.9.4",
+      "kyverno": "3.10.0",
+      "opencost": "2.5.35",
+      "prometheus": "30.0.1"
+    },
+    "commit_sha": "c11d20ccee985508a864f627f74648cf9df30a42",
+    "git_dirty": false,
+    "images": {
+      "batch-training": "batch-training@sha256:d2bb517d884710dd269285773b6fd5de74b631a4faafdb2fd2a3c0020cbb470e",
+      "rag-sandbox": "rag-sandbox@sha256:850c77c200a798b5706ce56c7878164d4887fcf3661bbec91b2d8564df735263"
+    },
+    "providers": {
+      "provider-aws-ec2": "sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c",
+      "provider-aws-s3": "sha256:4e6277277e91672d4a8b444f98b22723b4ca984d2e5845042188f429807919bd",
+      "provider-family-aws": "sha256:ea0d1ff932c78d5a6ef34d6ca1c83a5e6a304173b0735a05fee389f82db25f92"
+    }
+  },
+  "tenant_alias": "tenant-a",
+  "timestamps": {
+    "billing_observed_utc": null,
+    "completed_utc": "2026-12-12T07:53:11Z",
+    "detected_utc": null,
+    "end_utc": "2026-12-12T08:24:50Z",
+    "preflight_utc": "2026-12-12T08:28:24.973Z",
+    "ready_utc": null,
+    "recovery_utc": null,
+    "scale_down_utc": null,
+    "started_utc": "2026-12-12T07:48:08Z",
+    "t0_utc": "2026-12-12T07:45:26Z",
+    "teardown_complete_utc": "2026-12-12T08:24:50Z"
+  },
+  "trial_number": 4,
+  "window_id": "P9-L3-20261212-01",
+  "window_trial_position": 3,
+  "workload": {
+    "blueprint": "manual-baseline",
+    "capacity_type": "on-demand",
+    "idle_window_seconds": 1800,
+    "input_sha256": null,
+    "input_size": null,
+    "instance_type": "m5.large",
+    "profile_id": "batch-cpu-small-v1",
+    "storage": null,
+    "timeout_seconds": 9900
+  }
+}
