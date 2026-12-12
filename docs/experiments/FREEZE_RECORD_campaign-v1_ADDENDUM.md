@@ -387,5 +387,7 @@ decision at P9-T5.
 
 ## Approval of A9
 
-Owner approval of A9: pending. A9 records decisions already taken in the window. Its approval covers the
-classification table, the plan changes and the baseline tenant rule above.
+Owner approval of A9: **approved, 2026-12-12T13:25:24Z** (UTC time Claude recorded the answer). Answer in chat,
+verbatim: "duyệt a9". A9 records decisions already taken in the window; the approval covers the classification table,
+the plan changes and the baseline tenant rule above. The same message chose P9-R as the first window of 13/12 ("tôi
+duyệt p9 r trước"); the P9-R window itself still needs its own approval with a cap.
