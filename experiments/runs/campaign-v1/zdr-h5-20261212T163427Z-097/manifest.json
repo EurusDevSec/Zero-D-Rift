@@ -1,0 +1,176 @@
+{
+  "argocd_deploy_started_at_utc": "2026-12-12T16:35:20Z",
+  "argocd_first_seen_read_utc": "2026-12-12T16:35:20.434Z",
+  "argocd_previous_read_utc": null,
+  "argocd_reconciled_at_utc": "2026-12-12T16:35:21Z",
+  "campaign_id": "campaign-v1",
+  "capacity_type": "spot",
+  "cleanup": {
+    "deleted": [
+      "request batchtrainingjob tenant-a/h2-097 (Git, pruned by Argo CD)",
+      "P6 cleanup Job tenant-a/h2-097 (queue messages and run prefix)"
+    ],
+    "orphan_count": 0,
+    "post_teardown_inventory": "inventory-after.json",
+    "retain_allowlist": [
+      "eks-cluster",
+      "platform-controllers",
+      "shared-rds",
+      "docs-qa-sandboxes"
+    ]
+  },
+  "contract_version": "0.3.0",
+  "cost": {
+    "billing_observed_utc": null,
+    "billing_status": "PENDING",
+    "fixed_categories": null,
+    "fixed_cost_usd_gross": null,
+    "source": "cost_calc.py",
+    "variable_compute_usd_gross": "0.005129"
+  },
+  "cost_attribution": "MATCHED",
+  "data_class": "OBSERVED",
+  "environment": {
+    "account_alias": "zdr-sandbox",
+    "az": "us-east-1a",
+    "cluster_alias": "zdr-eks",
+    "kubernetes_version": "v1.35.9-eks-91f89a9",
+    "region": "us-east-1",
+    "tenant_alias": "tenant-a"
+  },
+  "evidence": {
+    "files_sha256": {
+      "acceptance.json": "a6f59266ba3c608780f92fad9c8a092d9d0cc067bf739ca15aef0de91a879f96",
+      "cost/cost/cost_input.json": "5ca4c7044af7e7af03e51d9aac5ad79648eac31d149102ce64e561856829593f",
+      "cost/timeline/events.jsonl": "6d0fd9cc2c5db0131e27c37357474f990b6805b7995d15c80032054218d810fa",
+      "cost/timeline/instances.json": "e9c670b6ee169c485b908d86b1e321988813cdfb21ad5c68bfb62dfaf04fd832",
+      "events.jsonl": "0fd85a3b72be892a6071366618b4337f8aca9bc4d2b262e73dd1ac01763a533b",
+      "facts.json": "57cd1bba4518ee2e57b210c762b72075b144ea959b216f525481bd2d31bbf64a",
+      "inventory-after.json": "6493d24ede0c2ad4f292dffb442c7a3231146ddaa3830399db317c847b2c4a22",
+      "inventory-before.json": "14b48d4af39281c9dc56aecaeac18b328ce52cdebd7808f4cb8829dbaac5b3fc"
+    },
+    "redaction": {
+      "hits": 0,
+      "identifier_patterns": [
+        "ipv4",
+        "ec2-instance",
+        "arn",
+        "account-id",
+        "aws-host",
+        "ip-hostname",
+        "aws-resource-id"
+      ],
+      "marker_selftest": "PASS",
+      "scanner": "trial.py scan",
+      "secret_patterns": [
+        "synthetic-marker",
+        "aws-access-key-id",
+        "aws-secret-key",
+        "private-key",
+        "jwt",
+        "github-token",
+        "password-value"
+      ]
+    }
+  },
+  "exclusion_reason_code": null,
+  "experiment_id": "H5_RESERVE_OPTIMIZED",
+  "h5_pair_id": "p7",
+  "h5_pair_kind": "reserve",
+  "hypothesis_ids": [
+    "H5"
+  ],
+  "inclusion_status": "INCLUDED",
+  "official": true,
+  "preflight": {
+    "checks": {
+      "no_batch_nodeclaim": "PASS",
+      "no_karpenter_instance": "PASS",
+      "no_trial_batchtrainingjob": "PASS",
+      "no_trial_ragsandbox": "PASS",
+      "no_trial_request_on_main": "PASS",
+      "queue_empty": "PASS"
+    },
+    "result": "PASS",
+    "state_class": "batch_optimized"
+  },
+  "request_pushed_at_utc": "2026-12-12T16:35:16.609Z",
+  "result": {
+    "acceptance_checks": {
+      "argocd_seen": "PASS",
+      "cleanup": "PASS",
+      "job_complete": "PASS",
+      "karpenter_node": "PASS",
+      "markers_and_one_artifact": "PASS",
+      "scale_down": "PASS",
+      "training_started": "PASS"
+    },
+    "automated_actions_count": 2,
+    "commands_count": 1,
+    "duration_seconds": 69.566,
+    "error_class": null,
+    "error_code": null,
+    "manual_interactions": 0,
+    "metrics": {
+      "h5_workload_s": 373,
+      "scale_down_s": 250
+    },
+    "remediation_count": 0,
+    "retry_count": 0,
+    "wait_seconds": 0
+  },
+  "result_status": "PASS",
+  "run_id": "zdr-h5-20261212T163427Z-097",
+  "schema_version": "1.2",
+  "source": {
+    "charts": {
+      "crossplane": "2.4.3",
+      "karpenter": "1.15.3",
+      "keda": "2.21.1",
+      "kro": "0.9.4",
+      "kyverno": "3.10.0",
+      "opencost": "2.5.35",
+      "prometheus": "30.0.1"
+    },
+    "commit_sha": "d4ebc2badbc52fe749c5b7fab09b87a1a70eff38",
+    "git_dirty": false,
+    "images": {
+      "batch-training": "batch-training@sha256:d2bb517d884710dd269285773b6fd5de74b631a4faafdb2fd2a3c0020cbb470e",
+      "rag-sandbox": "rag-sandbox@sha256:850c77c200a798b5706ce56c7878164d4887fcf3661bbec91b2d8564df735263"
+    },
+    "providers": {
+      "provider-aws-ec2": "sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c",
+      "provider-aws-s3": "sha256:4e6277277e91672d4a8b444f98b22723b4ca984d2e5845042188f429807919bd",
+      "provider-family-aws": "sha256:ea0d1ff932c78d5a6ef34d6ca1c83a5e6a304173b0735a05fee389f82db25f92"
+    }
+  },
+  "t0_source": "argocd_api_read",
+  "tenant_alias": "tenant-a",
+  "timestamps": {
+    "billing_observed_utc": null,
+    "completed_utc": "2026-12-12T16:41:33Z",
+    "detected_utc": null,
+    "end_utc": "2026-12-12T16:36:30Z",
+    "preflight_utc": "2026-12-12T16:35:05.244Z",
+    "ready_utc": null,
+    "recovery_utc": null,
+    "scale_down_utc": "2026-12-12T16:45:43.227Z",
+    "started_utc": "2026-12-12T16:36:30Z",
+    "t0_utc": "2026-12-12T16:35:20.434Z",
+    "teardown_complete_utc": "2026-12-12T16:47:16.665Z"
+  },
+  "trial_number": 97,
+  "window_id": "P9-L3-20261212-02",
+  "window_trial_position": 5,
+  "workload": {
+    "blueprint": "BatchTrainingJob",
+    "capacity_type": "spot",
+    "idle_window_seconds": 0,
+    "input_sha256": "6b34783b05eb1d1dec963c92174aa9af43be83f8b44d149ceb97f54dff99c3ad",
+    "input_size": "156 bytes (request manifest)",
+    "instance_type": "c6i.large",
+    "profile_id": "batch-cpu-small-v1",
+    "storage": null,
+    "timeout_seconds": 1800
+  }
+}

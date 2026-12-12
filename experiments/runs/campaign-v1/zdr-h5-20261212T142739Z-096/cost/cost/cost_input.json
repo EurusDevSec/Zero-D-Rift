@@ -1,0 +1,108 @@
+{
+ "arm": "optimized",
+ "inputs": {
+  "collected_at_utc": "2026-12-12T14:38:28Z",
+  "raw_sha256": {
+   "instances.json": "41b6201389647480cdd81c1ac2ebf7442850d58d469bc50a1466ddd342f356b0",
+   "k8s_events.json": "5818a69cd5efc80808632cfe562f781830c19ad24aaa541fa12ad58c9cc53032",
+   "on_demand.json": "f052edf7b8a3b855d64aabeebb2605c2cd754926584daa8dcd7ede97b62aef23",
+   "spot_history.json": "2d5fc1938cad1c822486f0efc8a8f08264ef0ac5f8b430dcbe007de0d2576000"
+  },
+  "sources": {
+   "instances.json": "EC2 DescribeInstances (tag Project)",
+   "k8s_events.json": "kubectl get events -A",
+   "on_demand.json": "AWS Price List get-products",
+   "spot_history.json": "EC2 DescribeSpotPriceHistory"
+  }
+ },
+ "instances": [
+  {
+   "alias": "batch-1",
+   "capacity_type": "spot",
+   "instance_type": "c6i.large",
+   "launch_utc": "2026-12-12T14:28:56Z",
+   "termination_utc": "2026-12-12T14:37:01Z",
+   "volume_gb": "20",
+   "zone": "us-east-1a"
+  }
+ ],
+ "pair_id": "p6",
+ "prices": {
+  "ebs_gp3_usd_per_gb_month": "0.08",
+  "on_demand": {
+   "c6i.large": {
+    "source": "AWS Price List (get-products)",
+    "usd_per_hour": "0.0850000000"
+   }
+  },
+  "spot": [
+   {
+    "from_utc": "2026-12-11T11:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.032900",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-11T19:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033200",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-12T00:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033300",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-12T07:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033600",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-12T14:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033700",
+    "zone": "us-east-1a"
+   },
+   {
+    "from_utc": "2026-12-11T10:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.033300",
+    "zone": "us-east-1b"
+   },
+   {
+    "from_utc": "2026-12-11T17:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.034000",
+    "zone": "us-east-1b"
+   },
+   {
+    "from_utc": "2026-12-11T22:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.034400",
+    "zone": "us-east-1b"
+   },
+   {
+    "from_utc": "2026-12-12T03:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.034500",
+    "zone": "us-east-1b"
+   },
+   {
+    "from_utc": "2026-12-12T12:00:00Z",
+    "instance_type": "c6i.large",
+    "usd_per_hour": "0.035000",
+    "zone": "us-east-1b"
+   }
+  ]
+ },
+ "run_id": "zdr-h5-20261212T142739Z-096",
+ "schema_version": "1.0",
+ "synthetic": false,
+ "window": {
+  "end_utc": "2026-12-12T14:38:24Z",
+  "start_utc": "2026-12-12T14:28:31Z"
+ }
+}
