@@ -1,0 +1,5 @@
+{"schema_version":"1.0","run_id":"zdr-h4-20261213T055220Z-015","event_at_utc":"2026-12-13T05:53:08.671Z","event_type":"preflight","source":"harness","status":"clock checked; state drift_clean PASS","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h4-20261213T055220Z-015","event_at_utc":"2026-12-13T05:53:26.228Z","event_type":"t0","source":"aws","status":"mutation acknowledged","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h4-20261213T055220Z-015","event_at_utc":"2026-12-13T05:53:30.000Z","event_type":"detected","source":"aws","status":"event:UpdatedExternalResource","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h4-20261213T055220Z-015","event_at_utc":"2026-12-13T05:53:31.881Z","event_type":"end","source":"aws","status":"declared rule back, valid rules kept","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h4-20261213T055220Z-015","event_at_utc":"2026-12-13T05:59:08.988Z","event_type":"cleanup_done","source":"harness","status":"lab Ready and Synced","evidence_ref":"","synthetic":false}

@@ -1,0 +1,10 @@
+{
+  "run_id": "zdr-h4-20261213T040503Z-005",
+  "mutation": "M3",
+  "actor": "injector",
+  "group": "lab",
+  "request_utc": "2026-12-13T04:06:08.293Z",
+  "response_utc": "2026-12-13T04:06:10.674Z",
+  "outcome": "ok",
+  "error_code": null
+}
