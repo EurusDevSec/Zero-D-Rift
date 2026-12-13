@@ -392,7 +392,7 @@ verbatim: "duyệt a9". A9 records decisions already taken in the window; the ap
 the plan changes and the baseline tenant rule above. The same message chose P9-R as the first window of 13/12 ("tôi
 duyệt p9 r trước"); the P9-R window itself still needs its own approval with a cap.
 
-## A10. P9-4 split, warm-up 906, make-up numbers and the H4 stop rule (13/12) — DRAFT
+## A10. P9-4 split, warm-up 906, make-up numbers and the H4 stop rule (13/12)
 
 A10 records facts and owner decisions from the two P9-4 windows `P9-L3-20261213-01` and `P9-L3-20261213-02`
 (evidence `docs/evidence/p9/P9-T4_WINDOW_20261213.md` and `P9-T4_WINDOW_20261213-02.md`). Like A9 it changes no file
@@ -422,4 +422,6 @@ two 5 s polls, so every poll read `desired=true` and the frozen runner rule
 
 ## Approval of A10
 
-Owner approval of A10: **pending**.
+Owner approval of A10: **approved, 2026-12-13T08:37:42Z** (UTC time Claude recorded the answer). Answer in chat,
+verbatim: "duyệt a10". A10 records decisions already taken in the two windows; the approval covers the plan changes,
+the make-up numbers (including the H6 numbering deviation) and the H4 exclusions above.
