@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "remediated": "PASS",
+    "no_loop": "PASS",
+    "drift_clean_after": "PASS"
+  },
+  "metrics": {
+    "detection_s": 30.272,
+    "first_poll_after_t0_s": 0.44,
+    "poll_gap_max_s": 5.23,
+    "end_bracket_s": 5.053,
+    "poll_call_max_s": 2.388
+  }
+}

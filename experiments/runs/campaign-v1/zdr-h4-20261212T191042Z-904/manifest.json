@@ -1,0 +1,160 @@
+{
+  "campaign_id": "campaign-v1",
+  "cleanup": {
+    "deleted": [],
+    "orphan_count": 0,
+    "post_teardown_inventory": "inventory-after.json",
+    "retain_allowlist": [
+      "eks-cluster",
+      "platform-controllers",
+      "shared-rds",
+      "docs-qa-sandboxes",
+      "drift-lab-declared-group"
+    ]
+  },
+  "contract_version": "0.3.0",
+  "cost": {
+    "billing_observed_utc": null,
+    "billing_status": "PENDING",
+    "fixed_categories": null,
+    "fixed_cost_usd_gross": null,
+    "source": null,
+    "variable_compute_usd_gross": null
+  },
+  "data_class": "OBSERVED",
+  "environment": {
+    "account_alias": "zdr-sandbox",
+    "az": null,
+    "cluster_alias": "zdr-eks",
+    "kubernetes_version": "v1.35.9-eks-91f89a9",
+    "region": "us-east-1",
+    "tenant_alias": "none"
+  },
+  "evidence": {
+    "files_sha256": {
+      "acceptance.json": "f8feccbf4d1c5f1f948e6b5fbfc1866be9977946f565ec7b9e88900497f9da41",
+      "drift/mutation-M3.json": "fd095ea9da2d0034860b165bed88b70324ee81c50af6cb5cf10e9c54af640340",
+      "drift/polls-M3.jsonl": "6aaff606b33b403e290a5fc16b69545041ef0e009dc40c3cd81c6c73830d1b97",
+      "drift/result-M3.json": "4742a9f9d85ae9b09a54124f225c2964177deab32e61c532ae0adcf58a36d67a",
+      "events.jsonl": "445f5d54c6ef28e123542b6a89cd62a00c6b79011e864edf572c46b0c645c57a",
+      "facts.json": "1beca01b8f5c46de9ee52f1275a0845b131a025c30470dbd4325655f6484f96e",
+      "inventory-after.json": "eb8c572a2e383fe5da680d8cfa58de72f0bfac6420fdcc231e3aa8cb72129acb",
+      "inventory-before.json": "f7aea155519b72a8f38f0630ee283961c552bfed81d8c024b9dda25de980ac51"
+    },
+    "redaction": {
+      "hits": 0,
+      "identifier_patterns": [
+        "ipv4",
+        "ec2-instance",
+        "arn",
+        "account-id",
+        "aws-host",
+        "ip-hostname",
+        "aws-resource-id"
+      ],
+      "marker_selftest": "PASS",
+      "scanner": "trial.py scan",
+      "secret_patterns": [
+        "synthetic-marker",
+        "aws-access-key-id",
+        "aws-secret-key",
+        "private-key",
+        "jwt",
+        "github-token",
+        "password-value"
+      ]
+    }
+  },
+  "exclusion_reason_code": "WARMUP_NOT_OFFICIAL",
+  "experiment_id": "H4_DRIFT_REMEDIATION",
+  "hypothesis_ids": [
+    "H4"
+  ],
+  "inclusion_status": "EXCLUDED",
+  "official": false,
+  "preflight": {
+    "checks": {
+      "drift-lab-declared_ready_synced": "PASS",
+      "drift-lab_ready_synced": "PASS"
+    },
+    "result": "PASS",
+    "state_class": "drift_clean"
+  },
+  "provider_poll_interval_s": 60,
+  "result": {
+    "acceptance_checks": {
+      "drift_clean_after": "PASS",
+      "no_loop": "PASS",
+      "remediated": "PASS"
+    },
+    "automated_actions_count": 1,
+    "commands_count": 1,
+    "duration_seconds": 30.551,
+    "error_class": null,
+    "error_code": null,
+    "manual_interactions": 0,
+    "metrics": {
+      "detection_s": 30.272,
+      "end_bracket_s": 5.053,
+      "first_poll_after_t0_s": 0.44,
+      "poll_call_max_s": 2.388,
+      "poll_gap_max_s": 5.23
+    },
+    "remediation_count": 1,
+    "retry_count": 0,
+    "wait_seconds": 0
+  },
+  "result_status": "PASS",
+  "run_id": "zdr-h4-20261212T191042Z-904",
+  "schema_version": "1.2",
+  "source": {
+    "charts": {
+      "crossplane": "2.4.3",
+      "karpenter": "1.15.3",
+      "keda": "2.21.1",
+      "kro": "0.9.4",
+      "kyverno": "3.10.0",
+      "opencost": "2.5.35",
+      "prometheus": "30.0.1"
+    },
+    "commit_sha": "94b9648064090e7d325b537259f06aeffc48943e",
+    "git_dirty": false,
+    "images": {
+      "batch-training": "batch-training@sha256:d2bb517d884710dd269285773b6fd5de74b631a4faafdb2fd2a3c0020cbb470e",
+      "rag-sandbox": "rag-sandbox@sha256:850c77c200a798b5706ce56c7878164d4887fcf3661bbec91b2d8564df735263"
+    },
+    "providers": {
+      "provider-aws-ec2": "sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c",
+      "provider-aws-s3": "sha256:4e6277277e91672d4a8b444f98b22723b4ca984d2e5845042188f429807919bd",
+      "provider-family-aws": "sha256:ea0d1ff932c78d5a6ef34d6ca1c83a5e6a304173b0735a05fee389f82db25f92"
+    }
+  },
+  "tenant_alias": null,
+  "timestamps": {
+    "billing_observed_utc": null,
+    "completed_utc": null,
+    "detected_utc": "2026-12-12T19:12:19.000Z",
+    "end_utc": "2026-12-12T19:12:19.279Z",
+    "preflight_utc": "2026-12-12T19:11:31.350Z",
+    "ready_utc": null,
+    "recovery_utc": null,
+    "scale_down_utc": null,
+    "started_utc": null,
+    "t0_utc": "2026-12-12T19:11:48.728Z",
+    "teardown_complete_utc": "2026-12-12T19:17:51.199Z"
+  },
+  "trial_number": 904,
+  "window_id": "P9-L3-20261213-01",
+  "window_trial_position": 1,
+  "workload": {
+    "blueprint": "drift-lab",
+    "capacity_type": null,
+    "idle_window_seconds": null,
+    "input_sha256": null,
+    "input_size": null,
+    "instance_type": null,
+    "profile_id": "sg-M3",
+    "storage": null,
+    "timeout_seconds": 600
+  }
+}
