@@ -391,3 +391,35 @@ Owner approval of A9: **approved, 2026-12-12T13:25:24Z** (UTC time Claude record
 verbatim: "duyệt a9". A9 records decisions already taken in the window; the approval covers the classification table,
 the plan changes and the baseline tenant rule above. The same message chose P9-R as the first window of 13/12 ("tôi
 duyệt p9 r trước"); the P9-R window itself still needs its own approval with a cap.
+
+## A10. P9-4 split, warm-up 906, make-up numbers and the H4 stop rule (13/12) — DRAFT
+
+A10 records facts and owner decisions from the two P9-4 windows `P9-L3-20261213-01` and `P9-L3-20261213-02`
+(evidence `docs/evidence/p9/P9-T4_WINDOW_20261213.md` and `P9-T4_WINDOW_20261213-02.md`). Like A9 it changes no file
+in the frozen paths. There is no new tag, and no bundle is edited.
+
+**Plan changes.**
+
+| Change | Freeze | Now | Decision |
+|---|---|---|---|
+| Order inside P9-4 | H4 n=1…20, then H6 n=1…5 (§5) | H6 1–5 (and the make-up) before the rest of H4 | owner 2026-12-12T23:01:43Z "H6 trước" |
+| Rest of H4 | in P9-4 | H4 3–20 moved to a new window `P9-L3-20261213-02` | owner 2026-12-13T00:28:27Z "B, teardown luôn"; the new window approved 2026-12-13T03:00:55Z |
+| Warm-up of the new window | none planned (A5 L1 lists 901–905) | `h4 906` M3, `WARMUP=1`, not counted (freeze §5: every window starts with one warm-up per blueprint) | in the approved request |
+| H4 stop rule | none | the queue stops and Claude asks the owner after 3 `MUTATION_NOT_OBSERVED` in the window; the rule and the runner are not changed | in the approved request; it did not fire (1 in the window) |
+
+**Make-up numbers** (A5 L2: next unused number of the same parity, from 21 up for H4, from 6 up for H6).
+
+| Excluded trial | Make-up as run | A5 L2 number | Note |
+|---|---|---|---|
+| H4 2 (even), `EVIDENCE_PIPELINE_FAILURE` | H4 22 | H4 22 | first P9-4 evidence wrote H4 21; corrected |
+| H4 13 (odd), `EVIDENCE_PIPELINE_FAILURE` | H4 21 | H4 21 | — |
+| H6 3 (odd), `SAFETY_ABORT_BEFORE_T0` | H6 6 | H6 7 | numbering deviation only: H6 bundles have no tenant (`tenant_alias` none), so no slot tenant and no data change; bundle `zdr-h6-20261213T002842Z-006` keeps its name and number |
+
+**H4 exclusions.** H4 2 and H4 13 have the same cause: the platform reverted the M3 drift within about 1 s, between
+two 5 s polls, so every poll read `desired=true` and the frozen runner rule
+`MUTATION_NOT_OBSERVED -> EXCLUDED (EVIDENCE_PIPELINE_FAILURE)` applied. The manifests are not edited. H4 ends with
+20 INCLUDED, 2 EXCLUDED and 2 warm-ups (904, 906).
+
+## Approval of A10
+
+Owner approval of A10: **pending**.
