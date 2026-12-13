@@ -1,0 +1,4 @@
+{"schema_version":"1.0","run_id":"zdr-h6-20261212T234731Z-004","event_at_utc":"2026-12-12T23:47:54.130Z","event_type":"preflight","source":"harness","status":"clock checked; state recovery_clean PASS","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h6-20261212T234731Z-004","event_at_utc":"2026-12-12T23:54:53.023Z","event_type":"t0","source":"operator","status":"incident acknowledged","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h6-20261212T234731Z-004","event_at_utc":"2026-12-13T00:00:31.373Z","event_type":"end","source":"harness","status":"app healthy, nonce reported and checksum PASS","evidence_ref":"","synthetic":false}
+{"schema_version":"1.0","run_id":"zdr-h6-20261212T234731Z-004","event_at_utc":"2026-12-13T00:02:25.998Z","event_type":"cleanup_done","source":"harness","status":"trial instance and snapshot deleted","evidence_ref":"","synthetic":false}

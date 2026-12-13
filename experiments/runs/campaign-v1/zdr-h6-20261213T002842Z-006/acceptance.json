@@ -1,0 +1,12 @@
+{
+  "checks": {
+    "checksum": "PASS",
+    "reconnect": "PASS",
+    "cleanup": "PASS"
+  },
+  "metrics": {
+    "rto_s": 787.4,
+    "rpo_s": 237.6,
+    "approval_wait_in_rto_s": 449.6
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "campaign_id": "campaign-v1",
+  "cleanup": {
+    "deleted": [
+      "restored instance, trial snapshot and its secret"
+    ],
+    "orphan_count": 0,
+    "post_teardown_inventory": "inventory-after.json",
+    "retain_allowlist": [
+      "eks-cluster",
+      "platform-controllers",
+      "shared-rds",
+      "docs-qa-sandboxes",
+      "recovery-source-instance"
+    ]
+  },
+  "contract_version": "0.3.0",
+  "cost": {
+    "billing_observed_utc": null,
+    "billing_status": "PENDING",
+    "fixed_categories": null,
+    "fixed_cost_usd_gross": null,
+    "source": null,
+    "variable_compute_usd_gross": null
+  },
+  "data_class": "OBSERVED",
+  "environment": {
+    "account_alias": "zdr-sandbox",
+    "az": null,
+    "cluster_alias": "zdr-eks",
+    "kubernetes_version": "v1.35.9-eks-91f89a9",
+    "region": "us-east-1",
+    "tenant_alias": "none"
+  },
+  "evidence": {
+    "files_sha256": {
+      "acceptance.json": "b6aa87e876bce4694f4c5407a22002ee1172ea483562a2e4e41acc034ec2b324",
+      "events.jsonl": "9f6b1052be4df56938689f07b9e98bb3fc85340371055bbc4ab02443abd7412a",
+      "facts.json": "51a294c3c79b8f4fb2ab3d80fb90983b45e32f6ea89491e960a736b50644e32c",
+      "inventory-after.json": "6a86127d33c80b6710f5697824ff4762fc2707b2c67b67293b0443f691f18f7b",
+      "inventory-before.json": "c849bd565d421eb39dceeec36c6280ab54bc25b7dc79192d708e0423fd8c67b0"
+    },
+    "redaction": {
+      "hits": 0,
+      "identifier_patterns": [
+        "ipv4",
+        "ec2-instance",
+        "arn",
+        "account-id",
+        "aws-host",
+        "ip-hostname",
+        "aws-resource-id"
+      ],
+      "marker_selftest": "PASS",
+      "scanner": "trial.py scan",
+      "secret_patterns": [
+        "synthetic-marker",
+        "aws-access-key-id",
+        "aws-secret-key",
+        "private-key",
+        "jwt",
+        "github-token",
+        "password-value"
+      ]
+    }
+  },
+  "exclusion_reason_code": null,
+  "experiment_id": "H6_RECOVERY",
+  "hypothesis_ids": [
+    "H6"
+  ],
+  "inclusion_status": "INCLUDED",
+  "official": true,
+  "preflight": {
+    "checks": {
+      "no_recovery_leftovers": "DELEGATED:recover.sh SRC_READY"
+    },
+    "result": "PASS",
+    "state_class": "recovery_clean"
+  },
+  "result": {
+    "acceptance_checks": {
+      "checksum": "PASS",
+      "cleanup": "PASS",
+      "reconnect": "PASS"
+    },
+    "automated_actions_count": 0,
+    "commands_count": 1,
+    "duration_seconds": 787.39,
+    "error_class": null,
+    "error_code": null,
+    "manual_interactions": 2,
+    "metrics": {
+      "approval_wait_in_rto_s": 449.6,
+      "rpo_s": 237.6,
+      "rto_s": 787.4
+    },
+    "remediation_count": 0,
+    "retry_count": 0,
+    "wait_seconds": 449.6
+  },
+  "result_status": "PASS",
+  "run_id": "zdr-h6-20261213T002842Z-006",
+  "schema_version": "1.2",
+  "secret_reload_seconds": 5,
+  "source": {
+    "charts": {
+      "crossplane": "2.4.3",
+      "karpenter": "1.15.3",
+      "keda": "2.21.1",
+      "kro": "0.9.4",
+      "kyverno": "3.10.0",
+      "opencost": "2.5.35",
+      "prometheus": "30.0.1"
+    },
+    "commit_sha": "94b9648064090e7d325b537259f06aeffc48943e",
+    "git_dirty": false,
+    "images": {
+      "batch-training": "batch-training@sha256:d2bb517d884710dd269285773b6fd5de74b631a4faafdb2fd2a3c0020cbb470e",
+      "rag-sandbox": "rag-sandbox@sha256:850c77c200a798b5706ce56c7878164d4887fcf3661bbec91b2d8564df735263"
+    },
+    "providers": {
+      "provider-aws-ec2": "sha256:260e5905299f521341eab22f8d61e803e823a06361afeff366e08c42d946c18c",
+      "provider-aws-s3": "sha256:4e6277277e91672d4a8b444f98b22723b4ca984d2e5845042188f429807919bd",
+      "provider-family-aws": "sha256:ea0d1ff932c78d5a6ef34d6ca1c83a5e6a304173b0735a05fee389f82db25f92"
+    }
+  },
+  "tenant_alias": null,
+  "timestamps": {
+    "billing_observed_utc": null,
+    "completed_utc": null,
+    "detected_utc": null,
+    "end_utc": "2026-12-13T00:47:17.264Z",
+    "preflight_utc": "2026-12-13T00:29:06.811Z",
+    "ready_utc": null,
+    "recovery_utc": "2026-12-13T00:47:17.264Z",
+    "scale_down_utc": null,
+    "started_utc": null,
+    "t0_utc": "2026-12-13T00:34:09.874Z",
+    "teardown_complete_utc": "2026-12-13T00:49:12.012Z"
+  },
+  "trial_number": 6,
+  "window_id": "P9-L3-20261213-01",
+  "window_trial_position": 9,
+  "workload": {
+    "blueprint": "recovery-lab",
+    "capacity_type": null,
+    "idle_window_seconds": null,
+    "input_sha256": null,
+    "input_size": null,
+    "instance_type": "db.t4g.micro",
+    "profile_id": "rds-snapshot-restore-v1",
+    "storage": "gp3",
+    "timeout_seconds": 5400
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "declared_rule_aliases": [
+    "declared-1"
+  ],
+  "detection_s": 1.012,
+  "detection_source": "event:UpdatedExternalResource",
+  "detection_utc": "2026-12-12T19:26:12.000Z",
+  "duration_s": null,
+  "end_bracket_s": null,
+  "end_utc": null,
+  "events": [
+    {
+      "at_utc": "2026-12-12T19:26:12.000Z",
+      "count": 3,
+      "kind": "SecurityGroupIngressRule",
+      "object": "drift-lab-declared",
+      "reason": "UpdatedExternalResource",
+      "type": "Normal"
+    }
+  ],
+  "first_poll_after_t0_s": 0.267,
+  "last_desired": true,
+  "log_first_seen": {
+    "observed_up_to_date": "2026-12-12T19:26:12.000Z",
+    "update_requested": "2026-12-12T19:26:12.000Z"
+  },
+  "mutation": "M3",
+  "mutation_seen": false,
+  "outcome": "MUTATION_NOT_OBSERVED",
+  "poll_gap_max_s": 5.223,
+  "poll_gap_median_s": 5.009,
+  "poll_interval_nominal_s": 5.0,
+  "polls": 181,
+  "read_failures": 0,
+  "repeat_corrections": 0,
+  "t0_source": "mutation_response",
+  "t0_utc": "2026-12-12T19:26:10.988Z",
+  "poll_call_max_s": 2.296,
+  "credentials": "resolved_once"
+}
