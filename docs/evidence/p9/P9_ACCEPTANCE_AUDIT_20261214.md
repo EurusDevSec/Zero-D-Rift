@@ -10,8 +10,9 @@
 > - **Cost:** P9 used 12.98 of its 17 USD cap by Bills. The project has used 36.56 of 100 USD.
 > - **Limits:** batch ran on CPU, not GPU; n is small; one operator; H4 has a 5 s floor and a 60 s period; Spot billing
 >   is unexplained; "0 manual interactions" holds only because the runner made the commit (§6).
-> - **Open:** the independent review (§7: an OpenAI model through Codex, an owner-approved deviation) and the owner
->   teach-back P7–P9 (§8).
+> - **Independent review:** done 14/12 by OpenAI Codex (GPT-6.3-astra), an owner-approved deviation (§7). 3 findings,
+>   all confirmed, all wording in this audit, all fixed; no number or decision changed.
+> - **Open:** the owner teach-back P7–P9 (§8).
 
 - **SPEC:** `.agent/specs/SPEC-P9_OFFICIAL_CAMPAIGN.md` §1, §4, §5 P9-T6, §7, §8. Linear DRF-110.
 - **Written by:** Claude (Opus 5.5), the session implementing P9-T6. This file is **not** the independent review; §7
@@ -33,7 +34,7 @@
 | Analysis reproduced from raw files with a decision for each hypothesis | **met** | §3, §4 |
 | Bills appended, reconciled or `PENDING` | **met** (Spot days unexplained, §6 item 5) | `P9-T5_BILLS_20261214.md` |
 | Dataset frozen and tagged | **met** | `coded/dataset_freeze.json`; tag `dataset-v1` → `a30d7ad` |
-| Independent review recorded findings and limits | **open** | §7 |
+| Independent review recorded findings and limits | **met** | §7: OpenAI Codex (GPT-6.3-astra), owner-approved deviation; 3 findings, 3 confirmed and fixed |
 | Owner `PRACTICED` + `EXPLAINED` for trial accounting and the statistics | **`PRACTICED` only** | §8 |
 
 ## 2. Acceptance scenarios (SPEC-P9 §4)
@@ -71,7 +72,7 @@ From `coded/summary_by_experiment.csv` (dataset-v1), with H4 2 added from `coded
 | `H6_RECOVERY` | 6 | 5 | 1: H6 3 `SAFETY_ABORT_BEFORE_T0` | 5/5 | 5 |
 | **Total** | **93** | **79** | **14** | | **76** + reserve |
 
-Every code is one of the four in EXPERIMENT_PLAN §11.2. The tool's own `summary_by_experiment.csv` shows H4 attempted
+The campaign used four of the eight exclusion codes registered in EXPERIMENT_PLAN §11.2 (review finding 1). The tool's own `summary_by_experiment.csv` shows H4 attempted
 23 because H4 2 has no manifest; 24 is the real count (P9-T5 §3.1).
 
 ## 3. Hypothesis decisions
@@ -86,7 +87,7 @@ nearest-rank p95 over the successful included trials; values rounded to 0.1 here
 | H3 RAG | Success rate | 20/20 | as registered | **PASS** |
 | H3 batch | Success rate | 20/20 | as registered | **PASS** |
 | H4 | Drift remediation p95 (p50; min–max), M3, poll 60 s | 60.6 (8.0; 5.3–60.6) | ≤ 120 | **PASS** |
-| H5 | Pooled saving ratio over 5 `SPOT` pairs (6 pairs run, 1 `INCOMPLETE`, 0 fallback) | 0.916 | ≥ 0.40 | **PASS** |
+| H5 | Pooled saving ratio over 5 `SPOT` pairs (7 pairs attempted, 6 official, 1 `INCOMPLETE`, 0 fallback; the JSON field `pairs_run` = 6 counts official pairs only) | 0.916 | ≥ 0.40 | **PASS** |
 | H6 | Recovery success; RTO 338.4–787.4, RPO 204.7–417.0 | 5/5 | ≥ 4/5 | **PASS** |
 
 Secondary, exploratory figures (not decisions) are in `campaign-v1/secondary_exploratory.json` and P9-T5 §3.1.
@@ -136,7 +137,9 @@ classifications and plan changes. The per-window deviations are listed in each w
 
 ## 6. Limits (go to the report)
 
-1. **CPU instead of GPU.** Every batch trial (H2, H3 batch, H5) ran on CPU instances (`m5`, `m6i`, `c6i` large), label
+1. **CPU instead of GPU.** Every batch trial (H2, H3 batch, H5) ran on CPU instances: `m5.large` and `c6i.large` were observed in the ledger
+   (`m6i.large` is allowed by the batch NodePools, freeze record §2 row 3, but appears in the ledger only
+   for the RAG trials; review finding 2), label
    `CPU_SUBSTITUTE_FOR_GPU` (ADR-0009, EXPERIMENT_PLAN line 34). Nothing is extrapolated to GPU.
 2. **Small n.** 20 trials for H1, H2 and H4; 5 for H6; 5 counted pairs for H5. A 20/20 success rate has a
    Clopper–Pearson 95 % interval of [0.832; 1], and 5/5 one of [0.478; 1]. There is a 64 % chance that 20 trials
@@ -186,28 +189,56 @@ Filled only after the review has happened. Empty fields mean it has not happened
 
 | Field | Value |
 |---|---|
-| Reviewer (tool, account) | |
-| Model and version, as the owner read it in the UI | |
-| Date and time (UTC) | |
-| Repository revision reviewed | |
-| Brief | `docs/evidence/p9/P9-T6_REVIEW_BRIEF_20261214.md`, sha256: |
-| Overall verdict (reviewer's line) | |
+| Reviewer (tool, account) | OpenAI Codex, run by the owner on their ChatGPT Plus account, in this worktree folder |
+| Model and version, as the owner read it in the UI | GPT-6.3-astra (the report's own line "OpenAI Codex — GPT-6.3-astra"; the owner confirmed the UI shows the same, answer "Đúng như vậy") |
+| Date and time (UTC) | 14/12; the reviewer gave no time. The owner pasted the report into this session; Claude recorded 2026-12-14T09:07:04Z |
+| Repository revision reviewed | `e39405d` (this branch, clean working tree) |
+| Brief | `docs/evidence/p9/P9-T6_REVIEW_BRIEF_20261214.md`, sha256 `589cc19a4dcc6ffd2430bbe528eea58534737b0e3fcdc7670bb7c7c143cfa5ca` |
+| Checks run | a, b, c, d, e, f (all six) |
+| Overall verdict (reviewer's line) | "REQUEST CHANGES — audit corrections only." (full line in the raw report) |
 
-**Raw report** (verbatim, redacted only where marked):
+**Raw report** (verbatim, as pasted by the owner; nothing redacted, it holds no identifier):
 
 ```text
-(not yet received)
+REVIEWER: OpenAI Codex — GPT-6.3-astra
+CHECKS RUN: a ran, b ran, c ran, d ran, e ran, f ran
+FINDINGS
+
+1. [BLOCKER] docs/evidence/p9/P9_ACCEPTANCE_AUDIT_20261214.md:74
+Evidence: `sed -n '395,402p' docs/experiments/EXPERIMENT_PLAN.md | wc -l` → 8 registered exclusion codes. The campaign used four distinct codes. All 14 exclusions are allowed and recorded.
+Fix: Replace the sentence with “The campaign used four of the eight exclusion codes registered in EXPERIMENT_PLAN §11.2.”
+2. [BLOCKER] docs/evidence/p9/P9_ACCEPTANCE_AUDIT_20261214.md:139
+Evidence: `awk -F, '$5~/BATCH|H5/ && $10=="INCLUDED"{print $18}' experiments/analysis/campaign-v1/coded/trial_ledger.csv | sort | uniq -c` → 14 `c6i.large`, 14 `m5.large`, zero `m6i.large`. The latter appears only in RAG trials.
+Fix: List `m5.large` and `c6i.large` as observed batch instance types. Retain the CPU substitution limitation.
+3. [MINOR] docs/evidence/p9/P9_ACCEPTANCE_AUDIT_20261214.md:89
+Evidence: `awk -F, 'NR>1 {print $1,$2,$3}' experiments/analysis/campaign-v1/coded/pairs.csv` → seven executed pairs, six official pairs, five counted Spot pairs. The reported ratio and decision are correct.
+Fix: Replace “6 pairs run” with “7 pairs attempted, 6 official, 1 INCOMPLETE, 0 fallback”.
+
+NOT IN SCOPE, FOR LATER
+
+* `docs/experiments/FREEZE_RECORD_campaign-v1_ADDENDUM.md:276` records the first 902 warm-up as `SAFETY_ABORT_BEFORE_T0`. Its manifest and window evidence correctly distinguish `result_status=SAFETY_ABORT` from `exclusion_reason_code=WARMUP_NOT_OFFICIAL`.
+
+VERDICT: REQUEST CHANGES — audit corrections only. Both analyses reproduce with all hypotheses PASS, 19/19 offline tests pass, all five sampled bundles match their ledger, all exclusions are valid, and no real identifier or secret was detected by the requested scans. No dataset changes or experiment reruns are needed.
 ```
 
-**Verdict per finding** (Claude checks each one against the files):
+**Verdict per finding** (Claude checked each one against the files, 14/12):
 
-| Id | Severity (reviewer) | Claim | Claude's check | Verdict (CONFIRMED / PARTLY / NOT CONFIRMED) | Action |
+| Id | Severity (reviewer) | Claim | Claude's check | Verdict | Action |
 |---|---|---|---|---|---|
-| | | | | | |
+| 1 | BLOCKER | §11.2 registers 8 codes, not 4 | `sed -n 389,403p docs/experiments/EXPERIMENT_PLAN.md`: the table lists 8 codes (`SYNTHETIC_NOT_OFFICIAL`, `WARMUP_NOT_OFFICIAL`, `DUPLICATE_RUN_ID`, `WRONG_ARTIFACT_VERSION`, `CLOCK_SKEW_OUT_OF_BOUND`, `EVIDENCE_PIPELINE_FAILURE`, `OPERATOR_PROTOCOL_VIOLATION`, `SAFETY_ABORT_BEFORE_T0`); the ledger uses 4 of them | **CONFIRMED** | §2.2 sentence fixed as proposed. The brief carries the same wording ("four codes", lines 25 and 86); it stays unchanged because it is the reviewed file with the hash above. No count or decision changes |
+| 2 | BLOCKER | No batch trial ran on `m6i.large` | `awk -F, 'NR>1{print $5,$18,$19}' coded/trial_ledger.csv \| sort \| uniq -c`: H2 15 `c6i.large` + 9 `m5.large` Spot (1 empty: the preflight-aborted 902), H5 reserve 2 `c6i.large`, batch baselines 7 `m5.large`; `m6i.large` only in H1 (21) and the RAG baseline (5). Included batch rows: 14 `c6i.large`, 14 `m5.large`, as the reviewer says | **CONFIRMED** | §6 item 1 now lists the observed types; the CPU limit stays |
+| 3 | MINOR | "6 pairs run" understates the pairs | `coded/pairs.csv`: 7 rows (p1–p7), p4 `official=False`; `experiments/lib/trial.py` lines 446–448 set `pairs_run` to the number of official pairs (6) | **CONFIRMED** | §3 H5 row now says 7 attempted, 6 official, and what the JSON field counts. Ratio 0.916 and PASS unchanged |
 
 **Not in scope, for later** (reviewer's list, recorded without action):
 
-- (none yet)
+- Addendum A8 (`FREEZE_RECORD_campaign-v1_ADDENDUM.md` line 276) says the first 902 warm-up "keeps its code
+  `SAFETY_ABORT_BEFORE_T0`"; the ledger gives it `result_status` `SAFETY_ABORT` and exclusion code
+  `WARMUP_NOT_OFFICIAL`. Claude checked: the ledger row agrees with the reviewer. The addendum is an approved record and
+  is not edited here; a correction note, if the owner wants one, goes in a later addendum.
+
+**Outcome.** One review round. 3 findings, 3 confirmed, all wording in this audit; no number, decision, bundle or
+analysis output changes. The reviewer reproduced both analyses, the offline test (19/19), five sampled bundles and the
+exclusions, and its scans found no real identifier or secret.
 
 ## 8. Learning and teach-back (SPEC-P9 §3, §7)
 
@@ -236,7 +267,6 @@ answers. Claude does not fill it in.
 
 | Item | Who | Blocks |
 |---|---|---|
-| Independent review (§7.2), findings checked and recorded | owner runs Codex; Claude checks | P9 "complete" (§8) |
 | Teach-back P7–P9 (§8) | owner | P9 "complete" (§8) |
 | D5: second copy of the raw folders `~/zdr-p8-raw/P9-L3-*` (each window file lists it as the owner's step; no record of it in Git) | owner | the evidence-loss risk (SPEC-P9 risk 8) |
 | PR for this audit; DRF-110 to In Review | owner approves | — |
