@@ -135,8 +135,8 @@ implementation authority.
 
 Since 14/12/2026 the repository is public, so `docs/governance/` stays on the
 owner's machine only (`.gitignore`); a fresh clone or worktree does not have it.
-The student ID and phone number were removed from `docs/archive/` and the ver3
-header; nothing else in those files changed.
+The header blocks of `docs/archive/` and ver3 were trimmed; nothing else in
+those files changed.
 
 ## Conflict rule
 
