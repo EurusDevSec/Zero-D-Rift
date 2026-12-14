@@ -3,8 +3,9 @@
 > **TL;DR** · Window `P7-L3-20261202-01` (02/12, riêng P7, không ghép P8): stack 96 tài nguyên, smoke trên Spot, 3 baseline RAG và 1 baseline batch do owner gõ, export trước teardown, inventory `CLEAN` ·
 > Kịch bản §4 trên EKS: **8/8 đạt** (02/12: 7/8; kịch bản 1 đạt 07/12 ở P8-T0, `docs/evidence/p8/P8-T0_EKS_20261207.md`). Kịch bản 3 đạt sau khi thu lại input có hash, khớp hoàn toàn ·
 > Chi phí tính được: smoke **0,005295 USD**, baseline batch **0,088935 USD**; cả window **≈ 1,435 USD** (tính được, chưa gồm log), trong đó cố định 1,34 USD gấp khoảng 14 lần phần biến đổi; Bills tháng 12 đã đọc (10/12: 21,19 USD credits) nhưng không tách được P7 ·
-> Owner tính tay run smoke khớp calculator tới 6 chữ số · Codex 3 vòng: vòng 1 và 2 REQUEST CHANGES, mọi finding đã sửa; vòng 3 **APPROVE** (`P7_CODEX_REVIEW_REQUEST_20261202.md`) · teach-back §7 chưa làm ·
+> Owner tính tay run smoke khớp calculator tới 6 chữ số · Codex 3 vòng: vòng 1 và 2 REQUEST CHANGES, mọi finding đã sửa; vòng 3 **APPROVE** (`P7_CODEX_REVIEW_REQUEST_20261202.md`) · teach-back §7 **xong 14/12** ·
 > **Kết luận (cập nhật 10/12):** P7 **đạt về kỹ thuật**: kịch bản 1 đạt 07/12, inventory trễ CLEAN 03/12, Bills đã đọc (mục 7); review độc lập đã xong (Codex vòng 3 APPROVE). Chỉ còn teach-back §7.
+> **Cập nhật 14/12:** teach-back §7 xong trong buổi teach-back gộp P7–P9 (`docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md`, PR #162 đã merge). Owner đạt `PRACTICED` + `EXPLAINED` cho cả ba mảng. **P7 hoàn thành** theo §8.
 > Mục lục: 1 Quy tắc §8 · 2 Run và phiên bản · 3 Kịch bản §4 · 4 Ba nguồn chi phí · 5 Giới hạn · 6 Review độc lập ·
 > 7 Inventory trễ và billing · 8 Học và teach-back · 9 Việc còn lại
 
@@ -31,11 +32,12 @@
 | Profile đã ghi | **đạt**: `batch-cpu-small-v1` `LOCKED_20261128`, trước mọi số chi phí; baseline batch dùng đúng `m5.large` On-Demand và hold 1.800 s | `experiments/profiles/batch-cpu-small-v1.json` |
 | Teardown và inventory trễ sạch | **đạt**: teardown `RESULT: CLEAN` 09:56Z; inventory trễ `RESULT: CLEAN` 03/12 08:19Z | window §1 F, mục 7 |
 | Review độc lập ghi finding và giới hạn | **đạt**: Codex vòng 1 REQUEST CHANGES (1 MEDIUM, 1 LOW, đã sửa); vòng 2 REQUEST CHANGES (2 MEDIUM, đã sửa; không số P7 nào đổi); vòng 3 **APPROVE** PR #123 `5c8c5f9`, không finding mới. Finding và giới hạn ghi ở mục 5, 6 | mục 6 |
-| Owner đạt `PRACTICED` + `EXPLAINED` (phép tính chi phí, allocation OpenCost, phương pháp baseline) | **chưa**: teach-back §7 chưa làm; Claude không tự nâng | mục 8 |
+| Owner đạt `PRACTICED` + `EXPLAINED` (phép tính chi phí, allocation OpenCost, phương pháp baseline) | **đạt** (cập nhật 14/12): teach-back §7 ngày 14/12; phương pháp baseline đạt sau buổi ôn lại cùng ngày; owner chấp nhận khi merge PR #162 | mục 8; `docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md` §3, §5, §6 |
 
 **Kết luận (cập nhật 10/12):** P7 **đạt về kỹ thuật**. Còn lại:
 - ~~Kịch bản 1~~: **đạt 07/12** (P8-T0, window `P8-L3-20261207-01`): `metrics_stack_check.sh` `RESULT: PASS` M1–M6 và probe `docs-qa` của hai tenant PASS 7/7, trước mọi thay đổi P8 (`docs/evidence/p8/P8-T0_EKS_20261207.md`).
-- ~~Inventory trễ, Bills~~: xong (mục 7). Còn teach-back (owner).
+- ~~Inventory trễ, Bills~~: xong (mục 7).
+- ~~Teach-back §7~~: **xong 14/12** (mục 8).
 
 ## 2. Run, revision và phiên bản
 
@@ -118,6 +120,15 @@ Kế hoạch gốc 02/12 (giữ lại làm lịch sử):
 
 ## 8. Học và teach-back §7
 
+**Cập nhật 14/12: xong.** Teach-back §7 nằm trong buổi gộp P7–P9: `docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md` §3 (câu hỏi, nguyên văn câu trả lời của owner, kết quả) và §6 (ôn lại không gợi ý).
+
+- Câu 1 (giây tính tiền, giá) và câu 2 (OpenCost lệch): đạt khi hỏi lại. Câu 4 (Pod về 0) và câu 5 (một interaction): đạt. Câu 3 trùng câu P9-6 (đạt).
+- Câu 6 (baseline công bằng) và câu 7 (khoá profile): lần đầu một phần, buổi ôn lại cùng ngày đạt cả hai.
+- Trạng thái: `PRACTICED` + `EXPLAINED` cho phép tính chi phí, allocation OpenCost và phương pháp baseline. Owner chấp nhận khi merge PR #162.
+- Micro-lab T1 (hai arm, saving ratio) vẫn chưa làm (`SKIPPED_BY_OWNER_20261202`); không phải điều kiện §8.
+
+Ghi chú 02/12 (giữ lại làm lịch sử):
+
 - Phép tính chi phí: owner tính tay run smoke thật và khớp (02/12), cần hai gợi ý đổi đơn vị (giờ → giây, tháng → giây). Micro-lab hai arm và saving ratio: chưa làm.
 - Allocation OpenCost và phương pháp baseline: owner đã chạy baseline, chưa giải thích lại.
 - Teach-back §7 (7 câu) chưa làm. Có thể sau 09/12, trước bảo vệ; tới lúc đó P7 cùng lắm là "đạt về kỹ thuật".
@@ -127,10 +138,10 @@ Kế hoạch gốc 02/12 (giữ lại làm lịch sử):
 
 | Việc | Ai | Khi nào |
 |---|---|---|
-| Inventory trễ | Claude (owner làm mới MFA) | 03/12 |
-| Bills, trạng thái cost allocation tag (chỉ đọc) | owner | 03/12 |
-| Dòng P7 trong ledger, đối chiếu D5, cập nhật mục 1, 3, 7 | Claude | 03/12 sau Bills |
+| ~~Inventory trễ~~ | Claude (owner làm mới MFA) | **xong 03/12** (mục 7) |
+| ~~Bills (chỉ đọc)~~ | owner | **xong 08/12 và 10/12** (mục 7) |
+| ~~Dòng P7 trong ledger, đối chiếu D5, cập nhật mục 1, 3, 7~~ | Claude | **xong 10/12** (mục 7; D5 không làm được bằng Bills, ghi là giới hạn) |
 | ~~`metrics_stack_check.sh` và ghi probe `docs-qa` ở window EKS kế tiếp (kịch bản 1)~~ | Claude | **xong 07/12** (P8-T0) |
-| Đối chiếu `window_cost.json` với Bills, thêm dòng P7 vào ledger | Claude | 03/12 sau Bills |
-| Teach-back §7 | owner | sau 09/12 được |
+| ~~Đối chiếu `window_cost.json` với Bills, thêm dòng P7 vào ledger~~ | Claude | **xong 10/12** (mục 7) |
+| ~~Teach-back §7~~ | owner | **xong 14/12** (mục 8) |
 | Micro-lab hai arm và saving ratio (không bắt buộc cho §8) | owner | tuỳ chọn |
