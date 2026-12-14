@@ -54,7 +54,7 @@ Phạm vi gốc của cả đồ án: `de_cuong_tot_nghiep_ver3.md`. Kiến trú
 | `.agent/references/` | Tài liệu tham chiếu: quy tắc context, definition of done, `AI_INFRA_COST.md` (nguồn về chi phí hạ tầng AI cho phần bối cảnh báo cáo) | Agent + bạn khi viết báo cáo |
 | `.agent/learning/`, `playground/`, `SO_TAY.md` | Nhật ký học, bài tập, khung tư duy | Bạn khi ôn |
 | `docs/learning/` | Explorer trực quan (`zero-drift-explorer.html` + `.data.json`, icon) | Bạn khi ôn, cập nhật mỗi phase |
-| `docs/governance/`, `docs/archive/` | Đề cương cũ, góp ý của thầy | Chỉ khi đối chiếu |
+| `docs/governance/` (chỉ trên máy bạn, không lên Git), `docs/archive/` | Đề cương cũ, góp ý của thầy | Chỉ khi đối chiếu |
 | `docs/finops/`, `docs/security/`, `docs/experiments/`, `docs/research/` | Chi phí, threat model, thí nghiệm, NCKH | Theo task |
 
 Ở công ty, nhóm này thường nằm trong Jira/Confluence; ở đây nằm trong repo vì là đồ án và có agent làm cùng.
@@ -132,6 +132,11 @@ would exceed ver3 scope or if the teacher/school requests a formal revision.
 The files were restored into `docs/governance/` and `docs/archive/` without
 changing their contents. Their presence in the working tree does not give them
 implementation authority.
+
+Since 14/12/2026 the repository is public, so `docs/governance/` stays on the
+owner's machine only (`.gitignore`); a fresh clone or worktree does not have it.
+The student ID and phone number were removed from `docs/archive/` and the ver3
+header; nothing else in those files changed.
 
 ## Conflict rule
 

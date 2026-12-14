@@ -4,6 +4,9 @@
 # Owner personal thinking notes, kept out of Git.
 /SO_TAY.md
 
+# Proposal drafts and the advisor's feedback: kept on the owner's machine, out of the public repo (14/12).
+/docs/governance/
+
 # Terraform local artifacts: state, plans, provider cache, private backend and run
 # values (DRF-7). Keep .terraform.lock.hcl tracked.
 .terraform/
