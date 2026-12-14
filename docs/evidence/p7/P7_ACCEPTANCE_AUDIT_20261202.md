@@ -26,7 +26,7 @@
 | Điều kiện §8 | Trạng thái | Bằng chứng |
 |---|---|---|
 | Mọi kịch bản §4 có bằng chứng L3 | **đạt** 8/8 (cập nhật 10/12): kịch bản 1 đạt trên EKS 07/12 ở P8-T0 | mục 3; `docs/evidence/p8/P8-T0_EKS_20261207.md` |
-| Chi phí một run thật: calculator và owner tính tay ra cùng số | **đạt**: run smoke, 0,005295 USD, khớp 6 chữ số (02/12). Micro-lab T1 (hai arm, saving ratio) vẫn chưa làm; không phải điều kiện §8 | `P7-T1_HAND_PAIR_20261202.md` |
+| Chi phí một run thật: calculator và owner tính tay ra cùng số | **đạt**: run smoke, 0,005295 USD, khớp 6 chữ số (02/12). Micro-lab T1 (hai arm, saving ratio): owner làm xong 14/12, khớp `cost_calc.py` (`P7-T1_MICROLAB_SHEET.md`); không phải điều kiện §8 | `P7-T1_HAND_PAIR_20261202.md` |
 | Ba nguồn đã so, billing đã đối chiếu hoặc ghi rõ `PENDING` | **đạt**: computed và OpenCost đã so (mục 4); Bills tháng 12 đã đọc 08/12 và 10/12 nhưng không tách được theo window, nên billing của P7 ghi rõ là tổng tháng (mục 7) | mục 4, 7 |
 | Mỗi baseline do owner chạy một lần, sheet đầy đủ | **đạt**: RAG ×3 (PASS 6/6 mỗi lần), batch ×1 (PASS) | `sheets/`, window §3 |
 | Profile đã ghi | **đạt**: `batch-cpu-small-v1` `LOCKED_20261128`, trước mọi số chi phí; baseline batch dùng đúng `m5.large` On-Demand và hold 1.800 s | `experiments/profiles/batch-cpu-small-v1.json` |
@@ -125,7 +125,7 @@ Kế hoạch gốc 02/12 (giữ lại làm lịch sử):
 - Câu 1 (giây tính tiền, giá) và câu 2 (OpenCost lệch): đạt khi hỏi lại. Câu 4 (Pod về 0) và câu 5 (một interaction): đạt. Câu 3 trùng câu P9-6 (đạt).
 - Câu 6 (baseline công bằng) và câu 7 (khoá profile): lần đầu một phần, buổi ôn lại cùng ngày đạt cả hai.
 - Trạng thái: `PRACTICED` + `EXPLAINED` cho phép tính chi phí, allocation OpenCost và phương pháp baseline. Owner chấp nhận khi merge PR #162.
-- Micro-lab T1 (hai arm, saving ratio) vẫn chưa làm (`SKIPPED_BY_OWNER_20261202`); không phải điều kiện §8.
+- Micro-lab T1 (hai arm, saving ratio): bỏ qua 02/12, owner làm xong 14/12, mọi số khớp `cost_calc.py` (`P7-T1_MICROLAB_SHEET.md`); không phải điều kiện §8.
 
 Ghi chú 02/12 (giữ lại làm lịch sử):
 
@@ -145,4 +145,4 @@ Ghi chú 02/12 (giữ lại làm lịch sử):
 | ~~`metrics_stack_check.sh` và ghi probe `docs-qa` ở window EKS kế tiếp (kịch bản 1)~~ | Claude | **xong 07/12** (P8-T0) |
 | ~~Đối chiếu `window_cost.json` với Bills, thêm dòng P7 vào ledger~~ | Claude | **xong 10/12** (mục 7) |
 | ~~Teach-back §7~~ | owner | **xong 14/12** (mục 8) |
-| Micro-lab hai arm và saving ratio (không bắt buộc cho §8) | owner | tuỳ chọn |
+| ~~Micro-lab hai arm và saving ratio (không bắt buộc cho §8)~~ | owner | **xong 14/12** (`P7-T1_MICROLAB_SHEET.md`) |
