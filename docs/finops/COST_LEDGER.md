@@ -144,8 +144,8 @@ c6i.large and m5.large, by purchase option, gross. Details, script and output: `
 | Day | Windows | Option | Computed | Billed | Status |
 |---|---|---|---:|---:|---|
 | 10/12 | P9-1 + P9-2 | On-Demand | 0.194747 | 0.194507 | `WITHIN_TOLERANCE` |
-| 10/12 | P9-1 + P9-2 | Spot | 0.016853 (cost-pair arms only) | 0.063995 | `NEEDS_REGISTERED_CAUSE`: trials not costed, not a C1–C8 cause |
+| 10/12 | P9-1 + P9-2 | Spot | 0.016853 (cost-pair arms only) | 0.063995 | `NEEDS_REGISTERED_CAUSE`, no C1–C8 cause: unexplained (§5); observed reason: H2 trials outside the H5 pairs and warm-ups not costed |
 | 12/12 | P9-3 + P9-R | On-Demand | 0.189307 bundles; 0.253120 with the baseline 5 re-collection | 0.252773 | bundles `NEEDS_REGISTERED_CAUSE` (baseline 5 cost null); with it `WITHIN_TOLERANCE` |
-| 12/12 | P9-3 + P9-R | Spot | 0.018694 (cost-pair arms only) | 0.069941 | `NEEDS_REGISTERED_CAUSE`: trials not costed, not a C1–C8 cause |
+| 12/12 | P9-3 + P9-R | Spot | 0.018694 (cost-pair arms only) | 0.069941 | `NEEDS_REGISTERED_CAUSE`, no C1–C8 cause: unexplained (§5); observed reason: H2 trials outside the H5 pairs and warm-ups not costed |
 
 Compute part only; Cost Explorer by instance type leaves out the EBS volume.
