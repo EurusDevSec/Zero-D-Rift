@@ -140,6 +140,7 @@ Ghi chú 02/12 (giữ lại làm lịch sử):
 |---|---|---|
 | ~~Inventory trễ~~ | Claude (owner làm mới MFA) | **xong 03/12** (mục 7) |
 | ~~Bills (chỉ đọc)~~ | owner | **xong 08/12 và 10/12** (mục 7) |
+| Trạng thái cost allocation tag `Project`, `RunId` (chỉ đọc) | owner | chưa báo lại trong audit này (giới hạn 8) |
 | ~~Dòng P7 trong ledger, đối chiếu D5, cập nhật mục 1, 3, 7~~ | Claude | **xong 10/12** (mục 7; D5 không làm được bằng Bills, ghi là giới hạn) |
 | ~~`metrics_stack_check.sh` và ghi probe `docs-qa` ở window EKS kế tiếp (kịch bản 1)~~ | Claude | **xong 07/12** (P8-T0) |
 | ~~Đối chiếu `window_cost.json` với Bills, thêm dòng P7 vào ledger~~ | Claude | **xong 10/12** (mục 7) |
