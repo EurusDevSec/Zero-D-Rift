@@ -66,13 +66,28 @@
 | Phase | Mảng (theo luật hoàn thành của SPEC §8) | `PRACTICED` | `EXPLAINED` | Căn cứ |
 |---|---|---|---|---|
 | P9 | Hạch toán trial | có: owner duyệt mọi window, tự quyết mọi exclusion (A7, A9, A10) | có | P9-1, 3, 4, 5 |
-| P9 | Thống kê đã dùng | có | **chưa** | P9-2 làm tròn sai ở n = 18; P9-7 sai số trial và mục tiêu |
+| P9 | Thống kê đã dùng | có | có, sau ôn lại (§6) | lần đầu: P9-2 làm tròn sai ở n = 18, P9-7 sai số trial và mục tiêu; ôn lại: đạt cả hai |
 | P8 | Sở hữu khi reconcile | có: owner chạy lab drift | có | P8-1, 3 |
-| P8 | Phục hồi từ snapshot | có: owner tự chạy runbook phục hồi và mọi lần duyệt H6 | **chưa** | P8-5 chỉ chọn được từ danh sách; P8-6 ý 2 không trả lời được |
+| P8 | Phục hồi từ snapshot | có: owner tự chạy runbook phục hồi và mọi lần duyệt H6 | có, sau ôn lại (§6) | lần đầu: P8-5 chỉ chọn từ danh sách, P8-6 ý 2 không trả lời được; ôn lại: đạt cả hai |
 | P8 | RTO và RPO | có | có | P9-0, P8-4 |
 | P7 | Tính chi phí | có: owner tính một lần chạy bằng tay (P7-T1) | có, sau khi hỏi lại | P7-1 |
 | P7 | Phân bổ của OpenCost | có | có, sau khi hỏi lại | P7-2 |
-| P7 | Phương pháp baseline | có: owner tự gõ cả 12 baseline | **chưa** | P7-5 đạt; P7-6 và P7-7 một phần |
+| P7 | Phương pháp baseline | có: owner tự gõ cả 12 baseline | có, sau ôn lại (§6) | P7-5 đạt; lần đầu P7-6 và P7-7 một phần; ôn lại: đạt cả hai |
 
-**Ôn lại ngắn (đề xuất, chưa lên lịch):** sáu câu P9-2 (n = 18), P9-7, P8-5, P8-6 ý 2, P7-6 và P7-7. Hỏi lại bằng lời
-của owner, không gợi ý trước. Nếu đạt, ba mảng "chưa" ở trên chuyển sang `EXPLAINED` trong một bản ghi mới.
+## 6. Ôn lại sáu câu (14/12, 15:53–16:33Z)
+
+Owner chọn "Ôn 6 câu trước" (15:53Z) thay vì push ngay. Mỗi câu chỉ có bối cảnh, **không có gợi ý**. Hai điều cần ghi
+rõ: đáp án câu 1 (n = 18) đã xuất hiện trong bản tổng kết Claude gửi trước đó, nên Claude hỏi thêm hai giá trị n mới;
+ý trả lời của câu 4 và lý do 2 của câu 6 đã được Claude giải thích ở lần hỏi đầu, nên hai câu này chứng minh owner
+**nhớ và tự nói lại được**, không phải tự suy ra lần đầu.
+
+| # | Câu | Owner (nguyên văn) | Đối chiếu | Kết quả |
+|---|---|---|---|---|
+| 1 | P9-2: p95 với n = 18; thêm n = 21 và n = 13 | 15:56Z: "p95 là giá trị đừng thứ 18 vì 0,95 x 18 = 17.1 làm tròn lên là 18"; 15:57Z: "n= 21: p95 là giá trị thứ 20 vì 21x0,95 = 19.95 làm tròn lên 20 / n=13:p95 là giá trị thứ 13 vì 13x0,95 = 12.35 làm tròn lên 13" | ceil(17,1) = 18; ceil(19,95) = 20; ceil(12,35) = 13 | đạt |
+| 2 | P9-7: một câu báo cáo H4 không gây hiểu nhầm | 16:17Z: "crossplane đã sửa 20/20 drift kiểu m3 (sửa một rule đã khai báo trong git ) trong khoảng 5,3 - 60,6 s p95 là 60,6 và đạt mục tiêu <=120s" | Đúng 20/20, M3, min–max 5,3–60,6 s, p95 60,6 s, mục tiêu ≤ 120 s (audit §3). Thiếu lý do của khoảng (chu kỳ 60 s), ý owner đã giải thích ở P8-2 | đạt |
+| 3 | P8-5: ba chỗ cần xem, gọi tên thứ thật, không dùng ví dụ | 16:22Z: "đầu tiên kiểm tra cái db mới nó đã available chưa thứ 2 kiểm tra cấu hình kết nối từ app đến db mới có đúng chưa , thứ 3 sg của db mới có cho kết nối vào không" | Đúng ba chỗ và thứ tự. Thiếu: app phải khởi động lại hoặc đọc lại cấu hình | đạt |
+| 4 | P8-6 ý 2: cần gì để bỏ hai lần hỏi; ai quyết, ghi ở đâu | 16:24Z: "muốn bỏ 2 lần hỏi đó phải đảm bảo script phải chạy thử 5 lần sạch liên tipế không lần nào lỗi , các chốt chặn cũng phải được chứng minh chạy đúng  và khi duyệt  phải có tôi duyệt ghi lại bằng ADR" | Đúng D7: 5 lần chạy thử sạch, chốt chặn đã chứng minh, owner quyết bằng ADR | đạt (nhắc lại) |
+| 5 | P7-6: một điều có lợi quá mức và một điều có hại quá mức cho baseline | 16:31Z: "đièu có lợi cho baseline  là H5 chỉ tính tiền máy còn 22-28 thao tác thì không bị tính tiền / còn điều có hại cho baseline giữ máy 1800s không làm gì. MỘt người cẩn thận sẽ xoá máy ngay khi xong giả định này làm baseline tốn tiền hơn" | Có lợi: H5 không tính công người (batch baseline 22–28 interaction, audit §2.1 dòng 7). Có hại: giữ máy 1.800 s là giả định; người vận hành cẩn thận xoá ngay, nên giả định này làm baseline đắt hơn. Đây là giới hạn SPEC-P7 D9 đã ghi (profile có lợi cho nền tảng, không khái quát) | đạt |
+| 6 | P7-7: hai lý do khoá profile trước cặp đầu | 16:33Z: "thứ nhất là nếu đổi profile khi đã thấy chi phí sẽ gây bias không đúng sự thật / thứ 2 nếu cặp 1 chạy profile A còn cặp 4 chạy profile B thì không cộng chung được để tính tỉ lệ tiết kiệm" | Đúng SPEC-P7 ranh giới 10 và cách tính tổng theo nhánh của COST_MEASUREMENT §2 | đạt (lý do 2 nhắc lại) |
+
+Kết quả: 6/6 đạt. Ba mảng còn thiếu ở §5 chuyển sang `EXPLAINED` (đề xuất, owner xác nhận khi duyệt PR).

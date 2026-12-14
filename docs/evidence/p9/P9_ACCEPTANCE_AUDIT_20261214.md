@@ -316,9 +316,10 @@ reviewer verdict APPROVE.
 - **Practiced by the owner:** approved every window and cap; typed all 12 manual baselines and every H6 approval; did
   every MFA refresh; decided every exclusion (A7, A9, A10) and the seven P9-T5 questions; read Bills.
 - **Teach-back held 14/12** (13:10–15:45Z), P9, P8 and P7 questions, with context and hints at the owner's request.
-  Verbatim answers, results and the proposed learning status: `P9-T6_TEACHBACK_P7-P9_20261214.md`. Not yet
-  `EXPLAINED`: the statistics used (P9), snapshot restore (P8) and the baseline method (P7); a short recheck of six
-  questions is proposed there.
+  Verbatim answers, results and the proposed learning status: `P9-T6_TEACHBACK_P7-P9_20261214.md`. Three areas were
+  short on the first pass (the statistics used, snapshot restore, the baseline method); a six-question recheck
+  without hints the same day passed 6/6 (record §6). Proposed: `PRACTICED` + `EXPLAINED` for every area, owner to
+  confirm.
 
 | # | Question (SPEC-P9 §7) |
 |---|---|
@@ -340,9 +341,8 @@ answers. Claude does not fill it in.
 
 | Item | Who | Blocks |
 |---|---|---|
-| Recheck of six teach-back questions (`P9-T6_TEACHBACK_P7-P9_20261214.md` §5) | owner | `EXPLAINED` for statistics, snapshot restore, baseline method |
 | D5: second copy of the raw folders `~/zdr-p8-raw/P9-L3-*` (each window file lists it as the owner's step; no record of it in Git) | owner | the evidence-loss risk (SPEC-P9 risk 8) |
-| PR for this audit; DRF-110 to In Review | owner approves | — |
+| PR for the teach-back record (audit PR #161 merged 14/12); owner confirms the learning status | owner approves | P9 "complete" (SPEC-P9 §8) |
 
 ## 10. Runbook (repeat the checks in §4)
 
