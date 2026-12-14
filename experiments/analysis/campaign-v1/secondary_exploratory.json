@@ -1,0 +1,92 @@
+{
+  "alpha": 0.05,
+  "h4_median_ci": {
+    "coverage": 0.9586,
+    "lower": 5.5,
+    "lower_rank": 6,
+    "n": 20,
+    "upper": 50.235,
+    "upper_rank": 15
+  },
+  "h4_p95_coverage": {
+    "chance_n_trials_include_one_above_true_p95": 0.6415,
+    "n": 20,
+    "n_for_95_percent": 59
+  },
+  "label": "secondary, exploratory; not a hypothesis decision (EXPERIMENT_PLAN \u00a710 uses the primary output)",
+  "source": "experiments/analysis/campaign-v1/coded/trial_ledger.csv",
+  "success_rates": {
+    "BASELINE_BATCH_MANUAL": {
+      "clopper_pearson_95": [
+        0.5407,
+        1.0
+      ],
+      "included": 6,
+      "pass": 6,
+      "rate": 1.0
+    },
+    "BASELINE_RAG_MANUAL": {
+      "clopper_pearson_95": [
+        0.4782,
+        1.0
+      ],
+      "included": 5,
+      "pass": 5,
+      "rate": 1.0
+    },
+    "H1_RAG_PROVISIONING": {
+      "clopper_pearson_95": [
+        0.8316,
+        1.0
+      ],
+      "included": 20,
+      "pass": 20,
+      "rate": 1.0
+    },
+    "H2_BATCH_READINESS": {
+      "clopper_pearson_95": [
+        0.8316,
+        1.0
+      ],
+      "included": 20,
+      "pass": 20,
+      "rate": 1.0
+    },
+    "H4_DRIFT_REMEDIATION": {
+      "clopper_pearson_95": [
+        0.8316,
+        1.0
+      ],
+      "included": 20,
+      "pass": 20,
+      "rate": 1.0
+    },
+    "H5_RESERVE_OPTIMIZED": {
+      "clopper_pearson_95": [
+        0.1581,
+        1.0
+      ],
+      "included": 2,
+      "pass": 2,
+      "rate": 1.0
+    },
+    "H6_RECOVERY": {
+      "clopper_pearson_95": [
+        0.4782,
+        1.0
+      ],
+      "included": 5,
+      "pass": 5,
+      "rate": 1.0
+    },
+    "ISOLATION_SUITE": {
+      "clopper_pearson_95": [
+        0.025,
+        1.0
+      ],
+      "included": 1,
+      "pass": 1,
+      "rate": 1.0
+    }
+  }
+}

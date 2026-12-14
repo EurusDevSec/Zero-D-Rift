@@ -1,0 +1,55 @@
+{
+  "analysis": "experiments/lib/trial.py",
+  "analysis_sha256": "d75e81b924a3a80822fae8ce9a07c9a86e6775f48e7d49e515a3a025f005dd3b",
+  "classification": "experiments/analysis/classification_campaign-v1_20261214.json",
+  "classification_sha256": "13e8c40f53a2c54b6fbfd4c8c9b9036aa97efb4c58c6917385f7dce3b403f248",
+  "commit": "39d29121f13011ee54a77b4e5631d14c5147a298",
+  "git_dirty": false,
+  "mode": "coded",
+  "no_manifest_left_out": [
+    "zdr-h4-20261212T192502Z-002"
+  ],
+  "python": "3.12.4",
+  "reclassified": [
+    {
+      "analysis": {
+        "exclusion_reason_code": "EVIDENCE_PIPELINE_FAILURE",
+        "inclusion_status": "EXCLUDED"
+      },
+      "manifest": {
+        "exclusion_reason_code": null,
+        "inclusion_status": "INCLUDED"
+      },
+      "run_id": "zdr-h2-20261212T094501Z-013",
+      "source": "addendum A9, classifications table, row H2 13"
+    },
+    {
+      "analysis": {
+        "exclusion_reason_code": "OPERATOR_PROTOCOL_VIOLATION",
+        "inclusion_status": "EXCLUDED"
+      },
+      "manifest": {
+        "exclusion_reason_code": null,
+        "inclusion_status": "INCLUDED"
+      },
+      "run_id": "zdr-suite-20261210T080340Z-001",
+      "source": "addendum A7, classification table, row suite 1; approved 2026-12-10T11:40:49Z"
+    },
+    {
+      "analysis": {
+        "exclusion_reason_code": "EVIDENCE_PIPELINE_FAILURE",
+        "inclusion_status": "EXCLUDED"
+      },
+      "manifest": {
+        "exclusion_reason_code": null,
+        "inclusion_status": "INCLUDED"
+      },
+      "run_id": "zdr-suite-20261210T093252Z-002",
+      "source": "addendum A7, classification table, row suite 2; approved 2026-12-10T11:40:49Z"
+    }
+  ],
+  "schema_version": "1.0",
+  "script": "experiments/analysis/classify_analyze.py",
+  "script_sha256": "68d0758957b646fb7e6102776e5851a8021924067c3bb0b11e4cf7066b5d413f",
+  "staging_files_checked": 766
+}

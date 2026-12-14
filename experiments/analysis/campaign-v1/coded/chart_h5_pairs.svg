@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="320" viewBox="0 0 680 320" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="H5 variable compute per pair">
+<rect width="680" height="320" fill="#ffffff"/>
+<text x="60" y="50" font-size="13" font-weight="600" fill="#191919">H5 variable compute per pair</text>
+<line x1="60" x2="620" y1="240.0" y2="240.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="244.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="60" x2="620" y1="195.0" y2="195.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="199.0" font-size="11" fill="#666666" text-anchor="end">0.025</text>
+<line x1="60" x2="620" y1="150.0" y2="150.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="154.0" font-size="11" fill="#666666" text-anchor="end">0.05</text>
+<line x1="60" x2="620" y1="105.0" y2="105.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="109.0" font-size="11" fill="#666666" text-anchor="end">0.075</text>
+<line x1="60" x2="620" y1="60.0" y2="60.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="64.0" font-size="11" fill="#666666" text-anchor="end">0.1</text>
+<text x="54" y="50" font-size="11" fill="#666666" text-anchor="end">USD</text>
+<path d="M78.7,240.0 V123.4 Q78.7,119.4 82.7,119.4 H100.8 Q104.8,119.4 104.8,123.4 V240.0 Z" fill="#257de0"><title>p1 baseline USD</title></path>
+<text x="91.7" y="115.4" font-size="10" fill="#191919" text-anchor="middle">0.067</text>
+<path d="M106.8,240.0 V232.5 Q106.8,228.5 110.8,228.5 H128.9 Q132.9,228.5 132.9,232.5 V240.0 Z" fill="#f47230"><title>p1 optimized USD (SPOT)</title></path>
+<text x="119.9" y="224.5" font-size="10" fill="#191919" text-anchor="middle">0.0064</text>
+<text x="105.8" y="256" font-size="11" fill="#191919" text-anchor="middle">p1</text>
+<path d="M172.0,240.0 V122.5 Q172.0,118.5 176.0,118.5 H194.1 Q198.1,118.5 198.1,122.5 V240.0 Z" fill="#257de0"><title>p2 baseline USD</title></path>
+<text x="185.1" y="114.5" font-size="10" fill="#191919" text-anchor="middle">0.0675</text>
+<path d="M200.1,240.0 V232.2 Q200.1,228.2 204.1,228.2 H222.3 Q226.3,228.2 226.3,232.2 V240.0 Z" fill="#f47230"><title>p2 optimized USD (SPOT)</title></path>
+<text x="213.2" y="224.2" font-size="10" fill="#191919" text-anchor="middle">0.0065</text>
+<text x="199.1" y="256" font-size="11" fill="#191919" text-anchor="middle">p2</text>
+<path d="M265.3,240.0 V127.7 Q265.3,123.7 269.3,123.7 H287.5 Q291.5,123.7 291.5,127.7 V240.0 Z" fill="#257de0"><title>p3 baseline USD</title></path>
+<text x="278.4" y="119.7" font-size="10" fill="#191919" text-anchor="middle">0.0646</text>
+<path d="M293.5,240.0 V235.4 Q293.5,231.4 297.5,231.4 H315.6 Q319.6,231.4 319.6,235.4 V240.0 Z" fill="#f47230"><title>p3 optimized USD (SPOT)</title></path>
+<text x="306.5" y="227.4" font-size="10" fill="#191919" text-anchor="middle">0.0048</text>
+<text x="292.5" y="256" font-size="11" fill="#191919" text-anchor="middle">p3</text>
+<path d="M358.7,240.0 V134.0 Q358.7,130.0 362.7,130.0 H380.8 Q384.8,130.0 384.8,134.0 V240.0 Z" fill="#257de0"><title>p4 baseline USD</title></path>
+<text x="371.7" y="126.0" font-size="10" fill="#191919" text-anchor="middle">0.0611</text>
+<path d="M386.8,240.0 V234.9 Q386.8,230.9 390.8,230.9 H408.9 Q412.9,230.9 412.9,234.9 V240.0 Z" fill="#f47230"><title>p4 optimized USD (SPOT)</title></path>
+<text x="399.9" y="226.9" font-size="10" fill="#191919" text-anchor="middle">0.0051</text>
+<text x="385.8" y="256" font-size="11" fill="#191919" text-anchor="middle">p4 (not counted)</text>
+<path d="M452.0,240.0 V121.2 Q452.0,117.2 456.0,117.2 H474.1 Q478.1,117.2 478.1,121.2 V240.0 Z" fill="#257de0"><title>p6 baseline USD</title></path>
+<text x="465.1" y="113.2" font-size="10" fill="#191919" text-anchor="middle">0.0682</text>
+<path d="M480.1,240.0 V235.3 Q480.1,231.3 484.1,231.3 H502.3 Q506.3,231.3 506.3,235.3 V240.0 Z" fill="#f47230"><title>p6 optimized USD (SPOT)</title></path>
+<text x="493.2" y="227.3" font-size="10" fill="#191919" text-anchor="middle">0.0048</text>
+<text x="479.1" y="256" font-size="11" fill="#191919" text-anchor="middle">p6</text>
+<path d="M545.3,240.0 V128.5 Q545.3,124.5 549.3,124.5 H567.5 Q571.5,124.5 571.5,128.5 V240.0 Z" fill="#257de0"><title>p7 baseline USD</title></path>
+<text x="558.4" y="120.5" font-size="10" fill="#191919" text-anchor="middle">0.0642</text>
+<path d="M573.5,240.0 V234.8 Q573.5,230.8 577.5,230.8 H595.6 Q599.6,230.8 599.6,234.8 V240.0 Z" fill="#f47230"><title>p7 optimized USD (SPOT)</title></path>
+<text x="586.5" y="226.8" font-size="10" fill="#191919" text-anchor="middle">0.0051</text>
+<text x="572.5" y="256" font-size="11" fill="#191919" text-anchor="middle">p7</text>
+<rect x="60" y="272" width="10" height="10" rx="2" fill="#257de0"/><text x="76" y="281" font-size="11" fill="#191919">baseline (manual, On-Demand)</text><rect x="260" y="272" width="10" height="10" rx="2" fill="#f47230"/><text x="276" y="281" font-size="11" fill="#191919">optimized (KEDA + Karpenter)</text>
+<text x="60" y="300" font-size="11" fill="#666666">6 complete pairs of 7; incomplete pairs have no cost bars (pairs.csv).</text>
+</svg>

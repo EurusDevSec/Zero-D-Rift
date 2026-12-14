@@ -1,0 +1,89 @@
+{
+  "H1": {
+    "attempted": 21,
+    "decision": "PASS",
+    "included": 20,
+    "max": 67.578,
+    "min": 58.767,
+    "n_min": 20,
+    "p50": 60.0125,
+    "p95": 66.189,
+    "reason": "included 20/20; p95 of 20 successful trials",
+    "sd": 2.406144712802488,
+    "success": 20,
+    "target_s": 300
+  },
+  "H2": {
+    "attempted": 25,
+    "decision": "PASS",
+    "included": 21,
+    "max": 84.545,
+    "min": 45.777,
+    "n_min": 20,
+    "p50": 60.449,
+    "p95": 82.178,
+    "reason": "included 21/20; p95 of 20 successful trials",
+    "sd": 10.937285351999034,
+    "success": 20,
+    "target_s": 900
+  },
+  "H3_BATCH": {
+    "decision": "PASS",
+    "success_total": "20/21"
+  },
+  "H3_RAG": {
+    "decision": "PASS",
+    "success_total": "20/20"
+  },
+  "H4": {
+    "attempted": 23,
+    "decision": "PASS",
+    "included": 20,
+    "max": 60.631,
+    "min": 5.339,
+    "n_min": 20,
+    "p50": 8.026,
+    "p95": 60.6,
+    "reason": "all included trials need a valid end event; nearest-rank p95",
+    "sd": 22.9699088683663,
+    "success": 20,
+    "target_s": 120
+  },
+  "H5": {
+    "decision": "PASS",
+    "fallback": 0,
+    "incomplete": 1,
+    "pairs_run": 6,
+    "ratio_all_complete": 0.916424,
+    "ratio_spot": 0.916424,
+    "spot_pairs": 5
+  },
+  "H6": {
+    "attempted": 6,
+    "decision": "PASS",
+    "included": 5,
+    "max": 787.39,
+    "min": 338.35,
+    "n_min": 5,
+    "p50": 404.516,
+    "p95": 787.39,
+    "rpo_s": [
+      417.0,
+      204.7,
+      355.0,
+      249.0,
+      237.6
+    ],
+    "rto_s": [
+      357.4,
+      404.5,
+      338.4,
+      677.7,
+      787.4
+    ],
+    "sd": 205.48940530110062,
+    "success": 5,
+    "success_total": "5/5",
+    "target_s": null
+  }
+}

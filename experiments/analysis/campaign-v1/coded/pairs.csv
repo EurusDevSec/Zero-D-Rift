@@ -1,0 +1,8 @@
+h5_pair_id,official,h5_pair_class,h5_pair_kind,baseline_usd,optimized_usd,pair_ratio
+p1,True,SPOT,planned,0.066988,0.006414,0.904252
+p2,True,SPOT,planned,0.067506,0.006531,0.903253
+p3,True,SPOT,planned,0.064616,0.004804,0.925653
+p4,False,SPOT,planned,0.061126,0.005055,0.917302
+p5,True,INCOMPLETE,planned,,,
+p6,True,SPOT,reserve,0.068242,0.00483,0.929222
+p7,True,SPOT,reserve,0.06418,0.005129,0.920084

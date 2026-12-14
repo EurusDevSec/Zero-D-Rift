@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="640" viewBox="0 0 680 640" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Trial durations against target">
+<rect width="680" height="640" fill="#ffffff"/>
+<text x="60" y="30" font-size="13" font-weight="600" fill="#191919">H1 RAGSandbox provisioning: 21 successful trials</text>
+<line x1="60" x2="620" y1="180.0" y2="180.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="184.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="60" x2="620" y1="145.0" y2="145.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="149.0" font-size="11" fill="#666666" text-anchor="end">125</text>
+<line x1="60" x2="620" y1="110.0" y2="110.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="114.0" font-size="11" fill="#666666" text-anchor="end">250</text>
+<line x1="60" x2="620" y1="75.0" y2="75.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="79.0" font-size="11" fill="#666666" text-anchor="end">375</text>
+<line x1="60" x2="620" y1="40.0" y2="40.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="44.0" font-size="11" fill="#666666" text-anchor="end">500</text>
+<text x="54" y="30" font-size="11" fill="#666666" text-anchor="end">s</text>
+<line x1="60" x2="620" y1="96.0" y2="96.0" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="620" y="92.0" font-size="11" fill="#666666" text-anchor="end">target 300</text>
+<line x1="60" x2="620" y1="161.5" y2="161.5" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="620" y="157.5" font-size="11" fill="#666666" text-anchor="end">p95 66.189</text>
+<circle cx="73.3" cy="163.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T081445Z-001 PASS: 60.011</title></circle>
+<circle cx="100.0" cy="163.5" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T081742Z-002 PASS: 59.099</title></circle>
+<circle cx="126.7" cy="163.3" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T082038Z-003 PASS: 59.621</title></circle>
+<circle cx="153.3" cy="163.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T082335Z-004 PASS: 60.356</title></circle>
+<circle cx="180.0" cy="163.4" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T082632Z-005 PASS: 59.151</title></circle>
+<circle cx="206.7" cy="163.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T082929Z-006 PASS: 59.931</title></circle>
+<circle cx="233.3" cy="163.3" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T083228Z-007 PASS: 59.529</title></circle>
+<circle cx="260.0" cy="163.3" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T083525Z-008 PASS: 59.751</title></circle>
+<circle cx="286.7" cy="163.5" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T083830Z-009 PASS: 58.767</title></circle>
+<circle cx="313.3" cy="163.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T084126Z-010 PASS: 59.833</title></circle>
+<circle cx="340.0" cy="163.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T084421Z-011 PASS: 60.138</title></circle>
+<circle cx="366.7" cy="163.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T085032Z-012 PASS: 60.245</title></circle>
+<circle cx="393.3" cy="162.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T085330Z-013 PASS: 63.453</title></circle>
+<circle cx="420.0" cy="163.3" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T085632Z-014 PASS: 59.527</title></circle>
+<circle cx="446.7" cy="162.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T085928Z-015 PASS: 62.081</title></circle>
+<circle cx="473.3" cy="161.5" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T090228Z-016 PASS: 66.189</title></circle>
+<circle cx="500.0" cy="162.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T090538Z-017 PASS: 63.539</title></circle>
+<circle cx="526.7" cy="161.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T090850Z-018 PASS: 67.578</title></circle>
+<circle cx="553.3" cy="163.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T091206Z-019 PASS: 60.014</title></circle>
+<circle cx="580.0" cy="162.8" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T091504Z-020 PASS: 61.423</title></circle>
+<circle cx="606.7" cy="160.5" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"><title>zdr-h1-20261210T075216Z-901 PASS: 69.491 (not counted)</title></circle>
+<text x="60" y="230" font-size="13" font-weight="600" fill="#191919">H2 batch readiness: 23 successful trials</text>
+<line x1="60" x2="620" y1="380.0" y2="380.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="384.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="60" x2="620" y1="345.0" y2="345.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="349.0" font-size="11" fill="#666666" text-anchor="end">250</text>
+<line x1="60" x2="620" y1="310.0" y2="310.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="314.0" font-size="11" fill="#666666" text-anchor="end">500</text>
+<line x1="60" x2="620" y1="275.0" y2="275.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="279.0" font-size="11" fill="#666666" text-anchor="end">750</text>
+<line x1="60" x2="620" y1="240.0" y2="240.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="244.0" font-size="11" fill="#666666" text-anchor="end">1000</text>
+<text x="54" y="230" font-size="11" fill="#666666" text-anchor="end">s</text>
+<line x1="60" x2="620" y1="254.0" y2="254.0" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="620" y="250.0" font-size="11" fill="#666666" text-anchor="end">target 900</text>
+<line x1="60" x2="620" y1="368.5" y2="368.5" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="620" y="364.5" font-size="11" fill="#666666" text-anchor="end">p95 82.178</text>
+<circle cx="72.2" cy="369.4" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T143307Z-001 PASS: 76.025</title></circle>
+<circle cx="96.5" cy="370.7" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T144614Z-002 PASS: 66.537</title></circle>
+<circle cx="120.9" cy="368.5" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T163825Z-003 PASS: 82.178</title></circle>
+<circle cx="145.2" cy="371.7" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T165120Z-004 PASS: 59.595</title></circle>
+<circle cx="169.6" cy="371.5" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T170359Z-005 PASS: 60.946</title></circle>
+<circle cx="193.9" cy="372.3" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T171714Z-006 PASS: 55.215</title></circle>
+<circle cx="218.3" cy="368.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T172945Z-007 PASS: 84.545</title></circle>
+<circle cx="242.6" cy="370.8" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T174301Z-008 PASS: 65.444</title></circle>
+<circle cx="267.0" cy="368.7" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T175625Z-009 PASS: 80.881</title></circle>
+<circle cx="291.3" cy="372.0" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T180804Z-010 PASS: 57.009</title></circle>
+<circle cx="315.7" cy="370.9" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T073000Z-011 PASS: 65.068</title></circle>
+<circle cx="340.0" cy="373.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T093248Z-012 PASS: 45.777</title></circle>
+<circle cx="364.3" cy="370.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T103528Z-014 PASS: 66.799</title></circle>
+<circle cx="388.7" cy="373.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T104746Z-015 PASS: 49.381</title></circle>
+<circle cx="413.0" cy="372.4" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T110008Z-016 PASS: 54.152</title></circle>
+<circle cx="437.4" cy="371.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T112709Z-017 PASS: 59.765</title></circle>
+<circle cx="461.7" cy="371.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T113814Z-018 PASS: 63.513</title></circle>
+<circle cx="486.1" cy="373.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T115039Z-019 PASS: 49.512</title></circle>
+<circle cx="510.4" cy="372.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T164733Z-020 PASS: 56.699</title></circle>
+<circle cx="534.8" cy="371.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T170003Z-021 PASS: 59.952</title></circle>
+<circle cx="559.1" cy="371.7" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261210T131031Z-902 PASS: 59.632 (not counted)</title></circle>
+<circle cx="583.5" cy="370.3" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T071422Z-903 PASS: 69.626 (not counted)</title></circle>
+<circle cx="607.8" cy="369.8" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"><title>zdr-h2-20261212T141506Z-905 PASS: 72.56 (not counted)</title></circle>
+<text x="60" y="430" font-size="13" font-weight="600" fill="#191919">H4 drift remediation: 22 successful trials</text>
+<line x1="60" x2="620" y1="580.0" y2="580.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="584.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="60" x2="620" y1="545.0" y2="545.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="549.0" font-size="11" fill="#666666" text-anchor="end">50</text>
+<line x1="60" x2="620" y1="510.0" y2="510.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="514.0" font-size="11" fill="#666666" text-anchor="end">100</text>
+<line x1="60" x2="620" y1="475.0" y2="475.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="479.0" font-size="11" fill="#666666" text-anchor="end">150</text>
+<line x1="60" x2="620" y1="440.0" y2="440.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="444.0" font-size="11" fill="#666666" text-anchor="end">200</text>
+<text x="54" y="430" font-size="11" fill="#666666" text-anchor="end">s</text>
+<line x1="60" x2="620" y1="496.0" y2="496.0" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="620" y="492.0" font-size="11" fill="#666666" text-anchor="end">target 120</text>
+<line x1="60" x2="620" y1="537.6" y2="537.6" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="620" y="533.6" font-size="11" fill="#666666" text-anchor="end">p95 60.6</text>
+<circle cx="72.7" cy="576.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261212T191805Z-001 PASS: 5.487</title></circle>
+<circle cx="98.2" cy="540.8" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T034903Z-003 PASS: 56.043</title></circle>
+<circle cx="123.6" cy="541.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T035707Z-004 PASS: 55.468</title></circle>
+<circle cx="149.1" cy="576.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T040503Z-005 PASS: 5.5</title></circle>
+<circle cx="174.5" cy="576.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T041210Z-006 PASS: 5.409</title></circle>
+<circle cx="200.0" cy="572.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T042002Z-007 PASS: 10.514</title></circle>
+<circle cx="225.5" cy="537.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T042711Z-008 PASS: 60.631</title></circle>
+<circle cx="250.9" cy="544.8" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T043512Z-009 PASS: 50.318</title></circle>
+<circle cx="276.4" cy="576.3" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T044302Z-010 PASS: 5.339</title></circle>
+<circle cx="301.8" cy="576.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T045008Z-011 PASS: 5.516</title></circle>
+<circle cx="327.3" cy="537.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T052015Z-012 PASS: 60.6</title></circle>
+<circle cx="352.7" cy="576.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T054516Z-014 PASS: 5.468</title></circle>
+<circle cx="378.2" cy="576.0" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T055220Z-015 PASS: 5.653</title></circle>
+<circle cx="403.6" cy="569.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T060308Z-016 PASS: 15.47</title></circle>
+<circle cx="429.1" cy="576.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T061024Z-017 PASS: 5.513</title></circle>
+<circle cx="454.5" cy="576.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T061729Z-018 PASS: 5.621</title></circle>
+<circle cx="480.0" cy="572.7" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T062434Z-019 PASS: 10.399</title></circle>
+<circle cx="505.5" cy="576.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T063147Z-020 PASS: 5.459</title></circle>
+<circle cx="530.9" cy="544.8" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T065358Z-021 PASS: 50.235</title></circle>
+<circle cx="556.4" cy="572.7" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T064650Z-022 PASS: 10.487</title></circle>
+<circle cx="581.8" cy="558.6" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261212T191042Z-904 PASS: 30.551 (not counted)</title></circle>
+<circle cx="607.3" cy="569.3" r="5" fill="#ffffff" stroke="#257de0" stroke-width="2"><title>zdr-h4-20261213T034147Z-906 PASS: 15.253 (not counted)</title></circle>
+<text x="60" y="616" font-size="11" fill="#666666">Filled: official and included. Hollow: warm-up, pilot or excluded (not counted).</text>
+<text x="60" y="632" font-size="11" fill="#666666">Failed trials have no duration; they are in trial_ledger.csv.</text>
+</svg>
