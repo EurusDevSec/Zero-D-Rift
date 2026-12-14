@@ -20,10 +20,8 @@ TP.HCM, ngày 23 tháng 08 năm 2026
 ## 1. Thông tin sinh viên
 
 - Họ và tên: Lê Văn Hoàng
-- Mã số sinh viên: 2224802010279
 - Lớp: D22CNTT02
 - Khóa: 2022-2027
-- Số điện thoại: 0399354603
 - Giảng viên hướng dẫn: Nguyễn Trung Kiệt
 
 ## 2. Tên đề tài đăng ký

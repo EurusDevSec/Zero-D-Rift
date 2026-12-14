@@ -10,9 +10,8 @@
 | **Trường / Viện** | Trường Đại Học Thủ Dầu Một — Viện Công Nghệ Số |
 | **Tên đề tài đăng ký** | **Nghiên cứu và xây dựng nền tảng Internal Developer Platform hỗ trợ cấp phát và quản trị hạ tầng ứng dụng AI trên AWS** |
 | **Tên thương mại / Codename** | **Zero D-Rift** (Enterprise MLOps & IDP Platform) |
-| **Sinh viên thực hiện** | Lê Văn Hoàng — MSSV: `2224802010279` |
+| **Sinh viên thực hiện** | Lê Văn Hoàng |
 | **Lớp / Khóa** | D22CNTT02 — Khóa 2022–2027 |
-| **Số điện thoại** | 0399354603 |
 | **Giảng viên hướng dẫn** | ThS. Nguyễn Trung Kiệt |
 | **Thời gian & Địa điểm** | TP. Hồ Chí Minh, ngày 20 tháng 07 năm 2026 |
 

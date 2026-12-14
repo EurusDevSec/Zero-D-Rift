@@ -13,7 +13,7 @@ HỖ TRỢ CẤP PHÁT VÀ QUẢN TRỊ HẠ TẦNG ỨNG DỤNG AI TRÊN AWS
 
 Thương hiệu / Codename: ZERO D-RIFT (Control Plane & FinOps Engine)
 
-Sinh viên thực hiện: Lê Văn Hoàng (MSSV: 2224802010279) — Lớp D22CNTT02
+Sinh viên thực hiện: Lê Văn Hoàng — Lớp D22CNTT02
 Giảng viên hướng dẫn: ThS. Nguyễn Trung Kiệt
 ```
 
