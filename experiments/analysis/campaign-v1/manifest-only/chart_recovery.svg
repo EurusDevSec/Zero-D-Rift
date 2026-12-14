@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="430" viewBox="0 0 680 430" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="H6 recovery time and data loss">
+<rect width="680" height="430" fill="#ffffff"/>
+<text x="60" y="30" font-size="13" font-weight="600" fill="#191919">H6 RTO: 5 trials</text>
+<line x1="60" x2="620" y1="180.0" y2="180.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="184.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="60" x2="620" y1="145.0" y2="145.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="149.0" font-size="11" fill="#666666" text-anchor="end">250</text>
+<line x1="60" x2="620" y1="110.0" y2="110.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="114.0" font-size="11" fill="#666666" text-anchor="end">500</text>
+<line x1="60" x2="620" y1="75.0" y2="75.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="79.0" font-size="11" fill="#666666" text-anchor="end">750</text>
+<line x1="60" x2="620" y1="40.0" y2="40.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="44.0" font-size="11" fill="#666666" text-anchor="end">1000</text>
+<text x="54" y="30" font-size="11" fill="#666666" text-anchor="end">s</text>
+<circle cx="116.0" cy="130.0" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261212T230304Z-001 PASS: 357.4</title></circle>
+<circle cx="228.0" cy="123.4" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261212T232403Z-002 PASS: 404.5</title></circle>
+<circle cx="340.0" cy="132.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261212T234731Z-004 PASS: 338.4</title></circle>
+<circle cx="452.0" cy="85.1" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261213T000642Z-005 PASS: 677.7</title></circle>
+<circle cx="564.0" cy="69.8" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261213T002842Z-006 PASS: 787.4</title></circle>
+<text x="60" y="230" font-size="13" font-weight="600" fill="#191919">H6 RPO: 5 trials</text>
+<line x1="60" x2="620" y1="380.0" y2="380.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="384.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="60" x2="620" y1="345.0" y2="345.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="349.0" font-size="11" fill="#666666" text-anchor="end">125</text>
+<line x1="60" x2="620" y1="310.0" y2="310.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="314.0" font-size="11" fill="#666666" text-anchor="end">250</text>
+<line x1="60" x2="620" y1="275.0" y2="275.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="279.0" font-size="11" fill="#666666" text-anchor="end">375</text>
+<line x1="60" x2="620" y1="240.0" y2="240.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="54" y="244.0" font-size="11" fill="#666666" text-anchor="end">500</text>
+<text x="54" y="230" font-size="11" fill="#666666" text-anchor="end">s</text>
+<circle cx="116.0" cy="263.2" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261212T230304Z-001 PASS: 417</title></circle>
+<circle cx="228.0" cy="322.7" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261212T232403Z-002 PASS: 204.7</title></circle>
+<circle cx="340.0" cy="280.6" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261212T234731Z-004 PASS: 355</title></circle>
+<circle cx="452.0" cy="310.3" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261213T000642Z-005 PASS: 249</title></circle>
+<circle cx="564.0" cy="313.5" r="5" fill="#257de0" stroke="#257de0" stroke-width="2"><title>zdr-h6-20261213T002842Z-006 PASS: 237.6</title></circle>
+<text x="60" y="410" font-size="11" fill="#666666">Filled: official and included. Hollow: not counted. Table: recovery.csv.</text>
+</svg>

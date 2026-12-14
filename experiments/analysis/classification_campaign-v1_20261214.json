@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "campaign_id": "campaign-v1",
+  "created": "2026-12-14",
+  "issue": "DRF-109 (P9-T5)",
+  "owner_decision": "14/12, questions 1 (A+) and 2 (A with an appendix sheet); docs/evidence/p9/P9-T5_ANALYSIS_20261213.md section 2.0",
+  "rule": "Each entry repeats an owner-approved classification of docs/experiments/FREEZE_RECORD_campaign-v1_ADDENDUM.md. No bundle is edited. Codes whose manifest already matches the addendum (baseline 4 in A9, H4 13 in A10) are not listed.",
+  "reclassify": [
+    {
+      "run_id": "zdr-suite-20261210T080340Z-001",
+      "manifest_inclusion_status": "INCLUDED",
+      "inclusion_status": "EXCLUDED",
+      "exclusion_reason_code": "OPERATOR_PROTOCOL_VIOLATION",
+      "source": "addendum A7, classification table, row suite 1; approved 2026-12-10T11:40:49Z"
+    },
+    {
+      "run_id": "zdr-suite-20261210T093252Z-002",
+      "manifest_inclusion_status": "INCLUDED",
+      "inclusion_status": "EXCLUDED",
+      "exclusion_reason_code": "EVIDENCE_PIPELINE_FAILURE",
+      "source": "addendum A7, classification table, row suite 2; approved 2026-12-10T11:40:49Z"
+    },
+    {
+      "run_id": "zdr-h2-20261212T094501Z-013",
+      "manifest_inclusion_status": "INCLUDED",
+      "inclusion_status": "EXCLUDED",
+      "exclusion_reason_code": "EVIDENCE_PIPELINE_FAILURE",
+      "source": "addendum A9, classifications table, row H2 13"
+    }
+  ],
+  "no_manifest": [
+    {
+      "run_id": "zdr-h4-20261212T192502Z-002",
+      "experiment_id": "H4_DRIFT_REMEDIATION",
+      "hypothesis_ids": "H4",
+      "trial_number": 2,
+      "data_class": "OBSERVED",
+      "official": true,
+      "inclusion_status": "EXCLUDED",
+      "exclusion_reason_code": "EVIDENCE_PIPELINE_FAILURE",
+      "note": "bundle has no facts.json, so no manifest; observer outcome MUTATION_NOT_OBSERVED (drift/result-M3.json); run_trial.sh maps it to this code",
+      "source": "addendum A10, H4 exclusions; approved 2026-12-13T08:37:42Z",
+      "files_sha256": {
+        "events.jsonl": "5259f2d705a88709dc1699fdbce1f25ec467840098a66cc02eab82af9a76b701",
+        "inventory-before.json": "19359c55265f28d5546d0774d125e8eff17f8105ad7bbb573434dd482c9b0b35",
+        "drift/mutation-M3.json": "c82e76c50a3c7792cc1b61e04ca326109373e942115f8d88cce3f23ec9e6114e",
+        "drift/polls-M3.jsonl": "14a5c6d5143750739e6faf9800ed262dfedbd5d2a81c1ad7c0f073143af78bf5",
+        "drift/result-M3.json": "343c59e46cb6f121ae5df4d1f9421c4b513f3459691cbe6d9a95a93a7968109c"
+      }
+    }
+  ]
+}
