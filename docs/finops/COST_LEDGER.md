@@ -4,7 +4,7 @@ status: LIVE (append only; SPEC-P7 D10)
 issue: DRF-87 (P7-T3)
 basis: gross before credits, account-wide, us-east-1, read by the owner on the Billing console
 cap: 100 USD gross for the project (COST_PLAN §4); phase caps in each SPEC
-last_reading: 2026-12-10 (December gross 21.19 USD; November read to 27/11, 2.39 USD)
+last_reading: 2026-12-14 (December gross 34.17 USD; November read to 27/11, 2.39 USD)
 ---
 
 # Cost ledger
@@ -109,3 +109,43 @@ P8 total against its cap: about 4.6–6.6 USD (1–2 + 1.4–2.4 + 2.17). Projec
 | When | Row | Who |
 |---|---|---|
 | day after each P9 window | Bills reading, the window's share by difference, computed variable compute versus EC2 | owner reads; Claude records |
+
+## 6. December 2026, P9 campaign (appended 14/12)
+
+### 6.1 Readings (account-wide, December to date)
+
+| Read on | Period | Gross USD | Source | Evidence |
+|---|---|---:|---|---|
+| 2026-12-12 | December to date | **25.13** | Bills, credits applied | `docs/evidence/p9/P9-T3_WINDOW_20261210.md`, "Delayed inventory 11/12 and Bills read 12/12" |
+| 2026-12-13 | December to date | 26.44 (total only; did not yet show P9-3, P9-R, P9-4) | Bills, credits applied | `docs/evidence/p9/P9-T4_WINDOW_20261213-02.md`, cost section |
+| 2026-12-14 | December to date | **34.17** | Bills, credits applied | `docs/evidence/p9/P9-T5_BILLS_20261214.md` §3 |
+
+| Read on | EKS | EC2 (mixed) | RDS | CloudWatch | VPC | Data Transfer | Secrets, S3 | **Total** |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-12 | 7.01 | 13.90 | 1.44 | 1.77 | 0.71 | 0.19 | 0.10 | **25.13** |
+| 2026-12-14 | 9.06 | 18.18 | 2.04 | 3.43 | 0.94 | 0.33 | 0.19 | **34.17** |
+
+### 6.2 By window (gross USD)
+
+| Window | USD | Status | Cap |
+|---|---:|---|---:|
+| P9-1 `P9-L3-20261210-01` and P9-2 `P9-L3-20261210-02` (10/12) | **3.94** | `READ` by difference 25.13 − 21.19 | P9 17 |
+| P9-3 `P9-L3-20261212-01`, P9-R `P9-L3-20261212-02` (12/12), P9-4 `P9-L3-20261213-01` and `P9-L3-20261213-02` (12–13/12) | **9.04** | `READ` by difference 34.17 − 25.13; all four posted (EKS 2.05 against about 21.6 cluster-window hours) | P9 17 |
+| **P9 total** | **12.98** | `READ` | **17** |
+
+Window estimates were 5.0 (P9-1, P9-2) and 12.3 (the other four): Bills came to about three quarters of the estimates.
+Project to date: 2.39 (to 27/11) + 34.17 = 36.56 USD of the 100 USD cap; about 63.4 USD left.
+
+### 6.3 Computed variable compute against billed (COST_MEASUREMENT §5)
+
+Owner decision 14/12: the unit is one UTC day, read from the Cost Explorer console (no API call), filtered to
+c6i.large and m5.large, by purchase option, gross. Details, script and output: `docs/evidence/p9/P9-T5_BILLS_20261214.md` §4.
+
+| Day | Windows | Option | Computed | Billed | Status |
+|---|---|---|---:|---:|---|
+| 10/12 | P9-1 + P9-2 | On-Demand | 0.194747 | 0.194507 | `WITHIN_TOLERANCE` |
+| 10/12 | P9-1 + P9-2 | Spot | 0.016853 (cost-pair arms only) | 0.063995 | `NEEDS_REGISTERED_CAUSE`: trials not costed, not a C1–C8 cause |
+| 12/12 | P9-3 + P9-R | On-Demand | 0.189307 bundles; 0.253120 with the baseline 5 re-collection | 0.252773 | bundles `NEEDS_REGISTERED_CAUSE` (baseline 5 cost null); with it `WITHIN_TOLERANCE` |
+| 12/12 | P9-3 + P9-R | Spot | 0.018694 (cost-pair arms only) | 0.069941 | `NEEDS_REGISTERED_CAUSE`: trials not costed, not a C1–C8 cause |
+
+Compute part only; Cost Explorer by instance type leaves out the EBS volume.

@@ -1,0 +1,6 @@
+day_utc,purchase_option,instances_in_bundles,computed_compute_bundles_usd,computed_volume_bundles_usd,status_bundles,difference_bundles_usd,instances_supporting,computed_compute_with_supporting_usd,status_with_supporting,difference_with_supporting_usd,billed_cost_explorer_usd,tolerance_usd
+2026-12-10,on-demand,3,0.194747,0.004363,WITHIN_TOLERANCE,-0.000240,0,0.194747,WITHIN_TOLERANCE,-0.000240,0.194507,0.020000
+2026-12-10,spot,3,0.016853,0.000897,NEEDS_REGISTERED_CAUSE,0.047142,0,0.016853,NEEDS_REGISTERED_CAUSE,0.047142,0.063995,0.020000
+2026-12-12,on-demand,3,0.189307,0.004241,NEEDS_REGISTERED_CAUSE,0.063467,1,0.253120,WITHIN_TOLERANCE,-0.000347,0.252773,0.020000
+2026-12-12,spot,4,0.018694,0.001195,NEEDS_REGISTERED_CAUSE,0.051247,0,0.018694,NEEDS_REGISTERED_CAUSE,0.051247,0.069941,0.020000
+# days with 0 billed and 0 computed instances: 2026-12-11, 2026-12-13
