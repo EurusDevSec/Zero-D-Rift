@@ -17,6 +17,8 @@
 >   prediction). Until then the learning condition of SPEC-P8 §8 is not met, and P8 is not "complete" in the §8 sense.
 >   Per ver3 §12, P9 may start, because every freeze precondition is met or accepted. The teach-back does not block a
 >   window.
+> - **Update 14/12:** the teach-back ran on 14/12 in the combined P7–P9 session (`docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md`, PR #162). The owner
+>   reached `PRACTICED` + `EXPLAINED` for all three areas, so **P8 is complete** under SPEC-P8 §8.
 
 - **SPEC:** `.agent/specs/SPEC-P8_REMEDIATION_RECOVERY_AND_FREEZE.md` §1, §4, §5 P8-T5, §7, §8.
 - **Written by:** Claude (Opus 5.5), the implementing session. This file is **not** the independent review; that is
@@ -39,7 +41,7 @@
 | Freeze record approved and tagged | **met**: approved 09/12 15:15:38Z ("Duyệt, push PR"); `campaign-v1` → `648ce39`; `campaign-v1.1` → `6956854` | freeze record; addendum |
 | Teardown and delayed inventory clean | **met**: every window CLEAN at teardown and again on a later day | §5 below |
 | Independent review recorded findings and limits | **met**: separate Claude session, 15 findings, all answered (PR #143) | `P8-T5_INDEPENDENT_REVIEW_20261210.md` |
-| Owner `PRACTICED` + `EXPLAINED` for reconciliation ownership, snapshot restore, RTO/RPO | **`PRACTICED` only**: the owner ran the windows, the recovery runbook and the manual baseline arm; teach-back not done | §8 below |
+| Owner `PRACTICED` + `EXPLAINED` for reconciliation ownership, snapshot restore, RTO/RPO | **met** (updated 14/12): `PRACTICED` from the windows, the recovery runbook and the manual baseline arm; `EXPLAINED` from the 14/12 teach-back, with snapshot restore passed in the same-day recheck; the owner accepted it by merging PR #162 | §8 below; `docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md` §2, §5, §6 |
 
 ## 2. Acceptance scenarios (SPEC-P8 §4)
 
@@ -143,6 +145,16 @@ Claude session (project rule).
 
 ## 8. Learning and teach-back (SPEC-P8 §7)
 
+**Update 14/12: done.** The eight SPEC-P8 §7 questions ran in the combined P7–P9 session, after the RPO prediction (SPEC-P9 question 0). Verbatim answers and results: `docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md` §1 (question 0), §2 (P8) and §6 (recheck without hints).
+
+- Reconciliation ownership (questions 1 and 3): passed; question 3 after one follow-up.
+- RTO/RPO (SPEC-P9 question 0, question 4): passed. Question 2 (48 s against 6 s) passed on a follow-up, through an analogy.
+- Snapshot restore (questions 5 and 6): partial on the first pass (question 5 only from a list, question 6 part 2 not answered); both passed in the same-day recheck.
+- Questions 7 and 8: passed.
+- Status: `PRACTICED` + `EXPLAINED` for reconciliation ownership, snapshot restore and RTO/RPO. The owner accepted it by merging PR #162.
+
+10/12 notes (kept as history):
+
 - **Practiced by the owner:**
   - ran every window gate and teardown;
   - ran the recovery runbook four times on EKS with typed approvals (07/12: two PASS and the failed path; 09/12: the
@@ -159,6 +171,6 @@ Claude session (project rule).
 
 | Item | Who | Blocks |
 |---|---|---|
-| Teach-back §7 (8 questions, RPO prediction first) | owner | P8 "complete" under §8; not a P9 window |
-| `export_metrics.sh` `includeIdle=true` | Claude, at the start of P9-1 (A3) | DRF-91 stays In Review until then |
-| P9 phase gate: SPEC-P9 and Linear split | owner approves, Claude splits | P9-1 window |
+| ~~Teach-back §7 (8 questions, RPO prediction first)~~ | owner | **done 14/12** (§8) |
+| ~~`export_metrics.sh` `includeIdle=true`~~ | Claude, at the start of P9-1 (A3) | **done 10/12** (`docs/evidence/p9/P9-T2_WINDOW_20261210.md`); DRF-91 Done |
+| ~~P9 phase gate: SPEC-P9 and Linear split~~ | owner approves, Claude splits | **done** (SPEC-P9 approved 10/12; P9 complete 14/12) |
