@@ -11,7 +11,7 @@
 > - **Limits:** batch ran on CPU, not GPU; n is small; one operator; H4 has a 5 s floor and a 60 s period; Spot billing
 >   is unexplained; "0 manual interactions" holds only because the runner made the commit (§6).
 > - **Independent review:** done 14/12 by OpenAI Codex (GPT-6.3-astra), an owner-approved deviation (§7). 3 findings,
->   all confirmed, all wording in this audit, all fixed; no number or decision changed.
+>   all confirmed, all wording in this audit, all fixed; re-review APPROVE. No number or decision changed.
 > - **Open:** the owner teach-back P7–P9 (§8).
 
 - **SPEC:** `.agent/specs/SPEC-P9_OFFICIAL_CAMPAIGN.md` §1, §4, §5 P9-T6, §7, §8. Linear DRF-110.
@@ -34,7 +34,7 @@
 | Analysis reproduced from raw files with a decision for each hypothesis | **met** | §3, §4 |
 | Bills appended, reconciled or `PENDING` | **met** (Spot days unexplained, §6 item 5) | `P9-T5_BILLS_20261214.md` |
 | Dataset frozen and tagged | **met** | `coded/dataset_freeze.json`; tag `dataset-v1` → `a30d7ad` |
-| Independent review recorded findings and limits | **met** | §7: OpenAI Codex (GPT-6.3-astra), owner-approved deviation; 3 findings, 3 confirmed and fixed |
+| Independent review recorded findings and limits | **met** | §7: OpenAI Codex (GPT-6.3-astra), owner-approved deviation; 3 findings, 3 confirmed and fixed; round 2 APPROVE |
 | Owner `PRACTICED` + `EXPLAINED` for trial accounting and the statistics | **`PRACTICED` only** | §8 |
 
 ## 2. Acceptance scenarios (SPEC-P9 §4)
@@ -236,9 +236,80 @@ VERDICT: REQUEST CHANGES — audit corrections only. Both analyses reproduce wit
   `WARMUP_NOT_OFFICIAL`. Claude checked: the ledger row agrees with the reviewer. The addendum is an approved record and
   is not edited here; a correction note, if the owner wants one, goes in a later addendum.
 
-**Outcome.** One review round. 3 findings, 3 confirmed, all wording in this audit; no number, decision, bundle or
-analysis output changes. The reviewer reproduced both analyses, the offline test (19/19), five sampled bundles and the
-exclusions, and its scans found no real identifier or secret.
+**Outcome of round 1.** 3 findings, 3 confirmed, all wording in this audit; no number, decision, bundle or analysis
+output changes. The reviewer reproduced both analyses, the offline test (19/19), five sampled bundles and the
+exclusions, and its scans found no real identifier or secret. Fixes in `9c78be9`.
+
+### 7.3 Round 2: re-review of the fixes
+
+The owner asked for a re-review of the fixes ("để nó re review phần sửa hồi nãy"). Same reviewer and model (the
+report's own line; the owner did not report a different UI name). Revision `9c78be9`, clean working tree. Report
+pasted into this session; Claude recorded 2026-12-14T09:11:09Z.
+
+**Prompt** (verbatim, as given to the owner in chat):
+
+```text
+Re-review, P9-T6 (round 2). You are the same read-only reviewer as in round 1. The repository is the current folder.
+
+RULES (unchanged from round 1)
+- Read-only: no edits, no git add/commit/push/branch/tag/stash. Write only to a temp folder outside the repo if needed.
+- No AWS, no network, no installs. Never open ~/zdr-p8-raw/ or *.tfvars. Never print an account ID, ARN, IP, endpoint
+  or resource ID; write <redacted> with file and line.
+- Use bash from the repository root.
+
+SCOPE: ONLY the fixes for your round-1 findings. Nothing else.
+Commit under review: 9c78be9 (round 1 reviewed e39405d).
+
+1. Show the change:
+   git log --oneline -1 9c78be9
+   git diff e39405d 9c78be9 -- docs/evidence/p9/P9_ACCEPTANCE_AUDIT_20261214.md
+
+2. For each round-1 finding, decide RESOLVED or NOT RESOLVED, checking the new text against the files:
+   F1 (exclusion codes): audit §2.2 sentence vs docs/experiments/EXPERIMENT_PLAN.md §11.2 and the ledger codes.
+   F2 (batch instance types): audit §6 item 1 vs
+       awk -F, 'NR>1{print $5,$18,$19}' experiments/analysis/campaign-v1/coded/trial_ledger.csv | sort | uniq -c
+       and docs/experiments/FREEZE_RECORD_campaign-v1.md §2 row 3.
+   F3 (H5 pairs): audit §3 H5 row vs experiments/analysis/campaign-v1/coded/pairs.csv,
+       coded/hypothesis_decisions.json and experiments/lib/trial.py lines 446-448.
+
+3. Check the new review record in audit §7.2:
+   - the "Raw report" block equals your round-1 report;
+   - each claim in the "Claude's check" column is true (run the command it names).
+
+OUT OF SCOPE: everything not changed by 9c78be9; style; wording you merely prefer; method, thresholds, statistics;
+best-practice suggestions. A NEW finding is allowed only if the fix itself introduced a wrong number, a wrong claim
+or a leak. At most 3 new findings.
+
+REPORT (reply with exactly this):
+REVIEWER: <tool and model name as shown to you>
+F1: RESOLVED | NOT RESOLVED — <one line with evidence>
+F2: RESOLVED | NOT RESOLVED — <one line with evidence>
+F3: RESOLVED | NOT RESOLVED — <one line with evidence>
+§7.2 RECORD: OK | NOT OK — <one line>
+NEW FINDINGS (at most 3, or "none"):
+<id>. [BLOCKER|MAJOR|MINOR] <file>:<line> — Evidence: <command -> output> — Fix: <one line>
+VERDICT: <one line>
+```
+
+**Raw report** (verbatim, as pasted by the owner; trailing spaces dropped):
+
+```text
+REVIEWER: OpenAI Codex — GPT-6.3-astra
+F1: RESOLVED — Audit line 75 correctly states that four of eight registered exclusion codes were used.
+F2: RESOLVED — Audit lines 140–143 match the ledger and freeze record. Included batch trials used 14 `c6i.large` and 14 `m5.large`.
+F3: RESOLVED — Audit line 90 matches all three sources. Seven attempted pairs, six official, five SPOT, one incomplete, zero fallback. Ratio 0.916424, PASS.
+§7.2 RECORD: OK — Round-1 report content preserved, with Markdown whitespace and bullet formatting differences only. All three Claude checks independently confirmed.
+NEW FINDINGS (at most 3, or "none"):
+none
+VERDICT: APPROVE — All three findings resolved at `9c78be9`. No new findings.
+```
+
+**Claude's check of round 2.** The lines the reviewer cites at `9c78be9` hold the fixed text: line 75 (§2.2
+sentence), line 90 (H5 row), lines 140–143 (§6 item 1). The "whitespace and bullet formatting" difference is between
+the reviewer's own output and the text the owner pasted; §7.2 keeps the pasted text. **Verdict: CONFIRMED.**
+
+**Review outcome.** Two rounds. Round 1: 3 findings, all confirmed and fixed. Round 2: all 3 resolved, no new finding,
+reviewer verdict APPROVE.
 
 ## 8. Learning and teach-back (SPEC-P9 §3, §7)
 
