@@ -63,6 +63,7 @@ def main(root, csv_path, supporting):
     for p in supporting:
         add(extra, seen, json.load(open(p, encoding="utf-8")), "supporting:" + os.path.basename(os.path.dirname(os.path.dirname(p))))
     billed = billed_by_day(csv_path)
+    sys.stdout.reconfigure(newline="\n")  # LF on every OS, so the output compares byte for byte
     w = csv.writer(sys.stdout, lineterminator="\n")
     w.writerow(["day_utc", "purchase_option", "instances_in_bundles", "computed_compute_bundles_usd",
                 "computed_volume_bundles_usd", "status_bundles", "difference_bundles_usd",
