@@ -100,7 +100,15 @@ lab session of up to about a day, with lettered parts inside it, not more issues
 | [DRF-108](https://linear.app/zero-door/issue/DRF-108) | P9 | P9-T4 — Window P9-4: H4 ×20 (M3) và H6 ×5; no sub-tasks |
 | [DRF-109](https://linear.app/zero-door/issue/DRF-109) | P9 | P9-T5 — Analysis, Bills append và chốt dataset (12/12); no sub-tasks |
 | [DRF-110](https://linear.app/zero-door/issue/DRF-110) | P9 | P9-T6 — Nghiệm thu P9: evidence, review độc lập, teach-back P7–P9 |
-| DRF-29..33 | P10–P11 | Outline issues, cancelled by the owner on 02/12/2026 before their gates; outcomes stay in ver3 §12 and ROADMAP; P10-T/P11-T issues are created at each SPEC approval |
+| DRF-29, DRF-30, DRF-31 | P10 | Outline issues, cancelled 02/12/2026; marked superseded 16/12 by the P10-T tasks below (SPEC-P10 approved 16/12) |
+| [DRF-111](https://linear.app/zero-door/issue/DRF-111) | P10 | P10-T1 — Hợp đồng P10: SPEC, D1–D15, công cụ dựng và file trạng thái; no sub-tasks |
+| [DRF-112](https://linear.app/zero-door/issue/DRF-112) | P10 | P10-T2 — Bảng số liệu từ dataset-v1 và Chương 5; no sub-tasks |
+| [DRF-113](https://linear.app/zero-door/issue/DRF-113) | P10 | P10-T3 — Chương 6 và rà toàn quyển; no sub-tasks |
+| [DRF-114](https://linear.app/zero-door/issue/DRF-114) | P10 | P10-T4 — Slide bảo vệ; no sub-tasks |
+| [DRF-115](https://linear.app/zero-door/issue/DRF-115) | P10 | P10-T5 — Video demo khoảng 5 phút; no sub-tasks |
+| [DRF-116](https://linear.app/zero-door/issue/DRF-116) | P10 | P10-T6 — Audit trước khi nộp và review độc lập; no sub-tasks |
+| [DRF-117](https://linear.app/zero-door/issue/DRF-117) | P10 | P10-T7 — Hồ sơ Viện, upload (hạn 19/12) và teach-back; no sub-tasks |
+| DRF-32, DRF-33 | P11 | Outline issues, cancelled by the owner on 02/12/2026 before their gate; outcomes stay in ver3 §12 and ROADMAP; P11-T issues are created at the SPEC-P11 approval |
 
 ## Phase gate checklist (run when the owner approves a phase SPEC)
 
