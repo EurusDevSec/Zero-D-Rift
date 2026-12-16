@@ -1,7 +1,7 @@
 ---
 id: SPEC-P10
 title: Thesis report, slides, demo video and institute dossier
-status: DRAFT_20261215 (candidate for owner review; nothing in it is approved yet)
+status: APPROVED_20261216 (owner approved D1–D15 as proposed: "Duyệt như đề xuất"; recorded 2026-12-16T05:55:05Z)
 phase: P10
 start: 2026-12-15
 deadline: dossier upload by the owner on 19/12/2026 (institute: "trước 20/12/2026"); target 18/12 evening, 19/12 is reserve
@@ -9,15 +9,20 @@ schedule_baseline: ROADMAP rebaseline 28/11 put P10 on 03–09/12 and P11 on 10�
 estimated_effort: about 28 h of Claude and owner work over 15–19/12 (ROADMAP allocates 32 h); no AWS window planned
 mode: Pair for the report and slides (Claude drafts, owner decides wording and reads every number); owner alone for voice, filming, signatures, sending and uploading
 canonical_scope: docs/de_cuong_tot_nghiep_ver3.md
-linear: none yet; P10-T issues are created at the gate (LINEAR_DELIVERY checklist). Outlines DRF-29, DRF-30, DRF-31 (milestone P10, cancelled 02/12) get a superseded note then
-authority: DRAFT; after approval, local document work only; no install, no AWS, no send, no upload by an agent; any AWS window needs its own owner approval and cap
+linear: DRF-111 (T1), DRF-112 (T2), DRF-113 (T3), DRF-114 (T4), DRF-115 (T5), DRF-116 (T6), DRF-117 (T7); outlines DRF-29/30/31 (cancelled 02/12) marked superseded 16/12
+authority: CONTRACT_APPROVED_20261216; local document work only; no install, no AWS, no send, no upload by an agent; any AWS window needs its own owner approval and cap
 drafted_from: main at 2a6b78e (2026-12-15); report sources of 05/12 under docs/thesis/ (untracked)
 ---
 
 # 0. Status
 
-**Draft of 15/12/2026, for owner review.** Nothing here is approved. Decisions D1–D15 (§9.1) carry a proposal each;
-the owner approves them as proposed or changes them.
+**Approved on 16/12/2026.** Owner answer, verbatim, to "Bạn duyệt D1–D15 như đề xuất, hay cần sửa vài điểm?":
+"Duyệt như đề xuất" (recorded 2026-12-16T05:55:05Z). Push, installs, any AWS window, and everything sent, signed or
+uploaded keep their own owner action.
+
+**Start slipped one day.** The draft is of 15/12 and the approval came on 16/12, so the D11 work of 15/12 (T1, T2 a–b)
+starts on 16/12. The upload deadline does not move. The D12 hand-off to the advisor (16/12 evening) is at risk; a new
+time is the owner's decision.
 
 P10 turns the frozen campaign into the documents the institute needs before 20/12: the report book, the slides, the
 demo video and the signed forms. It adds no feature, no technology, no trial and no AWS run. Every result in it comes
@@ -295,7 +300,7 @@ the institute before the deadline, not after.
 
 # 9. Decisions, traceability and tracking
 
-## 9.1. Decisions (D1–D15) — proposals for the owner
+## 9.1. Decisions (D1–D15) — approved by the owner as proposed, 2026-12-16
 
 | ID | Decision | Proposal | Source |
 |---|---|---|---|
