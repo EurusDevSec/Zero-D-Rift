@@ -7,6 +7,9 @@
 # Proposal drafts and the advisor's feedback: kept on the owner's machine, out of the public repo (14/12).
 /docs/governance/
 
+# Report, slides, forms and advisor files: names and student ID, never in the public repo (SPEC-P10 D4).
+/docs/thesis/
+
 # Terraform local artifacts: state, plans, provider cache, private backend and run
 # values (DRF-7). Keep .terraform.lock.hcl tracked.
 .terraform/

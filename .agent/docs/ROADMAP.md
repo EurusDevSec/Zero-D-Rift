@@ -3,14 +3,14 @@ project: Zero D-Rift
 roadmap_version: 1.5
 canonical_scope: docs/de_cuong_tot_nghiep_ver3.md
 planning_method: rolling-wave
-rebaseline_date: 2026-11-25 (owner, SPEC-P6 D13; previous 2026-10-29)
+rebaseline_date: 2026-12-16 (owner, SPEC-P10 D1, D2; previous 2026-11-28)
 start_date: 2026-10-29
 campaign_freeze_target: 2026-12-01
 technical_execution_end_target: 2026-12-07
 final_dataset_freeze_target: 2026-12-10
 target_defense_assets: 2026-12-11
 rehearsal_end_target: 2026-12-14
-school_defense_date: UNCONFIRMED
+school_defense_date: 2026-12-30
 baseline: OWNER_REQUESTED_RECOVERY_2026-10-29
 ---
 
@@ -40,12 +40,12 @@ extra agent activity.
 | P3 | 03–05/11 | COMPLETE (14/11) | First control-plane vertical slice | GitOps, CRDs, reconciliation, Crossplane before kro | One CR produces a stable S3 + Deployment resource graph |
 | P4 | 06–08/11 | COMPLETE (24/11) | RAGSandbox end-to-end | IRSA, Secrets, RDS/pgvector, readiness | RAG application passes DB and AWS-access checks |
 | P5 | 09–10/11 | TECHNICALLY COMPLETE 25/11; inventory and Bills 26/11 | Tenant and policy guardrails | RBAC, quotas, NetworkPolicy, Pod Security, Kyverno | Negative security suite passes |
-| P6 | 11–14/11 → 25–26/11 | ACTIVE; SPEC approved 25/11 | BatchTrainingJob and node lifecycle (CPU, ADR-0009) | SQS, KEDA, Karpenter, Spot, checkpointing | Batch runs and the Karpenter node is reclaimed (CPU, ADR-0009) |
-| P7 | 15–16/11 | PLANNED; detailed phase SPEC pending | Cost and utilization instrumentation | Prometheus, OpenCost, AWS billing and FinOps math | Dashboard and raw cost/utilization evidence exist |
-| P8 | 17–19/11 | PLANNED; detailed phase SPEC pending | Drift remediation and controlled data recovery | Reconciliation, RDS snapshot, RTO/RPO | Both independent scenarios pass; campaign preconditions and freeze record ready |
-| P9 | 20–25/11; billing 26–28/11 | PLANNED; detailed phase SPEC pending | Official trials and frozen dataset | Test harness, p50/p95, reproducibility | Run manifests, raw dataset and analysis script are locked after sufficient samples and billing evidence |
-| P10 | 26–29/11 | PLANNED; detailed phase SPEC pending | Release candidate and defense assets | Runbooks, limitations, evidence-based explanation | Code freeze, video, report and slides ready |
-| P11 | 30/11–02/12 | PLANNED; detailed phase SPEC pending | Defect fixes and defense practice only | Teach-back and incident explanation | No new feature or technology |
+| P6 | 11–14/11 → 25–26/11 | COMPLETE (28/11, gaps recorded) | BatchTrainingJob and node lifecycle (CPU, ADR-0009) | SQS, KEDA, Karpenter, Spot, checkpointing | Batch runs and the Karpenter node is reclaimed (CPU, ADR-0009) |
+| P7 | 15–16/11 | COMPLETE (14/12) | Cost and utilization instrumentation | Prometheus, OpenCost, AWS billing and FinOps math | Dashboard and raw cost/utilization evidence exist |
+| P8 | 17–19/11 | COMPLETE (14/12) | Drift remediation and controlled data recovery | Reconciliation, RDS snapshot, RTO/RPO | Both independent scenarios pass; campaign preconditions and freeze record ready |
+| P9 | 20–25/11; billing 26–28/11 | COMPLETE (14/12); tag `dataset-v1` | Official trials and frozen dataset | Test harness, p50/p95, reproducibility | Run manifests, raw dataset and analysis script are locked after sufficient samples and billing evidence |
+| P10 | 26–29/11 | ACTIVE; SPEC-P10 approved 16/12 | Release candidate and defense assets | Runbooks, limitations, evidence-based explanation | Code freeze, video, report and slides ready |
+| P11 | 30/11–02/12 | PLANNED; see the rebaseline of 16/12 | Defect fixes and defense practice only | Teach-back and incident explanation | No new feature or technology |
 
 All dates are working targets under the owner's 29/10 restart instruction, not
 observed completion or a confirmed school defense date. The prior 02/10 baseline
@@ -103,6 +103,15 @@ before 02/12; P8 stays the first cut candidate, and anything cut goes to
 "Hướng phát triển" in the report (advisor's rule: never present unfinished work as
 a result). Linear milestone target dates follow this table (updated 28/11).
 
+## Rebaseline 16/12 (SPEC-P10 D1, D2) — the current table
+
+The tables above are history. P7, P8 and P9 closed on 14/12.
+
+| Phase | Working target | Note |
+|---|---|---|
+| P10 | 15–19/12 | report, slides, video, institute dossier; the owner uploads by 19/12 (institute: before 20/12) |
+| P11 | 20/12–06/01 | later advisor revisions, paper copies, rehearsal, conference paper 24/12, **defense 30/12**, revised book and BM11 |
+
 ## Capacity and daily execution
 
 - Baseline 8 focused hours/day; up to 10 is optional recovery capacity. Do not
@@ -145,12 +154,8 @@ a result). Linear milestone target dates follow this table (updated 28/11).
 
 ## Active detailed contract
 
-[P6 specification](../specs/SPEC-P6_BATCH_TRAINING_JOB.md) (owner-approved
-25/11, from the Fable 5.2 draft, CPU per ADR-0009) governs current work. P5
-([SPEC-P5](../specs/SPEC-P5_TENANT_GUARDRAILS.md)) is technically done
-(audit `docs/evidence/p5/P5_ACCEPTANCE_AUDIT_20261125.md`). Fable drafts P7–P9
-stay on branch `claude/specs-p5-p9-draft-ecc762` until their phase gate.
+The current contract is the `active_spec` named in the [active context](../workflows/active_context.md).
 
-Closed contracts P1–P5 and accepted ADRs remain inputs, not instructions to
+Closed contracts of earlier phases and accepted ADRs remain inputs, not instructions to
 rerun or a claim of current AWS inventory. NCKH Evidence Graph remains a
 separate parked research outcome.

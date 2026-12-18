@@ -6,8 +6,7 @@ state belongs in `workflows/active_context.md`; raw evidence belongs in
 
 ## Durable project facts
 
-- Owner: Lê Văn Hoàng; graduation project timeline ends with a release candidate
-  by 01/11/2026 and defense preparation during November.
+- Graduation project; its dates live in `docs/ROADMAP.md`, never here.
 - Existing background: AWS CLF-C02, Kubernetes labs/small projects, and basic
   applied Terraform on AWS and DigitalOcean.
 - Initial learning gaps explicitly reported: Crossplane and kro have not been used.

@@ -1,6 +1,6 @@
 ---
 name: zero-drift-dojo
-description: Coach a disposable Zero D-Rift DevOps/cloud practice lab outside the active delivery workflow; use for /dojo, playground, drills, or deliberate practice.
+description: 'Use when the owner wants a practice lab outside project delivery: /dojo, playground, practice, drill, "luyện tập".'
 ---
 
 # Zero D-Rift Dojo

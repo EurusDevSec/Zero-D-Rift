@@ -1,6 +1,6 @@
 ---
 name: zero-drift-learn
-description: Teach and practice one Zero D-Rift technology just in time through explanation, prediction, a bounded micro-lab, and teach-back; not for building a full feature automatically.
+description: 'Use when a Zero D-Rift concept is unclear or a teach-back is due: /learn, "học", "giải thích", micro-lab, grill-me.'
 ---
 
 # Zero D-Rift Learn

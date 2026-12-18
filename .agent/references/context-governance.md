@@ -29,7 +29,10 @@ link to it, but must not maintain a second independently editable copy.
 
 ## Adaptive loading
 
-Start every new session with active context, live Git and current learning status.
+Start every new session with active context and live Git; add the learning status for learning work.
+Claude Code imports `AGENTS.md` and the active context through `CLAUDE.md`; content already
+in context is not opened again unless it changed or the chat was compacted. The import drops
+front matter, so status, spec, learning pointer and authority must also stand in the body.
 Then load according to intent:
 
 - Explanation or status: only the sources needed to support the answer.
@@ -77,7 +80,9 @@ Checkpointing is classification and rewrite, not append-only summarization:
    - completed milestone -> history;
    - expired or redundant detail -> discard.
 4. Rewrite active context so it describes the next safe working state.
-5. Run `.agent/scripts/check-context.sh` and show live Git status separately.
+5. Set `last_reviewed` to today. Write the next safe action so that a fresh chat can do it
+   without asking: full paths, exact command or check, threshold, and who must act first.
+6. Run `.agent/scripts/check-context.sh` and show live Git status separately.
 
 Do not force every category to change at every checkpoint. Update only what the
 session actually changed and proved.
@@ -92,6 +97,26 @@ session actually changed and proved.
 - A fork preserves old transcript and is for a genuine branch, not a clean handoff.
 - Chat history and Codex memory are recall aids, never the sole project record.
 
+### Session economy
+
+Measured on 2026-12-17 from 21 days of local transcripts of this project (6,194 model calls, duplicates removed,
+weighted with public API price ratios: cache read 0.1, one-hour cache write 2, output 5). The plan's own quota formula is
+not public, so these are shares, not quota percentages.
+
+| Finding | Share or value | Habit it supports |
+|---|---|---|
+| Calls with more than 150k tokens of context | 79 % of cost | checkpoint, then compact or start a new chat |
+| Re-reading the chat / cache writes / output | 62 / 24 / 13 % | fewer turns, smaller context |
+| Tool rounds that carried one tool only | 86 % of rounds | batch independent calls |
+| 53 returns after more than 55 minutes idle | 8 % of cost | compact before a long pause |
+| Start of a new chat | about 77k tokens, mostly app tools and connectors | switch off connectors a chat does not need |
+| Calls on the strongest model | 99.8 % | cheaper model for mechanical sessions |
+
+A simulation on the same calls, within 3 % of the real cost when it uses the real compaction points (median 290k),
+put the best compaction point near 180–200k tokens: 9–15 % cheaper, for about 2.5 times as many compactions. Near
+300k it saves only 2–4 %. It is a model, not a measured saving, and it does not price the detail a compaction loses.
+Repeat the measurement before changing these numbers.
+
 No fixed context percentage or line count determines correctness. File-size and
 context-usage thresholds are warnings that trigger review, not automatic proof of
 bad context.
@@ -102,3 +127,12 @@ When the agent repeatedly reads irrelevant files, trusts stale state, reopens a
 settled decision or misses a source, treat it as a harness defect. Fix the closest
 router, skill or deterministic check rather than adding broad instructions to
 every prompt. Add a permanent rule only for a repeated or high-risk failure.
+
+## Skills and what every session loads
+
+- `.agent/skills/<name>/SKILL.md` is the only real text. `.claude/skills/<name>/SKILL.md` is a thin entry
+  with the same header, so Claude Code can find it. Change both headers together.
+- A description says only when to use the skill, with the words the owner types. Keep it under 250 characters,
+  because every session loads all of them.
+- `AGENTS.md`, `CLAUDE.md`, the active context and the skill headers are paid for in every chat. Put a detail
+  there only if a wrong action follows without it; otherwise link to it.

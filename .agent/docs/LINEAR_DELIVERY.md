@@ -11,10 +11,9 @@ status mirror or a second roadmap.
 - Team board: https://linear.app/zero-door/team/DRF/all
 - Linear milestones use the repository's own phase IDs and names, P2-P11.
   There is no additional milestone numbering or mapping to remember.
-- Owner/lead: the verified workspace profile Lê Văn Hoàng. Agents are not human
+- Owner/lead: the verified workspace owner. Agents are not human
   assignees; they coordinate within the issue and the owner's authority.
-- Project working start 29/10, target 02/12/2026. Exact school submission/defense
-  dates UNCONFIRMED. Baseline 8 h/day; up to 10 is optional reserve. Live working
+- Institute upload before 20/12/2026, defense 30/12/2026. Baseline 8 h/day; up to 10 is optional reserve. Live working
   issue dates/status are in Linear; canonical baseline and rebaseline rules are
   [ver3 section 12](../../docs/de_cuong_tot_nghiep_ver3.md).
 - Uncommitted workflow/schedule changes are local until separately authorized
@@ -127,7 +126,7 @@ ready, but the issues were not split until the owner noticed.
    ready).
 3. Cancel any outline issue of that phase as superseded, with a NOTE at the top
    naming the new issues; keep the old body.
-4. Update the SPEC header `linear:` line and the mapping table below.
+4. Update the SPEC header `linear:` line and the mapping table in this file.
 5. End-of-day comment on the active issue: observed result, remaining estimate,
    blocker and unblock action, evidence link.
 6. Status moves on the issues being worked follow the work: In Progress when it
@@ -172,20 +171,8 @@ diff/evidence, findings/learning gaps, authority and next step. See the main
 workflow for Codex/Claude roles. If Claude lacks Linear, provide a dated issue
 snapshot and mark remote state unverified; do not pretend a status was updated.
 
-## Current execution boundary
+## Execution boundary
 
-Setup does not authorize Terraform installation or lab execution, IAM/MFA/backend
-or Budget mutations, quota requests, AWS apply, commit/push or spending changes.
-Next execution candidate is [DRF-3](https://linear.app/zero-door/issue/DRF-3/terraform-cli-cai-va-xac-minh-exact-pin-1164):
-obtain separate exact CLI install/verification authority, then
-[DRF-4](https://linear.app/zero-door/issue/DRF-4/terraform-state-hoan-thanh-lab-local-va-giai-thich-dependency) for separately
-authorized local-only terraform_data lab. Task 1 closure remains historical
-COMPLETE_WITH_L3_BLOCKERS; no AWS/bootstrap runtime or new owner learning evidence
-was produced by tracker setup.
-
-The 05/10 candidate AWS window is expired. Refresh identity/MFA/recovery, prices,
-spend/credit/EBS exposure, quotas, physical backend/Budget and reviewed plan before
-a newly approved window. P6 runs on CPU nodes (ADR-0009); Spot capacity may delay a run; no request is authorized
-by a target date. Backend 03/11 review/checkpoint is conditional on actual
-existence/inventory, never automatic deletion. Independent tested recovery login
-is required before L3; a second human remains optional SHOULD for single-owner PoC.
+This file routes Linear work; it never names the next task. The current task, its authority and any open AWS window are
+in the [active context](../workflows/active_context.md). A tracker status or target date authorizes no install, AWS
+action, commit, push or spending.

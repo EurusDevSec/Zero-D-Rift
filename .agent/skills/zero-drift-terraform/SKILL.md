@@ -1,6 +1,6 @@
 ---
 name: zero-drift-terraform
-description: Design, review, or test Terraform HCL for an approved Zero D-Rift task; does not authorize provider installation, AWS apply, or account mutation.
+description: 'Use when writing, reviewing or testing Terraform HCL, .tftest.hcl, state or a plan for Zero D-Rift. Does not authorize apply.'
 ---
 
 # Zero D-Rift Terraform
