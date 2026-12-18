@@ -27,10 +27,8 @@ risk and cost approvals, review, explanation and teach-back. Do not interrupt th
 owner for small reversible choices inside an approved contract; do stop for scope,
 architecture, security, cost, AWS mutation or difficult-to-reverse decisions.
 
-Learning supports delivery instead of replacing it. Use focused micro-labs and
-teach-back for the concepts needed to operate and defend the result, while keeping
-the main path aimed at the first working Golden Path rather than perfecting the
-platform or documentation indefinitely.
+Learning supports delivery instead of replacing it: focused micro-labs and teach-back
+for what the owner must operate and defend, not endless polish.
 
 ## 1. Adaptive session hydration
 
@@ -39,11 +37,13 @@ verified state needed for the request, then expand according to task and risk.
 
 At the beginning of a new session:
 
-1. Read `.agent/workflows/active_context.md`.
+1. Read `.agent/workflows/active_context.md`, unless it is already in context (Claude Code imports it).
+   If its `last_reviewed` is older than the last merge on `origin/main`, treat its next action as
+   unproven and check Git, the active spec and Linear first.
 2. Check `git status --short` and `git rev-parse HEAD`; live Git overrides any
    checkpoint snapshot.
-3. Read the `current_learning` file referenced by active context. Do not load the
-   full learning log unless the task is a learning review or historical audit.
+3. Open the `current_learning` file only when the request is about learning, a lab or a gate.
+   Do not load the full learning log unless the task is a learning review or historical audit.
 4. Identify the user intent, current task and risk before loading more context.
 5. For planning, build, review or verification, read the active spec sections
    governing the current task, its acceptance criteria and negative boundaries.
@@ -51,9 +51,8 @@ At the beginning of a new session:
 6. Read only the ADRs and project documents required by that task. Do not scan
    history, `docs/archive/` or non-canonical governance records unless requested.
 
-Follow `.agent/references/context-governance.md` for expansion, contraction and
-freshness rules. Do not claim hydration has a fixed token count, cache discount
-or duration.
+`.agent/references/context-governance.md` holds the expansion and contraction rules; open it for a
+checkpoint or a context defect, not at every start.
 
 ## 2. Document authority
 
@@ -80,32 +79,60 @@ specifications. See `docs/README.md`.
 - At checkpoint, rewrite the active working set: keep what changes the next safe
   action, promote durable decisions, move evidence/history to their proper files,
   and discard expired detail. Do not append a session transcript.
-- Load context progressively. A simple question should not trigger the same reads
-  as an AWS apply, recovery trial or phase audit.
-- Use one chat per coherent outcome, normally one parent task. Compact only when
-  continuing the same outcome; checkpoint and start a new chat when the outcome
-  or scope changes.
+- Use one chat per coherent outcome, normally one parent task.
+
+### Session economy
+
+Every model turn re-reads the whole chat: long chats and many small turns are the main cost.
+Measurements: `.agent/references/context-governance.md` "Session economy".
+
+- **Batch:** send independent reads and checks in one message; join dependent shell steps in one command.
+- **Read narrowly:** search first, then open the needed part. Do not print whole files, transcripts or logs, and
+  view only the page images that changed.
+- **Long chat:** above about 150k tokens, at the next safe boundary, checkpoint and tell the owner in one line
+  whether to type `/compact` (same outcome) or open a new chat (new outcome). Never in the middle of an AWS
+  window, a teardown or a half-done edit.
+- **Long pause:** before a break of more than an hour in a long chat, suggest `/compact` first; the cache expires.
+- **Stable chat:** choose model, connectors and tools at the start. Changing them later rebuilds the cache.
+- **Right size:** mechanical work (formatting, counting, word diffs, inventories) goes to a cheaper model in its own
+  session. Design, claims, security, AWS and final checks stay on the strongest one.
+- Never save by skipping verification, an approval, a teardown or an honest report.
 
 ## 4. Command router
 
-| User intent | Read and follow |
+Read and follow `.agent/skills/zero-drift-<skill>/SKILL.md`:
+
+| User intent | Skill |
 |---|---|
-| `/init`, `start`, `đầu ngày` | `.agent/skills/zero-drift-init/SKILL.md` |
-| `/resume`, `continue`, `tiếp tục` | `.agent/skills/zero-drift-resume/SKILL.md` |
-| `/hydration-test candidate`, `/hydration-test evaluator` | `.agent/skills/zero-drift-hydration/SKILL.md` |
-| `/learn`, `học`, `micro-lab`, `grill-me` | `.agent/skills/zero-drift-learn/SKILL.md` |
-| `/dojo`, `playground`, `practice`, `drill` | `.agent/skills/zero-drift-dojo/SKILL.md` |
-| `/spec`, `/plan`, `kế hoạch`, `chia task` | `.agent/skills/zero-drift-plan/SKILL.md` |
-| Terraform/HCL, `.tftest.hcl`, state or plan review | `.agent/skills/zero-drift-terraform/SKILL.md` |
-| `/test`, `/verify`, `kiểm thử` | `.agent/skills/zero-drift-verify/SKILL.md` |
-| `/save`, `checkpoint`, `cuối ngày` | `.agent/skills/zero-drift-checkpoint/SKILL.md` |
+| `/init`, `start`, `đầu ngày` | `init` |
+| `/resume`, `continue`, `tiếp tục` | `resume` |
+| `/hydration-test candidate`, `/hydration-test evaluator` | `hydration` |
+| `/learn`, `học`, `micro-lab`, `grill-me` | `learn` |
+| `/dojo`, `playground`, `practice`, `drill` | `dojo` |
+| `/spec`, `/plan`, `kế hoạch`, `chia task` | `plan` |
+| Terraform/HCL, `.tftest.hcl`, state or plan review | `terraform` |
+| `/test`, `/verify`, `kiểm thử` | `verify` |
+| `/save`, `checkpoint`, `cuối ngày` | `checkpoint` |
+
+**Owner shorthand.** Messages are short and may have typos. "nó" is the session, file or PR discussed last.
+
+| Owner says | Do | Not included |
+|---|---|---|
+| `đã merge` | confirm the merge, sync, move the worked issue to Done, start the agreed next step | a new AWS window |
+| `commit và mở pr` | show the file list and check result, commit named files, push, open the PR | merge, other changes |
+| `kiểm tra nó` | check its claims against files, Git and evidence; verdict first | fixing or messaging it |
+| `nhắn nó sửa`, `nhắn nó làm` | send that session exactly the points just listed, quoting the owner | push, PR, AWS |
+| `đã refresh`, `mfa xong` | continue the queued commands of the approved window | a new window |
+| `từ từ`, `khoan`, `không, làm X trước` | stop, do X or listen; the parked work stays next | cancelling it |
+| `xong chưa`, `tiếp theo là gì` | state and the one next step, a few lines | starting new work |
+| `chọn cái nào` | one recommendation and its reason | a menu |
 
 For build, review, and ship requests, follow
 `.agent/workflows/main-workflow.md` and the active spec. Do not infer permission
 to deploy paid AWS resources from a planning or learning request.
 
 Codex and Claude share that workflow's coordination rules. Claude's entrypoint
-is `CLAUDE.md`; live Linear routing is `.agent/docs/LINEAR_DELIVERY.md`.
+is `CLAUDE.md`; its skill entries in `.claude/skills/` only point to the files above. Live Linear routing is `.agent/docs/LINEAR_DELIVERY.md`.
 
 ## 5. Learning-aware delivery
 
@@ -120,16 +147,17 @@ Use one of three collaboration modes:
 - **Executor:** only for mechanical work after architecture and acceptance tests
   are understood and approved.
 
-Crossplane, kro, KEDA, Karpenter, IRSA, and recovery work begin in Coach or Pair
-mode. A feature can be functionally complete while its learning gate remains open.
+A feature can be functionally complete while its learning gate remains open.
 
 ## 6. Safety and evidence
 
 - Never hard-code AWS credentials, tokens, account identifiers, or private data.
 - Never create paid AWS infrastructure without an explicit task and cost check.
+- Teardown of an approved window comes first: no open review, learning gate or other
+  process rule delays it. Use that window's guarded teardown script.
 - Never record `PASS`, a metric, or a cost result without command/run evidence.
 - Never discard failed experiment trials; record exclusions with a reason.
-- Never run `git add .`, auto-commit, auto-push, or push directly to `main`.
+- Never run `git add .`, auto-commit, auto-push, force-push, or push directly to `main`.
   One bounded exception (owner, 2026-12-07): the P8/P9 trial runner pushes
   `trial(<run id>)` request commits limited to `gitops/requests/` inside an
   approved window (SPEC-P8 D18).
@@ -142,10 +170,5 @@ mode. A feature can be functionally complete while its learning gate remains ope
 
 ## 7. Planning granularity
 
-- Roadmap: all remaining phases through the current canonical rebaseline (now
-  early December 2026), with outcome and exit criteria.
-- Detailed spec: current phase only; outline the next phase when useful.
-- Parent task: normally 2–4 focused hours.
-- Subtask: normally 15–60 minutes with an observable result.
-- Each spec includes learning objectives, negative boundaries, cost impact,
-  verification evidence, and teach-back questions.
+Detail the current phase only; outline the next when useful. Task sizes and spec contents:
+`.agent/skills/zero-drift-plan/SKILL.md`.

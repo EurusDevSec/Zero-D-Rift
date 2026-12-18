@@ -43,10 +43,10 @@ first usable Golden Path over additional platform breadth.
 
 ## Session start
 
-1. Read root `AGENTS.md` and `.agent/workflows/active_context.md`.
+1. Read root `AGENTS.md` and `.agent/workflows/active_context.md`, unless already in context.
 2. Query `git rev-parse HEAD` and `git status --short`; do not expect an embedded
    checkpoint hash to represent live state.
-3. Read the referenced current learning status and classify intent/risk.
+3. Classify intent and risk; open the current learning status only for learning work.
 4. Load the active task, acceptance/negative cases and only the linked decisions
    needed for the request. Expand to the full spec for phase-wide or L3/L4 work.
 5. Report current phase/task, verified state, blocker, next safe action, expected

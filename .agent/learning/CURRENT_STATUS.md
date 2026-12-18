@@ -1,8 +1,8 @@
 ---
-as_of: 2026-11-28
-active_phase: P7
-active_task: P7 cost observability and baseline (DRF-21, DRF-22)
-task_status: P7_STARTED (P6 gate closed by owner decision 28/11, with recorded gaps)
+as_of: 2026-12-17
+active_phase: P10
+active_task: P10 report, slides, video and dossier (DRF-111 to DRF-117)
+task_status: P10_IN_PROGRESS (P7, P8 and P9 gates closed 14/12)
 history: .agent/learning/LEARNING_LOG.md
 ---
 
@@ -23,38 +23,23 @@ in `LEARNING_LOG.md`; this file must not invent mastery from generated artifacts
 | P4 RAGSandbox: IRSA workload, secret flow, PostgreSQL credential tiers | `PRACTICED` + `EXPLAINED` (22/11/2026) | kind graph lab and two EKS micro-labs; the owner kept the `sts` line. Typed answers, no hints: the bucket waits for bootstrap through a graph reference; retry is `bootstrapAttempt` in Git; `db-init` is idempotent. Two transfer cases (a leaked sandbox password, a Secret committed to GitOps) were derived correctly. Gaps: RDS ingress is the node SG only; Secrets Manager force delete; `ALTER ROLE` keeps open sessions; no branch protection; `propagationPolicy` unverified |
 | P5 tenant guardrails: RBAC, Pod Security, NetworkPolicy, quota/LimitRange, AppProject, Kyverno | `PRACTICED` + `EXPLAINED` (25/11/2026) | Kind labs 24/11 and EKS micro-lab 25/11 typed by the owner, no predictions. SPEC-P5 §7 teach-back 7/7 plus a quota question, typed answers with a hint line per question: Pod Security owns `hostNetwork` and Kyverno has no rule for it; NetworkPolicy not programmed (PolicyEndpoint) versus written wrong; 443 stays open because NetworkPolicy knows only IP and port, IAM decides what a reached API allows; impersonation tests authorization, not login (D1); Kyverno scale-to-zero fails open, unreachable fails closed, platform namespaces outside the selector, orphan webhooks (G2); any Pod in a namespace can use any SA there, so platform SAs stay in `zdr-platform`; shared RDS, nodes and platform keep isolation soft; LimitRange per container versus quota per namespace. Gaps: a→b also needs tenant-a egress checked; the 443 rule also excludes the VPC range; when `zdr-require-resources` matters not yet in own words |
 | P6 batch: SQS semantics, KEDA ScaledJob, Karpenter NodePool, Spot, checkpointing | Karpenter `PRACTICED` + `EXPLAINED`; SQS, KEDA, checkpointing `EXPLAINED` only (28/11/2026) | EKS micro-lab M1, M2, M4 typed by the owner (no predictions; M3, M5 not done). SPEC-P6 §7 teach-back 8/8 with hints: chain message → KEDA (needs IAM) → Job → Pending → NodeClaim → node Ready; delete the message last, DLQ after 3 receives; taint/toleration/nodeSelector and why batch nodes are separate; SIGTERM writes the checkpoint and leaves the message; stacked guards, AWS quota is the only AWS-enforced one; fixed cost when Pods are at zero (failed first, met on re-ask); short runs save a larger share; return nodes before removing Karpenter. Corrected in the session: checkpoint is in S3 not in the message; system nodes are On-Demand; order q → s → p → r. Gaps: no owner lab for SQS, KEDA or checkpointing; several answers paraphrased Claude's explanation, re-ask 2a, 3b, 4, 7, 8 |
+| P7 cost: computing a run's cost, OpenCost allocation, baseline method | `PRACTICED` + `EXPLAINED` (14/12/2026) | The owner typed all 12 baselines and computed runs by hand, matching the calculator. Teach-back met after re-asks and a recheck without hints. Gaps: forgot the system nodes in the fixed cost at zero Pods; mixes "optional stopping" with choosing conditions after seeing results |
+| P8 reconcile ownership, RTO and RPO, snapshot recovery | `PRACTICED` + `EXPLAINED` (14/12/2026) | Ran the drift lab and the recovery runbook. Explains why a rule added outside Git is not removed (M1), why Argo CD does nothing on AWS drift, what sets RPO, and the three places to check after a restore. Gap: the app must re-read its configuration after the switch |
+| P9 trial accounting and the statistics used | `PRACTICED` + `EXPLAINED` (14/12/2026) | Approved every window and decided every exclusion. Nearest-rank p95 always rounds up (met on re-ask, three new sizes correct); fixed sample size; `PENDING` billing; an H4 sentence that does not mislead |
 
-## P6 learning gate (closed by owner decision, 28/11/2026)
+## Learning gates (P2 to P9 closed)
 
-SPEC-P6 §8 asks `PRACTICED` + `EXPLAINED` for SQS semantics, KEDA, Karpenter and
-checkpointing. Met in full for Karpenter only. SQS, KEDA and checkpointing reached
-`EXPLAINED` through the teach-back; there is no owner-typed lab for them, so they are
-not `PRACTICED`. On 28/11 the owner closed the gate with this gap recorded ("Đóng P6,
-sang P7") because the 09/12 deadline leaves no time for a P6 lab. Evidence:
-`docs/evidence/p6/P6-T4.3_TEACHBACK_20261128.md` and the 2026-11-28 entry in `LEARNING_LOG.md`.
+| Phase | Closed | Evidence | Limit to remember |
+|---|---|---|---|
+| P3 | 14/11 | `docs/evidence/p3/DRF38_P3_ACCEPTANCE_AUDIT_20261106.md` §6 | Q3–Q5 to be re-asked orally at P11 |
+| P4 | 22/11 | `docs/evidence/p4/P4-T4.2_TEACHBACK_20261121.md` | last two items rest on transfer cases |
+| P5 | 25/11 | `docs/evidence/p5/P5-T4.3_TEACHBACK_20261125.md` | no predictions before the labs (owner's choice) |
+| P6 | 28/11, owner decision | `docs/evidence/p6/P6-T4.3_TEACHBACK_20261128.md` | SQS, KEDA and checkpointing `EXPLAINED` only, no owner lab |
+| P7, P8, P9 | 14/12 | `docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md` §4–§6 | answers given with hints first; two recheck answers repeat Claude's explanation |
 
-## P5 learning gate (closed)
-
-As of 25/11/2026, SPEC-P5 §8 learning is met: RBAC, Pod Security, NetworkPolicy, quota and Kyverno
-are `PRACTICED` + `EXPLAINED`. Evidence: `docs/evidence/p5/P5-T4.3_TEACHBACK_20261125.md` and the
-2026-11-25 entry in `LEARNING_LOG.md`. Limit: no predictions before the labs (owner's choice).
-
-## P4 learning gate (closed)
-
-As of 22/11/2026, SPEC-P4 §8 learning is met: IRSA, the secret flow and the PostgreSQL
-credential tiers are `PRACTICED` + `EXPLAINED`. The last two now rest on transfer cases, not on recall.
-Evidence: `docs/evidence/p4/P4-T4.2_TEACHBACK_20261121.md` and the 2026-11-22 entry in `LEARNING_LOG.md`.
-
-## P3 learning gate (closed)
-
-As of 14/11/2026 the owner ran the P3 teach-back lab on kind, first answered Q1–Q2
-with errors, then corrected them and answered Q3–Q6. Controllers are `PRACTICED` +
-`EXPLAINED` with a provenance limit (audit §6.5).
-Evidence: `docs/evidence/p3/DRF38_P3_ACCEPTANCE_AUDIT_20261106.md` §6 and the
-2026-11-14 entry in `LEARNING_LOG.md`. P2 gate (DRF-13) evidence stays as recorded.
+P10: a committee-style teach-back after the upload (SPEC-P10 §7). Its eight questions also prepare the defense.
 
 ## Coaching rule
 
-Use Coach mode for P2 Task 1 decisions and the Task 2 micro-lab, then Pair mode
-for the approved Terraform structure. Load older learning entries only to audit a
-claim or update this status from new evidence.
+Use Coach or Pair mode for anything the owner must defend. Ask with context, an everyday example and a hint line.
+Load older learning entries only to audit a claim or update this status from new evidence.

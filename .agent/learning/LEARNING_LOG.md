@@ -407,3 +407,11 @@ Status meanings:
 - Failure I can now diagnose: message stuck in the queue (walk SQS → KEDA IAM → Job → Pending → NodeClaim → node Ready); launch failure versus Spot reclaim; orphaned nodes when Karpenter is removed first.
 - Remaining gap: no owner lab for SQS, KEDA or checkpointing; misconceptions corrected in session (checkpoint location, system node capacity type, H5 versus run length, teardown order); re-ask 2a, 3b, 4, 7, 8.
 - Status: Karpenter PRACTICED + EXPLAINED; SQS, KEDA, checkpointing EXPLAINED. Gate closed by owner decision with these gaps.
+
+### 2026-12-14 — Combined P7–P9 teach-back (DRF-110) and P7-T1 micro-lab (DRF-82)
+- Phase/task: P9-T6, covering SPEC-P9 §7, SPEC-P8 §7 and SPEC-P7 §7.
+- Source(s) consulted: the three SPECs; Claude gave context, an everyday example and a hint per question, then a six-question recheck without hints.
+- Expected vs actual: first pass 12 met, 7 met on re-ask, 3 partial, one part not answered; recheck 6/6.
+- Evidence path: `docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md` (verbatim answers), `docs/evidence/p7/P7-T1_MICROLAB_SHEET.md`.
+- Remaining gap: two recheck answers repeat explanations Claude had given; see the limits in `CURRENT_STATUS.md`.
+- Status: PRACTICED + EXPLAINED for every P7, P8 and P9 area.

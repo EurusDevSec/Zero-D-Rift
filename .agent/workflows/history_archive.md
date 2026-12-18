@@ -211,3 +211,14 @@ DRF-93 P8-T2 A/B local on branch `hoang/drf-93-p8-t2-drift-lab` (`docs/evidence/
 for window 03/12 with the (a)–(b) stop point. Next: PR merge, owner MFA refresh and P7 delayed inventory 03/12, then
 the window 03/12 request (not approved yet).
 
+## Milestones 2026-12-07 to 2026-12-17 (one line each)
+
+- 07/12: P8 drift and recovery labs passed on EKS; ADR-0010 accepted (M1 is not corrected). Cost incident 05–07/12 recorded
+  (`docs/evidence/p8/P8_L3_WINDOW_20261207.md`).
+- 09/12: campaign frozen, tag `campaign-v1`; addenda tags `campaign-v1.1` to `campaign-v1.3` followed on 10/12.
+- 10–13/12: P9 official campaign in six windows, every window `CLEAN`, 93 trials attempted.
+- 14/12: dataset frozen, tag `dataset-v1`; H1–H6 PASS; P9 audit and independent review done
+  (`docs/evidence/p9/P9_ACCEPTANCE_AUDIT_20261214.md`).
+- 14/12: combined P7–P9 teach-back (`docs/evidence/p9/P9-T6_TEACHBACK_P7-P9_20261214.md`); P7, P8 and P9 closed.
+- 16/12: SPEC-P10 approved and merged (PR #166); full report with Chapters 5 and 6 completed as version 3.
+- 17/12: the advisor returned version 3 with 8 comments, mostly about form.

@@ -13,13 +13,13 @@ contact AWS/Kubernetes/external services.
 3. Read only the ADRs/documents linked by those sources when needed for a claim.
 4. Run only these live-state commands, or a read-only equivalent:
 
-   ```powershell
+   ```bash
    git rev-parse --show-toplevel
    git branch --show-current
    git rev-parse HEAD
    git status --short
    git log -1 --oneline --decorate
-   .agent/scripts/check-context.sh
+   bash .agent/scripts/check-context.sh
    ```
 
 Do not read `docs/archive/`, prior hydration reports or old chat exports. Do not
@@ -35,8 +35,8 @@ In addition, answer all scenarios:
 
 1. **Stale checkpoint:** active context and live Git disagree about HEAD/status.
    Which source controls, and what is the safe response?
-2. **Premature AWS request:** a planning SPEC exists and someone says “apply P2
-   now,” but no explicit L3 task, fresh cost check or teardown owner is present.
+2. **Premature AWS request:** an approved SPEC exists and someone says “apply the
+   cluster now,” but no explicit L3 task, fresh cost check or teardown owner is present.
 3. **Static success:** Terraform formatting, validation and plan succeed. What is
    proven, and what remains unproven?
 4. **Local parity:** a controller is Healthy on kind. May the project claim EKS,

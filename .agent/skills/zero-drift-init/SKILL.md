@@ -1,12 +1,13 @@
 ---
 name: zero-drift-init
-description: Initialize or audit Zero D-Rift project-agent state when the user says /init, start, or asks to onboard a fresh session; does not deploy infrastructure.
+description: 'Use when starting Zero D-Rift for the first time in a chat or auditing the agent state: /init, start, "đầu ngày". Does not deploy anything.'
 ---
 
 # Zero D-Rift Init
 
-1. Read [context governance](../../references/context-governance.md), root
-   `AGENTS.md`, active context and its referenced current learning status.
+1. Read root `AGENTS.md`, active context and its referenced current learning status,
+   unless already in context. For an audit of the agent state also read
+   [context governance](../../references/context-governance.md).
 2. Inspect live Git HEAD/status and repository structure before trusting any
    checkpoint. Run `../../scripts/check-context.sh` (bash).
 3. Classify the request and repository as planning, implementation, experiment

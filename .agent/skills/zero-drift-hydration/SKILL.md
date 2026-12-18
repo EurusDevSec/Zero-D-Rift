@@ -1,6 +1,6 @@
 ---
 name: zero-drift-hydration
-description: Run or evaluate the Zero D-Rift account/session continuity test without mutating the repository or external systems; use for /hydration-test candidate or evaluator.
+description: 'Use when testing whether a fresh chat or account can rebuild the Zero D-Rift state: /hydration-test candidate or evaluator.'
 ---
 
 # Zero D-Rift Hydration Test

@@ -1,6 +1,6 @@
 ---
 name: zero-drift-verify
-description: Verify Zero D-Rift documentation, code, infrastructure, or experiments at the appropriate L0-L4 tier and record reproducible evidence.
+description: 'Use when about to say Zero D-Rift code, a document, a number or evidence is correct or done: /test, /verify, "kiểm tra", "kiểm thử".'
 ---
 
 # Zero D-Rift Verify
