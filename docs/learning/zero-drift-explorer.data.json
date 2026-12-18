@@ -1,7 +1,7 @@
 {
  "$schema": "project-explorer/v1",
  "title": "Zero D-Rift Explorer",
- "description": "Bản đồ học tập dự án Zero D-Rift (ghi chú ôn tập, không phải nguồn chính thức). Nguồn: docs/de_cuong_tot_nghiep_ver3.md, gitops/platform/rgd/rag-sandbox.yaml, docs/runbooks/P4_L2_KIND_LAB.md mục G, docs/evidence/. Cập nhật P5 ngày 24/11: guardrail tenant (RBAC, quota, Pod Security, Kyverno, NetworkPolicy, isolation suite).",
+ "description": "Bản đồ học tập dự án Zero D-Rift (ghi chú ôn tập, không phải nguồn chính thức). Nguồn: docs/de_cuong_tot_nghiep_ver3.md, gitops/platform/rgd/rag-sandbox.yaml, docs/runbooks/P4_L2_KIND_LAB.md mục G, docs/evidence/. Cập nhật P5 ngày 24/11: guardrail tenant (RBAC, quota, Pod Security, Kyverno, NetworkPolicy, isolation suite). Cập nhật kết quả P6–P9 ngày 16/12.",
  "modes": {
   "lab": "🧪 Lab kind",
   "aws": "☁️ AWS thật"
@@ -130,6 +130,14 @@
  ],
  "phases": [
   {
+   "p": "P1",
+   "st": "done",
+   "t": "Thiết kế nền: đề cương, kiến trúc, ADR",
+   "d": "Đề cương ver3, system design, ADR-0001…0009, threat model, cost plan, version matrix. Tài liệu đã review, chưa tạo gì trên AWS.",
+   "exit": "Documentation/design đã review; không suy runtime từ tài liệu.",
+   "k": "Ranh giới sở hữu, local-first, ngân sách, threat model"
+  },
+  {
    "p": "P2",
    "st": "done",
    "t": "Terraform dựng / xoá EKS",
@@ -157,47 +165,47 @@
    "p": "P5",
    "st": "done",
    "t": "Governance: RBAC, quota, NetworkPolicy, Pod Security, Kyverno",
-   "d": "Code đã merge. Owner làm hai lab kind 24/11. Window L3 trên EKS 25/11: suite 82/82, Kyverno sập, micro-lab 6 lớp do owner gõ, teardown CLEAN. Codex APPROVE, teach-back 8/8 (25/11). Còn thủ tục: inventory trễ và Bills gross (26/11).",
+   "d": "Code đã merge. Owner làm hai lab kind 24/11. Window L3 trên EKS 25/11: suite 82/82, Kyverno sập, micro-lab 6 lớp do owner gõ, teardown CLEAN. Codex APPROVE, teach-back 8/8 (25/11). Inventory trễ 26/11 sạch.",
    "exit": "Negative security/isolation suite pass; không tuyên bố hard tenancy.",
    "k": "RBAC, Pod Security, Kyverno, ResourceQuota/LimitRange, NetworkPolicy, test âm, fail closed"
   },
   {
    "p": "P6",
-   "st": "now",
+   "st": "done",
    "t": "KEDA + Karpenter + NodePool (CPU, ADR-0009)",
-   "d": "Bắt đầu 25/11 (rebaseline: xong 26/11, tràn sang 27/11). SPEC-P6 bản candidate từ nháp Fable, chạy CPU theo ADR-0009; Linear DRF-73…81; runbook lab kind (KEDA + ElasticMQ + S3Mock) và window L3 đã viết. Code chưa có. Khó: autoscaling hay hỏng mà không báo lỗi, và node Karpenter nằm ngoài Terraform state.",
+   "d": "Window L3 trên EKS 26/11: suite 14/14 PASS, Spot m5.large và On-Demand c6i.large, resume từ checkpoint, DLQ, thu hồi node trên Kubernetes và AWS, 96 destroyed, inventory sạch (cả inventory trễ 27/11). Chi phí P6 khoảng 0,77 USD. Codex APPROVE. Đóng ngày 28/11.",
    "exit": "Batch end-to-end, checkpoint và thu hồi node CPU do Karpenter tạo, có evidence trên Kubernetes và AWS; nhãn CPU_SUBSTITUTE_FOR_GPU.",
    "k": "Scheduler, Pending, taints, NodePool, Spot"
   },
   {
    "p": "P7",
-   "st": "",
-   "t": "Prometheus, OpenCost, baseline",
-   "d": "Dashboard, metric thô, cost contract.",
+   "st": "done",
+   "t": "Prometheus, OpenCost, quy trình thủ công đối chiếu",
+   "d": "Window trên EKS 02/12: OpenCost tách được chi phí theo tenant; chi phí một lần huấn luyện mẫu là 0,005295 USD, khớp với số tính tay. Đã chạy quy trình thủ công đối chiếu cho RAG và batch.",
    "exit": "Dashboard/raw metrics, cost contract và baseline tái lập được.",
    "k": "Metric, scrape, cost allocation"
   },
   {
    "p": "P8",
-   "st": "hard",
+   "st": "done",
    "t": "Remediation Security Group + khôi phục RDS",
-   "d": "Hai kịch bản lỗi thật trên AWS, pilot, campaign freeze. Khó vì mỗi lần chạy đều tốn tiền.",
+   "d": "Window trên EKS 07/12 và chạy thử công cụ đo 09/12. Crossplane sửa lại luật đã khai báo bị đổi hoặc bị xóa; luật lạ được thêm vào không bị xóa. Khôi phục RDS từ snapshot đạt hai lần, RTO 350,1 và 374,5 giây.",
    "exit": "Hai kịch bản độc lập pass; đo cycle time và đủ preconditions trước freeze.",
    "k": "Drift, reconcile, snapshot, RTO"
   },
   {
    "p": "P9",
-   "st": "hard",
-   "t": "Campaign chính thức",
-   "d": "Chạy đủ sample, cleanup, evidence, phân tích. Khó vì khối lượng và kỷ luật; billing về trễ.",
+   "st": "done",
+   "t": "Thực nghiệm chính thức",
+   "d": "Sáu đợt chạy từ 10/12 đến 13/12, dữ liệu đóng băng dataset-v1. H1 đến H6 đều đạt ngưỡng. Các lần thử bị loại được giữ lại kèm lý do. Đối soát AWS: On-Demand khớp, phần chênh lệch của Spot chưa được giải thích đầy đủ.",
    "exit": "Đủ sample theo contract; giữ failed trials, run manifests và raw evidence.",
    "k": "Thực nghiệm, p95, trial lỗi"
   },
   {
    "p": "P10",
-   "st": "",
+   "st": "now",
    "t": "Audit, teardown, đối soát chi phí, báo cáo",
-   "d": "Slide, video, hồ sơ bảo vệ.",
+   "d": "Đang hoàn thiện báo cáo; tiếp theo là slide, video và hồ sơ bảo vệ.",
    "exit": "Evidence được audit; dataset/package và hồ sơ có thể kiểm tra.",
    "k": "Inventory, cost reconciliation"
   },
@@ -514,7 +522,7 @@
    ],
    "vv": "Món nấu theo mẻ",
    "what": "Golden path thứ 2: job huấn luyện theo lô, checkpoint vào S3, chạy trên CPU (ADR-0009, AWS từ chối quota GPU).",
-   "lab": "Kế hoạch: RGD gồm bucket, ScaledJob, Job submit; ServiceAccount batch-train do platform tạo sẵn. Ready = đã gửi message; kết quả = marker SUCCEEDED trong S3 của đúng attempt.",
+   "lab": "EKS 26/11 (window P6-L3-20261126-01): tenant-a và tenant-b mỗi bên xong một run; suite 14/14 PASS. Ready chỉ sau khi đã gửi message (K5).",
    "cmd": "kubectl get batchtrainingjob -A",
    "emoji": "🏋️",
    "ls": "BatchJob"
@@ -530,7 +538,7 @@
    ],
    "vv": "Người đếm hàng đợi để gọi thêm đầu bếp",
    "what": "Đếm message trong hàng đợi SQS dùng chung (Terraform tạo) rồi tạo Job (ScaledJob, maxReplicaCount 1); 0 message thì 0 Pod. KEDA chỉ tạo Job, không tạo máy.",
-   "lab": "Kế hoạch: lab kind P6_L2_KIND_KEDA (ElasticMQ thay SQS, S3Mock thay S3), rồi window L3 P6.",
+   "lab": "EKS 26/11: B02 đúng 1 Job; B03 vẫn 1 Job sau 3 lần poll; B09 message thừa không sinh Job thứ hai. Lab kind trên ElasticMQ trước đó (Claude chạy).",
    "cmd": "kubectl get scaledjob -A",
    "emoji": "📈",
    "icon": "cncf-keda.svg",
@@ -548,7 +556,7 @@
    ],
    "vv": "Thuê thêm bếp khi đông, trả bếp khi vắng",
    "what": "Thấy Pod Pending có toleration batch → tạo NodeClaim → EC2 node CPU 2 vCPU (Spot trước, On-Demand sau) theo NodePool có limits 1 node và expireAfter 2h; node rỗng 60 s thì thu hồi.",
-   "lab": "Kế hoạch: chỉ trên EKS (kind không có provider Karpenter); micro-lab M1–M5 trong P6_L3_WINDOW.",
+   "lab": "EKS 26/11: tenant-a lên Spot m5.large, tenant-b lên On-Demand c6i.large; node rỗng thì bị thu hồi (B05). Owner xem micro-lab M1, M2, M4 (M3, M5 chưa làm).",
    "cmd": "kubectl get nodepools,nodeclaims",
    "emoji": "🖥️",
    "icon": "karpenter.svg",
@@ -566,8 +574,8 @@
     "P9"
    ],
    "vv": "Đồng hồ và sổ chi tiêu",
-   "what": "Đo metric và chi phí để chứng minh giả thuyết (H1, H5…).",
-   "lab": "Chưa làm (P7).",
+   "what": "Prometheus thu số đo; OpenCost phân bổ chi phí của node cho từng namespace.",
+   "lab": "EKS 02/12: tách được chi phí CPU và bộ nhớ của hai tenant. Phần nhàn rỗi là 63,7 % chi phí node, chủ yếu từ hai node hệ thống. OpenCost tính máy Spot theo giá On-Demand, nên H5 dùng chương trình tính riêng theo lịch sử giá Spot.",
    "cmd": "kubectl top pods -A",
    "emoji": "📊",
    "icon": "cncf-prometheus.svg",
@@ -969,9 +977,9 @@
     "P8"
    ],
    "vv": "Bản sao lưu",
-   "what": "P8: khôi phục RDS PoC từ manual snapshot, cập nhật kết nối, app kết nối lại.",
-   "lab": "Chưa làm (P8).",
-   "cmd": "(P8)",
+   "what": "Khôi phục cơ sở dữ liệu thí nghiệm từ manual snapshot thành máy mới, đổi địa chỉ trong secret, ứng dụng tự kết nối lại. Cần người vận hành phê duyệt hai lần.",
+   "lab": "Thực nghiệm 12–13/12: 5/5 lần khôi phục đạt. RTO từ 338,4 đến 787,4 giây, trung vị 404,5 giây, gồm cả thời gian chờ phê duyệt (H6).",
+   "cmd": "aws rds describe-db-snapshots",
    "emoji": "📸",
    "shape": "cyl"
   },
@@ -986,10 +994,11 @@
     "P8"
    ],
    "vv": "Cửa ra vào có bảo vệ",
-   "what": "P8: ai đó sửa SG ngoài luồng → Crossplane đưa về trạng thái khai báo (remediation).",
-   "lab": "Chưa làm (P8).",
-   "cmd": "(P8)",
-   "emoji": "🚪"
+   "what": "Crossplane giữ các luật đã khai báo của một Security Group thí nghiệm. Luật đã khai báo bị đổi hoặc bị xóa thì được đưa về như khai báo.",
+   "lab": "Thực nghiệm 12–13/12: 20/20 lần được tính đều trở về đúng khai báo, p95 60,6 giây với chu kỳ đọc 60 giây (H4).",
+   "cmd": "aws ec2 describe-security-group-rules",
+   "emoji": "🚪",
+   "notdo": "Không xóa luật lạ do người khác thêm vào: luật đó không có đối tượng nào trong Kubernetes nên không được đối chiếu."
   },
   {
    "id": "ec2",
@@ -1003,7 +1012,7 @@
    ],
    "vv": "Bếp thuê theo giờ",
    "what": "Node CPU (m6i/m5/c6i.large) do Karpenter bật/tắt cho batch; mang taint zero-drift.io/batch. Không nằm trong Terraform state, nên phải đếm trên AWS trước khi destroy.",
-   "lab": "Kế hoạch (window L3 P6).",
+   "lab": "EKS 26/11: instance chuyển terminated trên AWS (B05, đếm theo tag); trước destroy đếm 0 NodeClaim và 0 instance Karpenter; inventory sạch.",
    "cmd": "kubectl get nodes",
    "emoji": "🖥️",
    "icon": "aws-ec2.svg",
@@ -1325,10 +1334,934 @@
      "t": "Khám phá tự do",
      "d": "Kéo để di chuyển, cuộn để zoom, bấm vào khối để đọc giải thích. Dùng bộ lọc phase để xem mỗi phase đụng tới khối nào. Nút 'Chế độ' đổi giữa Lab kind và AWS thật."
     }
+   ],
+   "group": "Bắt đầu"
+  },
+  {
+   "name": "1. Tổng quan · Toàn dự án P1 → P11",
+   "mode": "aws",
+   "init": {
+    "vpc": "ghost",
+    "iam": "ghost",
+    "rds": "ghost",
+    "sm": "ghost",
+    "s3": "ghost",
+    "snap": "ghost",
+    "sg": "ghost",
+    "ec2": "ghost",
+    "argo": "ghost",
+    "kro": "ghost",
+    "xp": "ghost",
+    "rgd": "ghost",
+    "pcfg": "ghost",
+    "dbinit": "ghost",
+    "sapl": "ghost",
+    "sa": "ghost",
+    "app": "ghost",
+    "svc": "ghost",
+    "boot": "ghost",
+    "req": "ghost",
+    "sab": "ghost",
+    "appb": "ghost",
+    "svcb": "ghost",
+    "reqb": "ghost",
+    "btj": "ghost",
+    "keda": "ghost",
+    "karp": "ghost",
+    "obs": "ghost",
+    "netpol": "ghost",
+    "cleanup": "ghost",
+    "kyv": "ghost",
+    "role": "ghost",
+    "quota": "ghost",
+    "suite": "ghost"
+   },
+   "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "dev",
+      "git"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Cả dự án đi từ đâu tới đâu, và phase nào đã được chứng minh trên AWS thật?"
+    },
+    {
+     "t": "P1: thiết kế",
+     "proof": "doc",
+     "ev": [
+      [
+       "Đề cương ver3",
+       "../de_cuong_tot_nghiep_ver3.md"
+      ],
+      [
+       "System design",
+       "../architecture/SYSTEM_DESIGN.md"
+      ],
+      [
+       "Threat model",
+       "../security/THREAT_MODEL.md"
+      ],
+      [
+       "Cost plan",
+       "../finops/COST_PLAN.md"
+      ]
+     ],
+     "d": "Trước khi viết code: đề cương, kiến trúc, 9 ADR, threat model, kế hoạch chi phí, version matrix. Chưa tạo gì trên AWS. <b>Đã review</b> (tài liệu, không phải runtime). Chi tiết ở nhóm P1.",
+     "on": [
+      "dev",
+      "git",
+      "tf"
+     ],
+     "e": []
+    },
+    {
+     "t": "P2: dựng nền",
+     "proof": "aws",
+     "ev": [
+      [
+       "P2 acceptance audit",
+       "../evidence/p2/DRF13_P2_ACCEPTANCE_AUDIT_20261104.md"
+      ]
+     ],
+     "d": "Terraform tạo VPC, EKS, IAM nền tảng; tạo, verify và xoá được, inventory sạch. <b>Đã làm</b> (P2 accepted 05/11).",
+     "set": {
+      "vpc": "ok",
+      "iam": "ok"
+     },
+     "on": [
+      "tf",
+      "vpc",
+      "iam"
+     ],
+     "e": [
+      [
+       "tf",
+       "vpc",
+       "ok"
+      ],
+      [
+       "tf",
+       "iam",
+       "ok"
+      ]
+     ]
+    },
+    {
+     "t": "P3: cài controller",
+     "proof": "aws",
+     "ev": [
+      [
+       "P3 acceptance audit",
+       "../evidence/p3/DRF38_P3_ACCEPTANCE_AUDIT_20261106.md"
+      ]
+     ],
+     "d": "Argo CD đồng bộ Git; Crossplane và kro được cài. Spike S3 + Deployment chứng minh một CR tạo được graph. <b>Đã làm</b> trên EKS (window 05/11).",
+     "set": {
+      "argo": "ok",
+      "kro": "ok",
+      "xp": "ok"
+     },
+     "on": [
+      "argo",
+      "kro",
+      "xp"
+     ],
+     "e": [
+      [
+       "git",
+       "argo",
+       "ok"
+      ],
+      [
+       "argo",
+       "api",
+       "ok"
+      ]
+     ]
+    },
+    {
+     "t": "P4: chuẩn bị window",
+     "proof": "aws",
+     "ev": [
+      [
+       "P4 acceptance audit",
+       "../evidence/p4/P4_ACCEPTANCE_AUDIT_20261121.md"
+      ],
+      [
+       "Window L3 21/11",
+       "../evidence/p4/P4-T4.1_L3_WINDOW_20261121.md"
+      ]
+     ],
+     "d": "Terraform tạo RDS dùng chung + role; db-init; platform-config apply sau db-init; Argo sync RGD. <b>Đã làm</b> trên EKS (window 21/11 và 22/11), audit P4.",
+     "set": {
+      "rds": "ok",
+      "sm": "ok",
+      "dbinit": "ok",
+      "sapl": "ok",
+      "pcfg": "ok",
+      "rgd": "ok"
+     },
+     "on": [
+      "tf",
+      "rds",
+      "dbinit",
+      "pcfg",
+      "rgd"
+     ],
+     "e": [
+      [
+       "tf",
+       "rds",
+       "ok"
+      ],
+      [
+       "dbinit",
+       "rds",
+       "ok"
+      ]
+     ]
+    },
+    {
+     "t": "P4: request thật",
+     "proof": "aws",
+     "ev": [
+      [
+       "P4 acceptance audit",
+       "../evidence/p4/P4_ACCEPTANCE_AUDIT_20261121.md"
+      ],
+      [
+       "Window L3 21/11",
+       "../evidence/p4/P4-T4.1_L3_WINDOW_20261121.md"
+      ]
+     ],
+     "d": "PR thêm RAGSandbox → bootstrap Job → Bucket (Crossplane) + SA (IRSA) + app + Service; app đọc Secrets Manager, truy vấn RDS. <b>Đã làm</b> cho cả tenant-a và tenant-b trên EKS (window 21/11 và 22/11), audit P4.",
+     "set": {
+      "boot": "ok",
+      "s3": "ok",
+      "sa": "ok",
+      "app": "ok",
+      "svc": "ok",
+      "req": "ok",
+      "sab": "ok",
+      "appb": "ok",
+      "svcb": "ok",
+      "reqb": "ok"
+     },
+     "on": [
+      "req",
+      "kro",
+      "boot",
+      "xp",
+      "s3",
+      "app"
+     ],
+     "e": [
+      [
+       "req",
+       "kro",
+       "ok"
+      ],
+      [
+       "kro",
+       "boot",
+       "ok"
+      ],
+      [
+       "kro",
+       "xp",
+       "ok"
+      ],
+      [
+       "xp",
+       "s3",
+       "ok"
+      ],
+      [
+       "sa",
+       "iam",
+       "ok"
+      ],
+      [
+       "app",
+       "sm",
+       "ok"
+      ],
+      [
+       "app",
+       "rds",
+       "ok"
+      ]
+     ]
+    },
+    {
+     "t": "P5: governance",
+     "proof": "aws",
+     "d": "RBAC, ResourceQuota/LimitRange, Pod Security, Kyverno, NetworkPolicy; bộ <b>test âm</b> ghi lớp nào chặn. <b>Đã chạy</b> trên EKS (window 25/11, suite 82/82); nghiệm thu xong 26/11 (Codex APPROVE, inventory trễ sạch, teach-back 8/8). Chỉ là cô lập mềm, không tuyên bố hard tenancy.",
+     "set": {
+      "netpol": "ok",
+      "kyv": "ok",
+      "role": "ok",
+      "quota": "ok",
+      "suite": "ok"
+     },
+     "on": [
+      "adm",
+      "kyv",
+      "netpol",
+      "suite"
+     ],
+     "ev": [
+      [
+       "Window L3 P5 (25/11)",
+       "../evidence/p5/P5-T4.2_L3_WINDOW_20261125.md"
+      ],
+      [
+       "Audit nghiệm thu P5",
+       "../evidence/p5/P5_ACCEPTANCE_AUDIT_20261125.md"
+      ]
+     ],
+     "e": []
+    },
+    {
+     "t": "P6: batch + autoscaling",
+     "proof": "aws",
+     "d": "BatchTrainingJob → SQS → KEDA tạo Job → Pod Pending → Karpenter bật EC2 CPU (Spot, hoặc On-Demand) → checkpoint vào S3 → thu hồi node. CPU theo ADR-0009. <b>Đã chạy</b> trên EKS (window 26/11, suite 14/14, chi phí khoảng 0,77 USD). Chi tiết ở nhóm P6.",
+     "set": {
+      "btj": "ok",
+      "keda": "ok",
+      "karp": "ok",
+      "ec2": "ok"
+     },
+     "on": [
+      "btj",
+      "keda",
+      "karp",
+      "ec2"
+     ],
+     "e": [
+      [
+       "keda",
+       "btj",
+       "ok"
+      ],
+      [
+       "karp",
+       "ec2",
+       "ok"
+      ],
+      [
+       "btj",
+       "s3",
+       "ok"
+      ]
+     ],
+     "ev": [
+      [
+       "Window L3 P6 (26/11)",
+       "../evidence/p6/P6-T4.2_L3_WINDOW_20261126.md"
+      ],
+      [
+       "Audit nghiệm thu P6",
+       "../evidence/p6/P6_ACCEPTANCE_AUDIT_20261127.md"
+      ]
+     ]
+    },
+    {
+     "t": "P7: đo lường",
+     "proof": "aws",
+     "d": "Prometheus thu số đo, OpenCost phân bổ chi phí theo tenant; có thêm quy trình thủ công để đối chiếu. <b>Đã chạy</b> trên EKS (window 02/12); chi phí ước tính của cả window 1,435 USD.",
+     "set": {
+      "obs": "ok"
+     },
+     "on": [
+      "obs"
+     ],
+     "e": [
+      [
+       "obs",
+       "app",
+       "ok"
+      ]
+     ],
+     "ev": [
+      [
+       "Window L3 P7 (02/12)",
+       "../evidence/p7/P7-T5.1_L3_WINDOW_20261202.md"
+      ],
+      [
+       "Audit nghiệm thu P7",
+       "../evidence/p7/P7_ACCEPTANCE_AUDIT_20261202.md"
+      ]
+     ]
+    },
+    {
+     "t": "P8: sự cố có kiểm soát",
+     "proof": "aws",
+     "d": "Đổi hoặc xóa luật đã khai báo của Security Group → Crossplane đưa về khai báo; luật lạ được thêm vào thì <b>không</b> bị xóa. Khôi phục RDS từ manual snapshot đạt hai lần. <b>Đã chạy</b> trên EKS (window 07/12).",
+     "set": {
+      "sg": "ok",
+      "snap": "ok"
+     },
+     "on": [
+      "sg",
+      "xp",
+      "snap",
+      "rds"
+     ],
+     "e": [
+      [
+       "xp",
+       "sg",
+       "ok"
+      ],
+      [
+       "rds",
+       "snap",
+       "ok"
+      ]
+     ],
+     "ev": [
+      [
+       "Thử ba kiểu sai lệch (07/12)",
+       "../evidence/p8/P8-T1_DRIFT_SPIKE_20261207.md"
+      ],
+      [
+       "Khôi phục RDS (07/12)",
+       "../evidence/p8/P8-T3_RECOVERY_20261207.md"
+      ],
+      [
+       "Audit nghiệm thu P8",
+       "../evidence/p8/P8_ACCEPTANCE_AUDIT_20261210.md"
+      ]
+     ]
+    },
+    {
+     "t": "P9: thực nghiệm, teardown",
+     "proof": "aws",
+     "d": "Sáu đợt chạy từ 10/12 đến 13/12: H1 đến H6 đều đạt ngưỡng, lần thử bị loại được giữ kèm lý do, mỗi đợt đều gỡ hạ tầng và kiểm kê. Chi phí On-Demand khớp với AWS; phần chênh lệch của Spot chưa được giải thích đầy đủ. <b>Đã chạy</b> trên EKS.",
+     "set": {
+      "cleanup": "ok"
+     },
+     "on": [
+      "cleanup",
+      "tf"
+     ],
+     "ev": [
+      [
+       "Phân tích P9",
+       "../evidence/p9/P9-T5_ANALYSIS_20261213.md"
+      ],
+      [
+       "Bills và Cost Explorer (14/12)",
+       "../evidence/p9/P9-T5_BILLS_20261214.md"
+      ]
+     ]
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "P1–P9 đã hoàn thành, mỗi phase có bằng chứng kèm theo. P10 đang thực hiện, P11 chưa bắt đầu. Chi phí AWS của dự án đến 14/12 là 36,56 USD trên ngân sách 100 USD (chưa trừ credits); credits đã bù đủ.",
+     "ev": [
+      [
+       "Phân tích P9",
+       "../evidence/p9/P9-T5_ANALYSIS_20261213.md"
+      ],
+      [
+       "Bills (14/12)",
+       "../evidence/p9/P9-T5_BILLS_20261214.md"
+      ]
+     ],
+     "proof": "aws"
+    }
+   ],
+   "group": "Tổng quan",
+   "learn": [
+    "Mỗi phase thêm khối nào lên bản đồ",
+    "Phase nào đã chạy trên AWS, phase nào còn là kế hoạch"
+   ],
+   "stateLabels": {
+    "ok": "Đã kiểm chứng trên EKS"
+   }
+  },
+  {
+   "name": "2. P1 · Thiết kế · Từ bài toán đến kiến trúc (tài liệu)",
+   "group": "P1 · Thiết kế",
+   "mode": "aws",
+   "proof": "doc",
+   "ev": [
+    [
+     "Đề cương ver3",
+     "../de_cuong_tot_nghiep_ver3.md"
+    ],
+    [
+     "System design",
+     "../architecture/SYSTEM_DESIGN.md"
+    ]
+   ],
+   "learn": [
+    "Vì sao tách Terraform (nền) khỏi Crossplane/kro (theo yêu cầu)",
+    "Vì sao phát triển trên kind trước rồi mới lên EKS",
+    "Ngân sách và rủi ro được chặn từ thiết kế như thế nào"
+   ],
+   "init": {},
+   "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "dev"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Trước khi viết dòng code nào: hệ thống gồm những gì, ai sở hữu cái gì, tốn bao nhiêu và rủi ro ở đâu?"
+    },
+    {
+     "t": "Bài toán và giả thuyết",
+     "on": [
+      "dev",
+      "git"
+     ],
+     "ev": [
+      [
+       "Đề cương ver3",
+       "../de_cuong_tot_nghiep_ver3.md"
+      ]
+     ],
+     "d": "Kỹ sư AI tự xin hạ tầng qua Pull Request thay vì chờ đội vận hành. Sáu giả thuyết có ngưỡng đo (H1–H6): thời gian cấp phát, tỷ lệ thành công, tự sửa drift, chi phí, khôi phục dữ liệu. Đề cương ver3 §3–4."
+    },
+    {
+     "t": "Ranh giới nền và nền tảng",
+     "on": [
+      "tf",
+      "xp",
+      "kro"
+     ],
+     "ev": [
+      [
+       "ADR-0003",
+       "../../.agent/adr/ADR-0003_BOOTSTRAP_PLATFORM_BOUNDARY.md"
+      ]
+     ],
+     "d": "Terraform dựng phần nền một lần (VPC, EKS, IAM). Crossplane và kro cấp tài nguyên theo từng yêu cầu. Mỗi tài nguyên chỉ có một chủ, để không hai công cụ cùng sửa một thứ."
+    },
+    {
+     "t": "Local trước, AWS sau",
+     "on": [
+      "ci",
+      "argo"
+     ],
+     "ev": [
+      [
+       "ADR-0005",
+       "../../.agent/adr/ADR-0005_KIND_LOCAL_FIRST_ENVIRONMENT.md"
+      ]
+     ],
+     "d": "Phát triển và thử lỗi trên kind (Kubernetes trong Docker, miễn phí). EKS chỉ bật trong window ngắn để kiểm chứng những gì kind không làm được: IAM, VPC CNI, Karpenter, RDS."
+    },
+    {
+     "t": "Mạng và chi phí",
+     "on": [
+      "vpc",
+      "sg"
+     ],
+     "ev": [
+      [
+       "ADR-0006",
+       "../../.agent/adr/ADR-0006_POC_NETWORK_EGRESS_AND_COST_GUARDRAILS.md"
+      ],
+      [
+       "Cost plan",
+       "../finops/COST_PLAN.md"
+      ]
+     ],
+     "d": "Không NAT Gateway (đắt), dùng VPC endpoint. Trần 100 USD cho cả đề tài, trần riêng mỗi window, mọi tài nguyên gắn tag <code>ExpiresAt</code>, inventory sau mỗi lần chạy."
+    },
+    {
+     "t": "Danh tính và state",
+     "on": [
+      "iam",
+      "tf"
+     ],
+     "ev": [
+      [
+       "ADR-0007",
+       "../../.agent/adr/ADR-0007_P2_BOOTSTRAP_IDENTITY_AND_STATE.md"
+      ]
+     ],
+     "d": "Người vận hành dùng role có MFA, phiên 1 giờ, không dùng key dài hạn. Terraform state nằm trong S3 có khoá. Workload dùng IRSA: mỗi Pod một role riêng."
+    },
+    {
+     "t": "Database dùng chung",
+     "on": [
+      "rds"
+     ],
+     "ev": [
+      [
+       "ADR-0004",
+       "../../.agent/adr/ADR-0004_SHARED_RDS_AND_RECOVERY_DATABASE.md"
+      ],
+      [
+       "ADR-0008",
+       "../../.agent/adr/ADR-0008_P4_SHARED_RDS_OWNERSHIP_SECRETS_AND_WORKLOAD_IAM.md"
+      ]
+     ],
+     "d": "Một RDS PostgreSQL/pgvector dùng chung, mỗi sandbox một schema và một user riêng, để tiết kiệm. Database cho thí nghiệm khôi phục tách riêng để không phá môi trường chính."
+    },
+    {
+     "t": "Rủi ro",
+     "on": [
+      "adm",
+      "iam"
+     ],
+     "ev": [
+      [
+       "Threat model",
+       "../security/THREAT_MODEL.md"
+      ]
+     ],
+     "d": "Threat model liệt kê ai có thể làm gì sai (tenant đọc dữ liệu tenant khác, quyền quá rộng, tài nguyên bị quên) và lớp nào chặn. Mỗi lớp về sau có bài kiểm âm riêng."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Bộ tài liệu nền đã review: đề cương, system design, ADR-0001…0009, threat model, cost plan, version matrix. Từ đây mỗi phase có một SPEC riêng và một issue trên Linear. Đây là thiết kế, chưa phải bằng chứng chạy thật.",
+     "ev": [
+      [
+       "System design",
+       "../architecture/SYSTEM_DESIGN.md"
+      ],
+      [
+       "Threat model",
+       "../security/THREAT_MODEL.md"
+      ],
+      [
+       "Cost plan",
+       "../finops/COST_PLAN.md"
+      ]
+     ]
+    }
    ]
   },
   {
-   "name": "① Luồng đúng: 1 request → Ready",
+   "name": "3. P2 · Luồng chính · Terraform dựng → kiểm → xoá EKS (EKS)",
+   "group": "P2 · Hạ tầng nền",
+   "mode": "aws",
+   "proof": "aws",
+   "ev": [
+    [
+     "Window L3 P2 (04/11)",
+     "../evidence/p2/DRF11_L3_RUN_20261104.md"
+    ],
+    [
+     "Audit P2",
+     "../evidence/p2/DRF13_P2_ACCEPTANCE_AUDIT_20261104.md"
+    ]
+   ],
+   "learn": [
+    "Plan, apply, destroy khác nhau thế nào",
+    "Vì sao phải gỡ quyền admin trước khi destroy",
+    "Inventory chứng minh điều gì mà terraform destroy không chứng minh"
+   ],
+   "init": {
+    "vpc": "ghost",
+    "iam": "ghost",
+    "api": "ghost",
+    "etcd": "ghost",
+    "sched": "ghost",
+    "kubelet": "ghost"
+   },
+   "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "tf"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Dựng một cụm EKS từ con số 0 bằng code, kiểm tra, rồi xoá sạch: có làm lại được bất cứ lúc nào không?"
+    },
+    {
+     "t": "Plan và cổng kiểm",
+     "on": [
+      "tf",
+      "ci"
+     ],
+     "d": "<code>terraform plan</code>: 51 tài nguyên sẽ tạo. <code>plan_assert.sh</code> 25/25 PASS (không NAT, không RDS, không GPU, đúng 1 node group). Mã băm hình dạng plan khớp bản đã duyệt."
+    },
+    {
+     "t": "Apply",
+     "tl": "apply",
+     "dt": "15 phút",
+     "on": [
+      "tf",
+      "vpc",
+      "api"
+     ],
+     "set": {
+      "vpc": "ok",
+      "iam": "ok",
+      "api": "ok",
+      "etcd": "ok",
+      "sched": "ok",
+      "kubelet": "ok"
+     },
+     "e": [
+      [
+       "tf",
+       "vpc",
+       "ok"
+      ],
+      [
+       "tf",
+       "iam",
+       "ok"
+      ]
+     ],
+     "d": "<code>51 added</code> trong 15 phút (04/11, 14:42 → 14:57Z): VPC, EKS 1.35, node group <code>m6i.large</code>, OIDC, add-on."
+    },
+    {
+     "t": "Smoke test",
+     "on": [
+      "api",
+      "kubelet"
+     ],
+     "d": "33/33 PASS: cluster ACTIVE 1.35, node AL2023 Ready, IMDSv2 bắt buộc, không route NAT, endpoint public chỉ mở cho IP hẹp, log audit bật. Lần đầu 31/33 vì lỗi script, cluster không lỗi."
+    },
+    {
+     "t": "Gỡ quyền admin",
+     "on": [
+      "iam",
+      "api"
+     ],
+     "d": "Xoá quyền cluster-admin của role bootstrap: <code>kubectl get nodes</code> → <code>Forbidden</code>. Chứng minh không ai giữ quyền admin ngoài window."
+    },
+    {
+     "t": "Destroy",
+     "tl": "destroy",
+     "dt": "12 phút",
+     "on": [
+      "tf",
+      "vpc"
+     ],
+     "set": {
+      "vpc": "ghost",
+      "iam": "ghost",
+      "api": "ghost",
+      "etcd": "ghost",
+      "sched": "ghost",
+      "kubelet": "ghost"
+     },
+     "e": [
+      [
+       "tf",
+       "vpc",
+       "ok"
+      ]
+     ],
+     "d": "<code>50 destroyed</code> trong 12 phút; <code>terraform state list</code> = 0."
+    },
+    {
+     "t": "Inventory",
+     "on": [
+      "tf"
+     ],
+     "d": "Script đếm thẳng trên AWS: mọi bộ đếm 0, chỉ còn bucket state (được giữ có chủ đích). Một Security Group cũ không thuộc dự án được xoá có duyệt → <code>RESULT: CLEAN</code>."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Một vòng dựng → kiểm → xoá trọn vẹn, cửa sổ đóng trước giờ freeze 40 phút. P2 nghiệm thu 05/11.",
+     "ev": [
+      [
+       "Audit P2",
+       "../evidence/p2/DRF13_P2_ACCEPTANCE_AUDIT_20261104.md"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "4. P3 · Luồng chính · Một yêu cầu → S3 bucket thật (EKS)",
+   "group": "P3 · Control plane",
+   "mode": "aws",
+   "proof": "aws",
+   "ev": [
+    [
+     "Window L3 P3 (05/11)",
+     "../evidence/p3/DRF37_L3_WINDOW_20261105.md"
+    ],
+    [
+     "Audit P3",
+     "../evidence/p3/DRF38_P3_ACCEPTANCE_AUDIT_20261106.md"
+    ]
+   ],
+   "learn": [
+    "Argo CD, Crossplane, kro mỗi cái làm phần nào",
+    "Vì sao app chỉ được tạo sau khi bucket Ready",
+    "Quyền IAM hẹp chặn yêu cầu sai như thế nào"
+   ],
+   "init": {
+    "argo": "ghost",
+    "xp": "ghost",
+    "kro": "ghost",
+    "rgd": "ghost",
+    "s3": "ghost"
+   },
+   "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "git"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Một file YAML trong Git có tạo được tài nguyên AWS thật, và phần app chỉ chạy khi tài nguyên đã sẵn sàng không?"
+    },
+    {
+     "t": "Dựng cụm",
+     "dt": "≈ 16 phút",
+     "tl": "apply",
+     "on": [
+      "tf",
+      "vpc"
+     ],
+     "d": "<code>53 added</code> (gồm role IAM riêng cho provider S3 của Crossplane). Cổng plan và kiểm IAM PASS trước apply (05/11)."
+    },
+    {
+     "t": "Cài Argo CD: lỗi kéo image",
+     "on": [
+      "argo"
+     ],
+     "set": {
+      "argo": "fail"
+     },
+     "d": "Cả 7 Pod Argo CD <code>ImagePullBackOff</code>: policy của S3 endpoint (từ P2) chặn kho chứa image của quay.io và registry.k8s.io (403). Sửa một lần bằng PR #27, chỉ cho <code>s3:GetObject</code> trên 2 bucket đó; <code>1 changed</code>."
+    },
+    {
+     "t": "Argo CD đồng bộ nền tảng",
+     "on": [
+      "argo",
+      "xp",
+      "kro",
+      "rgd"
+     ],
+     "set": {
+      "argo": "ok",
+      "xp": "ok",
+      "kro": "ok",
+      "rgd": "ok"
+     },
+     "e": [
+      [
+       "git",
+       "argo",
+       "ok"
+      ],
+      [
+       "argo",
+       "api",
+       "ok"
+      ]
+     ],
+     "d": "7 app <code>Synced/Healthy</code>: Crossplane, 2 provider đúng digest, kro, RGD <code>Active</code>."
+    },
+    {
+     "t": "Cấp quyền cho Crossplane (IRSA)",
+     "on": [
+      "xp",
+      "iam"
+     ],
+     "e": [
+      [
+       "xp",
+       "iam",
+       "ok"
+      ]
+     ],
+     "d": "ServiceAccount của provider S3 được gắn role riêng: chỉ được tạo bucket có tiền tố của dự án."
+    },
+    {
+     "t": "Yêu cầu hợp lệ",
+     "on": [
+      "kro",
+      "xp",
+      "s3"
+     ],
+     "set": {
+      "s3": "ok"
+     },
+     "e": [
+      [
+       "kro",
+       "xp",
+       "ok"
+      ],
+      [
+       "xp",
+       "s3",
+       "ok"
+      ]
+     ],
+     "d": "Bucket thật <code>Ready</code> lúc 16:20:51Z, đủ 6 tag bắt buộc. Deployment mẫu chỉ được tạo <b>sau</b> khi bucket Ready."
+    },
+    {
+     "t": "Yêu cầu sai tên",
+     "on": [
+      "xp",
+      "s3"
+     ],
+     "e": [
+      [
+       "xp",
+       "s3",
+       "fail"
+      ]
+     ],
+     "d": "Bucket ngoài tiền tố bị AWS trả <code>AccessDenied</code> sau 2 giây; không có Deployment cho yêu cầu đó."
+    },
+    {
+     "t": "Xoá yêu cầu",
+     "on": [
+      "git",
+      "xp",
+      "s3"
+     ],
+     "set": {
+      "s3": "ghost"
+     },
+     "d": "Xoá file khỏi Git: sau 17 giây namespace trống, Crossplane xoá luôn bucket thật trên AWS (<code>head-bucket</code> → Not Found)."
+    },
+    {
+     "t": "Teardown",
+     "dt": "15 phút",
+     "tl": "destroy",
+     "on": [
+      "tf"
+     ],
+     "set": {
+      "argo": "ghost",
+      "xp": "ghost",
+      "kro": "ghost",
+      "rgd": "ghost"
+     },
+     "d": "Gỡ app theo thứ tự ngược, gỡ Argo CD, gỡ quyền admin, <code>52 destroyed</code>, inventory <code>CLEAN</code>. Cluster sống khoảng 1 giờ."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Một yêu cầu YAML tạo được tài nguyên AWS thật, có thứ tự và có dọn dẹp; quyền hẹp chặn yêu cầu sai. P3 nghiệm thu 06/11.",
+     "ev": [
+      [
+       "Audit P3",
+       "../evidence/p3/DRF38_P3_ACCEPTANCE_AUDIT_20261106.md"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "5. P4 · Luồng chính · 1 request → Ready (kind)",
    "mode": "lab",
    "proof": "kind",
    "ev": [
@@ -1354,6 +2287,16 @@
     "pcfg": "ok"
    },
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "rgd",
+      "kro",
+      "pcfg"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Một file RAGSandbox ngắn biến thành app chạy được, có database và bucket riêng như thế nào?"
+    },
     {
      "t": "Chuẩn bị",
      "d": "Cluster kind đã có, kro đã cài, RGD <code>rag-sandbox</code> Active. db-init đã chạy và platform-config đã apply (cửa window đã mở). Chưa có request nào.",
@@ -1570,16 +2513,29 @@
      "on": [
       "req"
      ]
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Trên kind: instance Ready, app trả lời <code>/readyz</code>. Trên EKS (window 21/11 và 22/11) cả hai tenant Ready; xem audit P4.",
+     "ev": [
+      [
+       "Audit P4",
+       "../evidence/p4/P4_ACCEPTANCE_AUDIT_20261121.md"
+      ]
+     ]
     }
    ],
    "learn": [
     "Ai biến một file YAML trong Git thành tài nguyên chạy trong cluster",
     "Vì sao kro chờ Job bootstrap xong rồi mới tạo app (readyWhen)",
     "Running khác Ready ở đâu (readiness probe)"
-   ]
+   ],
+   "group": "P4 · RAGSandbox"
   },
   {
-   "name": "② Thiếu platform-config (cổng window)",
+   "name": "6. P4 · Sự cố · Thiếu platform-config (kind)",
    "mode": "lab",
    "proof": "kind",
    "ev": [
@@ -1605,6 +2561,14 @@
     "pcfg": "ghost"
    },
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "pcfg"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Chưa mở window (thiếu platform-config) mà đã có người gửi request thì chuyện gì xảy ra?"
+    },
     {
      "t": "Chưa mở window",
      "d": "db-init đã chạy, nhưng ConfigMap platform-config <b>chưa</b> được apply.",
@@ -1687,15 +2651,22 @@
        "reconcile"
       ]
      ]
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "kro dừng ở bước chờ, không tạo gì tốn tiền; thêm platform-config thì graph tự chạy tiếp. Đây là cổng có chủ đích."
     }
    ],
    "learn": [
     "Vì sao thiếu platform-config thì request phải dừng, không được chạy nửa vời",
     "Mở window xong thì cái gì tự chạy tiếp mà không cần gửi lại đơn"
-   ]
+   ],
+   "group": "P4 · RAGSandbox"
   },
   {
-   "name": "③ Bootstrap sai + retry (GitOps)",
+   "name": "7. P4 · Sự cố · Bootstrap sai rồi retry (kind)",
    "mode": "lab",
    "proof": "kind",
    "ev": [
@@ -1721,6 +2692,14 @@
     "reqb": "ghost"
    },
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "pvc"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Job bootstrap lỗi thì nền tảng xử lý ra sao, và sửa thế nào cho đúng GitOps?"
+    },
     {
      "t": "Gây lỗi",
      "d": "tenant-a đang Ready. Bạn làm hỏng mật khẩu trong secret bootstrap (file trên PVC).",
@@ -1874,15 +2853,22 @@
        "data"
       ]
      ]
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Job Failed, kro dừng, không tạo app. Sửa nguyên nhân và sửa file trong Git thì Job mới chạy và instance Ready."
     }
    ],
    "learn": [
     "Job Failed thì kro làm gì và không làm gì",
     "Vì sao sửa qua Git (GitOps) thay vì kubectl edit"
-   ]
+   ],
+   "group": "P4 · RAGSandbox"
   },
   {
-   "name": "④ App có mật khẩu sai (readiness)",
+   "name": "8. P4 · Sự cố · App sai mật khẩu (kind)",
    "mode": "lab",
    "proof": "kind",
    "ev": [
@@ -1908,6 +2894,15 @@
     "reqb": "ok"
    },
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "pvc",
+      "app"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> App vẫn chạy nhưng không dùng được (sai mật khẩu database) thì ai phát hiện?"
+    },
     {
      "t": "Gây lỗi",
      "d": "Làm hỏng secret của app tenant-a rồi xoá Pod. Deployment tạo Pod mới, Pod này đọc secret sai.",
@@ -1968,15 +2963,22 @@
        "data"
       ]
      ]
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Pod Running nhưng readiness không đạt nên không nhận traffic; sửa secret thì app tự lành, không cần restart."
     }
    ],
    "learn": [
     "Vì sao Pod Running mà Service không gửi traffic tới",
     "Tự lành nghĩa là gì ở đây"
-   ]
+   ],
+   "group": "P4 · RAGSandbox"
   },
   {
-   "name": "⑤ DB mất mạng (timeout)",
+   "name": "9. P4 · Sự cố · Database mất mạng (kind)",
    "mode": "lab",
    "proof": "kind",
    "ev": [
@@ -2002,6 +3004,15 @@
     "reqb": "ok"
    },
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "labdb",
+      "kubelet"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Database mất mạng thì app treo hay báo lỗi?"
+    },
     {
      "t": "Cắt mạng",
      "d": "<code>iptables DROP</code> trên node, chặn mọi gói tới/từ IP của lab-db. DB như biến mất (dead peer).",
@@ -2087,15 +3098,22 @@
        "data"
       ]
      ]
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "App trả lỗi trong vài giây nhờ timeout, instance chuyển không Ready; mạng về thì tự hồi."
     }
    ],
    "learn": [
     "Timeout ngắn giúp app trả lỗi nhanh thay vì treo",
     "Khi DB quay lại, cái gì tự hồi phục"
-   ]
+   ],
+   "group": "P4 · RAGSandbox"
   },
   {
-   "name": "⑥ Xoá request + cleanup",
+   "name": "10. P4 · Dọn dẹp · Xoá request và cleanup (kind)",
    "mode": "lab",
    "proof": "kind",
    "ev": [
@@ -2121,6 +3139,14 @@
     "reqb": "ok"
    },
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "kro"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Xoá request rồi thì còn sót gì, và dọn thế nào?"
+    },
     {
      "t": "Xoá request tenant-b",
      "d": "<code>kubectl delete</code> request. Finalizer giữ instance lại để kro xoá các object con: SA, Deployment, Service, Job.",
@@ -2188,356 +3214,22 @@
      "t": "Xoá cluster",
      "d": "<code>kind delete cluster --name zdr-p4-kind</code>. Trên AWS, bước tương ứng là teardown + kiểm tra inventory sạch.",
      "on": []
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Xoá khỏi Git gỡ phần kro tạo; schema, user database và secret cần Job cleanup; cuối cùng xoá cluster."
     }
    ],
    "learn": [
     "Xoá request thì kro dọn những gì, cái gì còn lại",
     "Vì sao cần Job cleanup riêng"
-   ]
+   ],
+   "group": "P4 · RAGSandbox"
   },
   {
-   "name": "⑦ Toàn dự án: P2 → P10 (AWS)",
-   "mode": "aws",
-   "init": {
-    "vpc": "ghost",
-    "iam": "ghost",
-    "rds": "ghost",
-    "sm": "ghost",
-    "s3": "ghost",
-    "snap": "ghost",
-    "sg": "ghost",
-    "ec2": "ghost",
-    "argo": "ghost",
-    "kro": "ghost",
-    "xp": "ghost",
-    "rgd": "ghost",
-    "pcfg": "ghost",
-    "dbinit": "ghost",
-    "sapl": "ghost",
-    "sa": "ghost",
-    "app": "ghost",
-    "svc": "ghost",
-    "boot": "ghost",
-    "req": "ghost",
-    "sab": "ghost",
-    "appb": "ghost",
-    "svcb": "ghost",
-    "reqb": "ghost",
-    "btj": "ghost",
-    "keda": "ghost",
-    "karp": "ghost",
-    "obs": "ghost",
-    "netpol": "ghost",
-    "cleanup": "ghost",
-    "kyv": "ghost",
-    "role": "ghost",
-    "quota": "ghost",
-    "suite": "ghost"
-   },
-   "steps": [
-    {
-     "t": "P2: dựng nền",
-     "proof": "aws",
-     "ev": [
-      [
-       "P2 acceptance audit",
-       "../evidence/p2/DRF13_P2_ACCEPTANCE_AUDIT_20261104.md"
-      ]
-     ],
-     "d": "Terraform tạo VPC, EKS, IAM nền tảng; tạo, verify và xoá được, inventory sạch. <b>Đã làm</b> (P2 accepted 05/11).",
-     "set": {
-      "vpc": "ok",
-      "iam": "ok"
-     },
-     "on": [
-      "tf",
-      "vpc",
-      "iam"
-     ],
-     "e": [
-      [
-       "tf",
-       "vpc",
-       "ok"
-      ],
-      [
-       "tf",
-       "iam",
-       "ok"
-      ]
-     ]
-    },
-    {
-     "t": "P3: cài controller",
-     "proof": "aws",
-     "ev": [
-      [
-       "P3 acceptance audit",
-       "../evidence/p3/DRF38_P3_ACCEPTANCE_AUDIT_20261106.md"
-      ]
-     ],
-     "d": "Argo CD đồng bộ Git; Crossplane và kro được cài. Spike S3 + Deployment chứng minh một CR tạo được graph. <b>Đã làm</b> trên EKS (window 05/11).",
-     "set": {
-      "argo": "ok",
-      "kro": "ok",
-      "xp": "ok"
-     },
-     "on": [
-      "argo",
-      "kro",
-      "xp"
-     ],
-     "e": [
-      [
-       "git",
-       "argo",
-       "ok"
-      ],
-      [
-       "argo",
-       "api",
-       "ok"
-      ]
-     ]
-    },
-    {
-     "t": "P4: chuẩn bị window",
-     "proof": "aws",
-     "ev": [
-      [
-       "P4 acceptance audit",
-       "../evidence/p4/P4_ACCEPTANCE_AUDIT_20261121.md"
-      ],
-      [
-       "Window L3 21/11",
-       "../evidence/p4/P4-T4.1_L3_WINDOW_20261121.md"
-      ]
-     ],
-     "d": "Terraform tạo RDS dùng chung + role; db-init; platform-config apply sau db-init; Argo sync RGD. <b>Đã làm</b> trên EKS (window 21/11 và 22/11), audit P4.",
-     "set": {
-      "rds": "ok",
-      "sm": "ok",
-      "dbinit": "ok",
-      "sapl": "ok",
-      "pcfg": "ok",
-      "rgd": "ok"
-     },
-     "on": [
-      "tf",
-      "rds",
-      "dbinit",
-      "pcfg",
-      "rgd"
-     ],
-     "e": [
-      [
-       "tf",
-       "rds",
-       "ok"
-      ],
-      [
-       "dbinit",
-       "rds",
-       "ok"
-      ]
-     ]
-    },
-    {
-     "t": "P4: request thật",
-     "proof": "aws",
-     "ev": [
-      [
-       "P4 acceptance audit",
-       "../evidence/p4/P4_ACCEPTANCE_AUDIT_20261121.md"
-      ],
-      [
-       "Window L3 21/11",
-       "../evidence/p4/P4-T4.1_L3_WINDOW_20261121.md"
-      ]
-     ],
-     "d": "PR thêm RAGSandbox → bootstrap Job → Bucket (Crossplane) + SA (IRSA) + app + Service; app đọc Secrets Manager, truy vấn RDS. <b>Đã làm</b> cho cả tenant-a và tenant-b trên EKS (window 21/11 và 22/11), audit P4.",
-     "set": {
-      "boot": "ok",
-      "s3": "ok",
-      "sa": "ok",
-      "app": "ok",
-      "svc": "ok",
-      "req": "ok",
-      "sab": "ok",
-      "appb": "ok",
-      "svcb": "ok",
-      "reqb": "ok"
-     },
-     "on": [
-      "req",
-      "kro",
-      "boot",
-      "xp",
-      "s3",
-      "app"
-     ],
-     "e": [
-      [
-       "req",
-       "kro",
-       "ok"
-      ],
-      [
-       "kro",
-       "boot",
-       "ok"
-      ],
-      [
-       "kro",
-       "xp",
-       "ok"
-      ],
-      [
-       "xp",
-       "s3",
-       "ok"
-      ],
-      [
-       "sa",
-       "iam",
-       "ok"
-      ],
-      [
-       "app",
-       "sm",
-       "ok"
-      ],
-      [
-       "app",
-       "rds",
-       "ok"
-      ]
-     ]
-    },
-    {
-     "t": "P5: governance",
-     "proof": "aws",
-     "d": "RBAC, ResourceQuota/LimitRange, Pod Security, Kyverno, NetworkPolicy; bộ <b>test âm</b> ghi lớp nào chặn. <b>Đã chạy</b> trên EKS (window 25/11, suite 82/82); nghiệm thu còn chờ review, inventory trễ, teach-back. Chỉ là cô lập mềm, không tuyên bố hard tenancy.",
-     "set": {
-      "netpol": "ok",
-      "kyv": "ok",
-      "role": "ok",
-      "quota": "ok",
-      "suite": "ok"
-     },
-     "on": [
-      "adm",
-      "kyv",
-      "netpol",
-      "suite"
-     ],
-     "ev": [
-      [
-       "Window L3 P5 (25/11)",
-       "../evidence/p5/P5-T4.2_L3_WINDOW_20261125.md"
-      ],
-      [
-       "Audit nghiệm thu P5 (nháp)",
-       "../evidence/p5/P5_ACCEPTANCE_AUDIT_20261125.md"
-      ]
-     ],
-     "e": []
-    },
-    {
-     "t": "P6: batch + autoscaling",
-     "proof": "plan",
-     "d": "BatchTrainingJob → SQS → KEDA tạo Job → Pod Pending → Karpenter bật EC2 CPU (Spot, fallback On-Demand) → checkpoint vào S3 → thu hồi node. CPU theo ADR-0009. Đang làm từ 25/11; chi tiết ở kịch bản ⑪. <b>Kế hoạch.</b>",
-     "set": {
-      "btj": "plan",
-      "keda": "plan",
-      "karp": "plan",
-      "ec2": "plan"
-     },
-     "on": [
-      "btj",
-      "keda",
-      "karp",
-      "ec2"
-     ],
-     "e": [
-      [
-       "keda",
-       "btj",
-       "plan"
-      ],
-      [
-       "karp",
-       "ec2",
-       "plan"
-      ],
-      [
-       "btj",
-       "s3",
-       "plan"
-      ]
-     ]
-    },
-    {
-     "t": "P7: đo lường",
-     "proof": "plan",
-     "d": "Prometheus + OpenCost: metric, chi phí, baseline thủ công tái lập được. <b>Kế hoạch.</b>",
-     "set": {
-      "obs": "plan"
-     },
-     "on": [
-      "obs"
-     ],
-     "e": [
-      [
-       "obs",
-       "app",
-       "plan"
-      ]
-     ]
-    },
-    {
-     "t": "P8: sự cố có kiểm soát",
-     "proof": "plan",
-     "d": "Sửa Security Group ngoài luồng → Crossplane đưa về khai báo. Khôi phục RDS từ manual snapshot. <b>Kế hoạch.</b>",
-     "set": {
-      "sg": "plan",
-      "snap": "plan"
-     },
-     "on": [
-      "sg",
-      "xp",
-      "snap",
-      "rds"
-     ],
-     "e": [
-      [
-       "xp",
-       "sg",
-       "plan"
-      ],
-      [
-       "rds",
-       "snap",
-       "plan"
-      ]
-     ]
-    },
-    {
-     "t": "P9–P10: campaign, teardown",
-     "proof": "plan",
-     "d": "Chạy đủ trial (giữ cả trial lỗi), cleanup, teardown, inventory sạch, đối soát chi phí. <b>Kế hoạch.</b>",
-     "set": {
-      "cleanup": "plan"
-     },
-     "on": [
-      "cleanup",
-      "tf"
-     ]
-    }
-   ]
-  },
-  {
-   "name": "⑧ P5: một Pod đi qua các lớp cửa",
+   "name": "11. P5 · Luồng chính · Một Pod qua các lớp cửa (kind)",
    "mode": "lab",
    "proof": "kind",
    "ev": [
@@ -2580,6 +3272,16 @@
     "Vì sao bị chặn đúng nhưng sai lớp vẫn là FAIL"
    ],
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "dev",
+      "role",
+      "api"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Một Pod phải qua những lớp kiểm tra nào trước khi được chạy, và lớp nào chặn cái gì?"
+    },
     {
      "t": "Dev chỉ được nhìn",
      "on": [
@@ -2691,127 +3393,24 @@
       ]
      ],
      "d": "Pod đúng mọi luật (image dự án pin digest, nhãn tenant đúng, có resources, non-root) được lưu vào etcd rồi chạy. Trên kind: 24 case chạy được đều khớp, 7 case chờ EKS."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Mỗi lần bị chặn đều biết lớp nào chặn. Trên EKS bộ kiểm cô lập 82/82 PASS (window 25/11).",
+     "ev": [
+      [
+       "Window L3 P5 (25/11)",
+       "../evidence/p5/P5-T4.2_L3_WINDOW_20261125.md"
+      ]
+     ]
     }
-   ]
+   ],
+   "group": "P5 · Governance"
   },
   {
-   "name": "⑨ Kyverno sập: tắt êm khác mất liên lạc",
-   "mode": "lab",
-   "proof": "kind",
-   "ev": [
-    [
-     "Evidence lab Kyverno (owner, 24/11)",
-     "../evidence/p5/P5-T2.2_L2_KIND_KYVERNO_20261124.md"
-    ],
-    [
-     "Runbook Kyverno §3–4",
-     "../runbooks/P5_L2_KIND_KYVERNO.md"
-    ],
-    [
-     "SPEC-P5 §10 (F1–F3)",
-     "../../.agent/specs/SPEC-P5_TENANT_GUARDRAILS.md"
-    ],
-    [
-     "Window L3 P5 (25/11)",
-     "../evidence/p5/P5-T4.2_L3_WINDOW_20261125.md"
-    ]
-   ],
-   "init": {
-    "sa": "ok",
-    "app": "ok",
-    "svc": "ok",
-    "req": "ok",
-    "boot": "ok",
-    "pcfg": "ok",
-    "sab": "ok",
-    "appb": "ok",
-    "svcb": "ok",
-    "reqb": "ok",
-    "kyv": "ok"
-   },
-   "learn": [
-    "Khi nào webhook Fail thật sự chặn",
-    "Vì sao gỡ Kyverno phải scale về 0 trước"
-   ],
-   "steps": [
-    {
-     "t": "Bình thường",
-     "on": [
-      "kyv",
-      "adm"
-     ],
-     "e": [
-      [
-       "adm",
-       "kyv",
-       "ok",
-       "vpol…-fail"
-      ]
-     ],
-     "d": "Webhook <code>vpol.validate.kyverno.svc-fail</code>: failurePolicy <b>Fail</b>, chỉ namespace có nhãn tenant."
-    },
-    {
-     "t": "Tắt êm: scale về 0",
-     "on": [
-      "kyv",
-      "adm"
-     ],
-     "set": {
-      "kyv": "ghost"
-     },
-     "d": "Admin scale admission controller về 0. Kyverno <b>tự gỡ webhook của mình</b> trước khi tắt, nên cả Pod hợp lệ lẫn Pod sai đều được tạo: cửa mở (F1). Việc này cần quyền admin nền tảng trên namespace kyverno; tenant chỉ có quyền đọc. <b>EKS 25/11:</b> giống kind, 0 webhook, Pod tag busybox được tạo."
-    },
-    {
-     "t": "Bật lại",
-     "on": [
-      "kyv"
-     ],
-     "set": {
-      "kyv": "ok"
-     },
-     "e": [
-      [
-       "adm",
-       "kyv",
-       "ok"
-      ]
-     ],
-     "d": "Scale lên 1: Kyverno đăng ký lại webhook, luật có hiệu lực trở lại."
-    },
-    {
-     "t": "Mất liên lạc",
-     "on": [
-      "kyv",
-      "adm",
-      "app"
-     ],
-     "set": {
-      "kyv": "fail"
-     },
-     "e": [
-      [
-       "adm",
-       "kyv",
-       "fail",
-       "connection refused"
-      ]
-     ],
-     "d": "Controller vẫn chạy nhưng Service trỏ vào hư không (giống crash hay đứt mạng). Webhook còn, failurePolicy Fail: Pod hợp lệ ở tenant-a <b>bị từ chối</b> (fail closed, D8). Pod ở kube-system vẫn tạo được (F2). <b>EKS 25/11:</b> thử sau 13 s Kyverno vẫn trả lời; chờ 150 s không request thì Pod tenant bị <code>InternalError</code>, kube-system vẫn tạo được. Claude đoán API server dùng lại kết nối cũ (chưa kiểm chứng)."
-    },
-    {
-     "t": "Gỡ đúng thứ tự",
-     "on": [
-      "kyv"
-     ],
-     "set": {
-      "kyv": "ghost"
-     },
-     "d": "Xoá policy → scale về 0 → xoá Kyverno → kiểm không còn webhook. Xoá thẳng mà không scale: còn sót <b>8 webhook configuration</b> không còn chủ (F3). Đó là điều kiện dừng của window L3. <b>EKS 25/11:</b> xoá app Kyverno qua Argo (cascade) vẫn sót 8 webhook do Kyverno tự tạo; xoá theo nhãn <code>webhook.kyverno.io/managed-by=kyverno</code> rồi mới destroy."
-    }
-   ]
-  },
-  {
-   "name": "⑩ Mạng tenant trên EKS (window 25/11)",
+   "name": "12. P5 · Luồng chính · Mạng tenant (EKS)",
    "mode": "aws",
    "proof": "aws",
    "ev": [
@@ -2852,6 +3451,15 @@
     "Vì sao Service phải mang nhãn tenant trên VPC CNI"
    ],
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "tf",
+      "vpc"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Hai tenant chung một cluster có gọi mạng sang nhau được không?"
+    },
     {
      "t": "Bật NetworkPolicy ở VPC CNI",
      "on": [
@@ -2956,14 +3564,172 @@
       ]
      ],
      "d": "Suite T07: ServiceAccount <code>zdr-iso-other</code> (ngoài mẫu <code>rag-*</code>) mang annotation role của tenant-a; STS trả <b>AccessDenied</b> trên EKS 25/11. Probe P4 cross ×2 (secret, schema, bucket của tenant kia) PASS."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Mặc định chặn hết, chỉ mở đường cần; tenant-a → tenant-b và metadata bị chặn trên EKS 25/11.",
+     "ev": [
+      [
+       "Window L3 P5 (25/11)",
+       "../evidence/p5/P5-T4.2_L3_WINDOW_20261125.md"
+      ]
+     ]
     }
-   ]
+   ],
+   "group": "P5 · Governance"
   },
   {
-   "name": "⑪ P6: một message → node → thu hồi (kế hoạch)",
-   "mode": "aws",
-   "proof": "plan",
+   "name": "13. P5 · Sự cố · Kyverno sập (kind)",
+   "mode": "lab",
+   "proof": "kind",
    "ev": [
+    [
+     "Evidence lab Kyverno (owner, 24/11)",
+     "../evidence/p5/P5-T2.2_L2_KIND_KYVERNO_20261124.md"
+    ],
+    [
+     "Runbook Kyverno §3–4",
+     "../runbooks/P5_L2_KIND_KYVERNO.md"
+    ],
+    [
+     "SPEC-P5 §10 (F1–F3)",
+     "../../.agent/specs/SPEC-P5_TENANT_GUARDRAILS.md"
+    ],
+    [
+     "Window L3 P5 (25/11)",
+     "../evidence/p5/P5-T4.2_L3_WINDOW_20261125.md"
+    ]
+   ],
+   "init": {
+    "sa": "ok",
+    "app": "ok",
+    "svc": "ok",
+    "req": "ok",
+    "boot": "ok",
+    "pcfg": "ok",
+    "sab": "ok",
+    "appb": "ok",
+    "svcb": "ok",
+    "reqb": "ok",
+    "kyv": "ok"
+   },
+   "learn": [
+    "Khi nào webhook Fail thật sự chặn",
+    "Vì sao gỡ Kyverno phải scale về 0 trước"
+   ],
+   "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "kyv",
+      "adm"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Kyverno sập thì cluster mở toang hay khoá chặt?"
+    },
+    {
+     "t": "Bình thường",
+     "on": [
+      "kyv",
+      "adm"
+     ],
+     "e": [
+      [
+       "adm",
+       "kyv",
+       "ok",
+       "vpol…-fail"
+      ]
+     ],
+     "d": "Webhook <code>vpol.validate.kyverno.svc-fail</code>: failurePolicy <b>Fail</b>, chỉ namespace có nhãn tenant."
+    },
+    {
+     "t": "Tắt êm: scale về 0",
+     "on": [
+      "kyv",
+      "adm"
+     ],
+     "set": {
+      "kyv": "ghost"
+     },
+     "d": "Admin scale admission controller về 0. Kyverno <b>tự gỡ webhook của mình</b> trước khi tắt, nên cả Pod hợp lệ lẫn Pod sai đều được tạo: cửa mở (F1). Việc này cần quyền admin nền tảng trên namespace kyverno; tenant chỉ có quyền đọc. <b>EKS 25/11:</b> giống kind, 0 webhook, Pod tag busybox được tạo."
+    },
+    {
+     "t": "Bật lại",
+     "on": [
+      "kyv"
+     ],
+     "set": {
+      "kyv": "ok"
+     },
+     "e": [
+      [
+       "adm",
+       "kyv",
+       "ok"
+      ]
+     ],
+     "d": "Scale lên 1: Kyverno đăng ký lại webhook, luật có hiệu lực trở lại."
+    },
+    {
+     "t": "Mất liên lạc",
+     "on": [
+      "kyv",
+      "adm",
+      "app"
+     ],
+     "set": {
+      "kyv": "fail"
+     },
+     "e": [
+      [
+       "adm",
+       "kyv",
+       "fail",
+       "connection refused"
+      ]
+     ],
+     "d": "Controller vẫn chạy nhưng Service trỏ vào hư không (giống crash hay đứt mạng). Webhook còn, failurePolicy Fail: Pod hợp lệ ở tenant-a <b>bị từ chối</b> (fail closed, D8). Pod ở kube-system vẫn tạo được (F2). <b>EKS 25/11:</b> thử sau 13 s Kyverno vẫn trả lời; chờ 150 s không request thì Pod tenant bị <code>InternalError</code>, kube-system vẫn tạo được. Claude đoán API server dùng lại kết nối cũ (chưa kiểm chứng)."
+    },
+    {
+     "t": "Gỡ đúng thứ tự",
+     "on": [
+      "kyv"
+     ],
+     "set": {
+      "kyv": "ghost"
+     },
+     "d": "Xoá policy → scale về 0 → xoá Kyverno → kiểm không còn webhook. Xoá thẳng mà không scale: còn sót <b>8 webhook configuration</b> không còn chủ (F3). Đó là điều kiện dừng của window L3. <b>EKS 25/11:</b> xoá app Kyverno qua Argo (cascade) vẫn sót 8 webhook do Kyverno tự tạo; xoá theo nhãn <code>webhook.kyverno.io/managed-by=kyverno</code> rồi mới destroy."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Tắt êm (scale về 0) gỡ webhook nên admission mở; mất liên lạc khi webhook còn đăng ký thì fail closed. Thấy cả trên kind và EKS.",
+     "ev": [
+      [
+       "Window L3 P5 (25/11)",
+       "../evidence/p5/P5-T4.2_L3_WINDOW_20261125.md"
+      ]
+     ]
+    }
+   ],
+   "group": "P5 · Governance"
+  },
+  {
+   "mode": "aws",
+   "proof": "aws",
+   "ev": [
+    [
+     "Window L3 P6 (26/11)",
+     "../evidence/p6/P6-T4.2_L3_WINDOW_20261126.md"
+    ],
+    [
+     "Audit P6",
+     "../evidence/p6/P6_ACCEPTANCE_AUDIT_20261127.md"
+    ],
     [
      "SPEC-P6",
      "../../.agent/specs/SPEC-P6_BATCH_TRAINING_JOB.md"
@@ -2981,6 +3747,8 @@
      "../../.agent/adr/ADR-0009_P6_CPU_BATCH_UNDER_GPU_QUOTA_DENIAL.md"
     ]
    ],
+   "name": "14. P6 · Luồng chính · Message → node → thu hồi (EKS)",
+   "group": "P6 · Batch training",
    "init": {
     "vpc": "ok",
     "iam": "ok",
@@ -2996,9 +3764,17 @@
    "learn": [
     "KEDA tạo Job, Karpenter tạo máy: hai bộ scale khác nhau",
     "Vì sao message chỉ bị xoá khi đã xong",
-    "Vì sao node Karpenter phải về 0 trên AWS trước terraform destroy"
+    "Node được thu hồi trên Kubernetes và trên AWS"
    ],
    "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "git"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Một message vào hàng đợi biến thành một máy train, rồi máy tự biến mất như thế nào?"
+    },
     {
      "t": "Request vào Git",
      "on": [
@@ -3008,26 +3784,26 @@
       "btj"
      ],
      "set": {
-      "btj": "plan"
+      "btj": "ok"
      },
      "e": [
       [
        "git",
        "argo",
-       "plan"
+       "ok"
       ],
       [
        "argo",
        "kro",
-       "plan"
+       "ok"
       ],
       [
        "kro",
        "btj",
-       "plan"
+       "ok"
       ]
      ],
-     "d": "PR chuyển file <code>BatchTrainingJob</code> của <code>tenant-a</code> từ <code>requests/disabled/</code> lên <code>gitops/requests/</code> (Argo chỉ đọc tầng này). kro tạo bucket checkpoint (Crossplane), <code>ScaledJob</code> và Job submit ở <code>zdr-platform</code>. ServiceAccount <code>batch-train</code> có sẵn từ platform. <b>Kế hoạch.</b>"
+     "d": "PR chuyển file <code>BatchTrainingJob</code> của <code>tenant-a</code> từ <code>requests/disabled/</code> lên <code>gitops/requests/</code> (Argo chỉ đọc tầng này). kro tạo bucket checkpoint (Crossplane), <code>ScaledJob</code> và Job submit ở <code>zdr-platform</code>. ServiceAccount <code>batch-train</code> có sẵn từ platform. <b>EKS 26/11:</b> owner merge PR #99 lúc 14:17:43Z, Argo sync 14:20:00Z. Lần đầu Bucket không Ready vì quên annotate IRSA cho provider S3 (lỗi 4b), sửa xong Ready 14:32:22Z."
     },
     {
      "t": "Một message vào hàng đợi",
@@ -3039,10 +3815,10 @@
       [
        "btj",
        "s3",
-       "plan"
+       "ok"
       ]
      ],
-     "d": "Job submit gửi đúng một message <code>{requestId, tenant, runAttempt, steps}</code> vào SQS dùng chung và ghi marker <code>submitted</code>. Instance chuyển <code>Ready</code> nghĩa là đã gửi, chưa phải đã train xong (D4)."
+     "d": "Job submit gửi đúng một message <code>{requestId, tenant, runAttempt, steps}</code> vào SQS dùng chung và ghi marker <code>submitted</code>. Instance chuyển <code>Ready</code> nghĩa là đã gửi, chưa phải đã train xong (D4). <b>EKS 26/11:</b> IN_PROGRESS rồi ACTIVE ngay sau khi gửi (14:32:26 → 14:32:50Z), không lúc nào ACTIVE khi chưa gửi."
     },
     {
      "t": "KEDA gọi thợ",
@@ -3051,23 +3827,24 @@
       "btj"
      ],
      "set": {
-      "keda": "plan"
+      "keda": "ok"
      },
      "e": [
       [
        "keda",
        "btj",
-       "plan"
+       "ok"
       ]
      ],
-     "d": "Mỗi 10 giây KEDA đọc độ dài hàng đợi. Thấy 1 thì tạo 1 Job. Message đang xử lý vẫn được tính (scaleOnInFlight), nhưng <code>maxReplicaCount: 1</code> chặn Job thứ hai."
+     "d": "Mỗi 10 giây KEDA đọc độ dài hàng đợi. Thấy 1 thì tạo 1 Job. Message đang xử lý vẫn được tính (scaleOnInFlight), nhưng <code>maxReplicaCount: 1</code> chặn Job thứ hai. <b>EKS 26/11:</b> B02 jobs=1; B03 vẫn 1 Job sau 3 lần poll; B09 message thừa vẫn 1 Job, 1 NodeClaim."
     },
     {
      "t": "Pod Pending: không còn chỗ",
      "on": [
       "sched"
      ],
-     "d": "Pod có toleration <code>zero-drift.io/batch</code> và nodeSelector của pool batch. Node system không có label đó, nên scheduler để Pod <code>Pending</code>. Đây là tín hiệu cho Karpenter."
+     "d": "Pod có toleration <code>zero-drift.io/batch</code> và nodeSelector của pool batch. Node system không có label đó, nên scheduler để Pod <code>Pending</code>. Đây là tín hiệu cho Karpenter. <b>EKS 26/11:</b> B10: Pod không có toleration nằm Pending, 0 NodeClaim mới.",
+     "e": []
     },
     {
      "t": "Karpenter thuê máy",
@@ -3076,17 +3853,17 @@
       "ec2"
      ],
      "set": {
-      "karp": "plan",
-      "ec2": "plan"
+      "karp": "ok",
+      "ec2": "ok"
      },
      "e": [
       [
        "karp",
        "ec2",
-       "plan"
+       "ok"
       ]
      ],
-     "d": "Karpenter tạo NodeClaim từ NodePool <code>batch-spot</code> (Spot trước). EC2 2 vCPU khởi động, join cluster, mang taint batch. Mỗi pool tối đa một node (limits cpu 2)."
+     "d": "Karpenter tạo NodeClaim từ NodePool <code>batch-spot</code> (Spot trước). EC2 2 vCPU khởi động, join cluster, mang taint batch. Mỗi pool tối đa một node (limits cpu 2). <b>EKS 26/11:</b> node Spot <code>m5.large</code> Ready lúc 14:33:08Z, khoảng 40 giây sau khi gửi message. Run tenant-b ép Spot limit 0 nên lên On-Demand <code>c6i.large</code>."
     },
     {
      "t": "Train và checkpoint",
@@ -3099,25 +3876,10 @@
       [
        "btj",
        "s3",
-       "plan"
+       "ok"
       ]
      ],
-     "d": "Worker ghi <code>TRAINING_STARTED</code> (device=cpu, run key, tên node). Pod không đọc được nhãn Node, nên suite tự đọc Pod → Node → nhãn Spot/On-Demand khi node còn sống. Heartbeat giữ message ẩn. Checkpoint mỗi 25 step vào prefix của attempt trong bucket tenant."
-    },
-    {
-     "t": "Pod chết giữa chừng",
-     "on": [
-      "btj",
-      "keda"
-     ],
-     "e": [
-      [
-       "keda",
-       "btj",
-       "plan"
-      ]
-     ],
-     "d": "Xoá Pod hoặc NodeClaim: worker nhận SIGTERM, ghi checkpoint, không xoá message. Hết visibility timeout thì message hiện lại, KEDA tạo Job mới, worker <code>resumed from step N</code>. Checkpoint là việc của app, không phải của Karpenter."
+     "d": "Worker ghi <code>TRAINING_STARTED</code> (device=cpu, run key, tên node). Pod không đọc được nhãn Node, nên suite tự đọc Pod → Node → nhãn Spot/On-Demand khi node còn sống. Heartbeat giữ message ẩn. Checkpoint mỗi 25 step vào prefix của attempt trong bucket tenant. <b>EKS 26/11:</b> 11 checkpoint; K2 <code>device=cpu</code>; B14 Pod batch không lấy được token IMDS."
     },
     {
      "t": "Xong và thu hồi máy",
@@ -3130,10 +3892,192 @@
       [
        "karp",
        "ec2",
-       "plan"
+       "ok"
       ]
      ],
-     "d": "Worker ghi artifact và <code>SUCCEEDED</code>, rồi mới xoá message. Node rỗng 60 giây thì Karpenter xoá node, EC2 chuyển <code>terminated</code>. Đo scale-down time trên cả Kubernetes lẫn AWS."
+     "d": "Worker ghi artifact và <code>SUCCEEDED</code>, rồi mới xoá message. Node rỗng 60 giây thì Karpenter xoá node, EC2 chuyển <code>terminated</code>. Đo scale-down time trên cả Kubernetes lẫn AWS. <b>EKS 26/11:</b> B05 node mất 50 giây, instance terminated 53 giây, tính từ lúc bắt đầu kiểm B05. Khoảng Job xong → terminated chưa đo trực tiếp (poll ước khoảng 3 phút)."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Suite 14/14 PASS trên EKS 26/11: tenant-a trên Spot <code>m5.large</code>, tenant-b trên On-Demand <code>c6i.large</code>; node thu hồi trên Kubernetes và AWS. Chi phí P6 khoảng 0,77 USD.",
+     "ev": [
+      [
+       "Window L3 P6 (26/11)",
+       "../evidence/p6/P6-T4.2_L3_WINDOW_20261126.md"
+      ],
+      [
+       "Audit P6",
+       "../evidence/p6/P6_ACCEPTANCE_AUDIT_20261127.md"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "mode": "aws",
+   "proof": "aws",
+   "ev": [
+    [
+     "Window L3 P6 (26/11)",
+     "../evidence/p6/P6-T4.2_L3_WINDOW_20261126.md"
+    ],
+    [
+     "Audit P6",
+     "../evidence/p6/P6_ACCEPTANCE_AUDIT_20261127.md"
+    ],
+    [
+     "SPEC-P6",
+     "../../.agent/specs/SPEC-P6_BATCH_TRAINING_JOB.md"
+    ],
+    [
+     "Lab kind P6",
+     "../runbooks/P6_L2_KIND_KEDA.md"
+    ],
+    [
+     "Window L3 P6",
+     "../runbooks/P6_L3_WINDOW.md"
+    ],
+    [
+     "ADR-0009 (CPU thay GPU)",
+     "../../.agent/adr/ADR-0009_P6_CPU_BATCH_UNDER_GPU_QUOTA_DENIAL.md"
+    ]
+   ],
+   "name": "15. P6 · Sự cố · Ngắt giữa chừng và lỗi mãi (EKS)",
+   "group": "P6 · Batch training",
+   "init": {
+    "vpc": "ok",
+    "iam": "ok",
+    "s3": "ok",
+    "sa": "ok",
+    "req": "ok",
+    "pcfg": "ok",
+    "kyv": "ok",
+    "quota": "ok",
+    "netpol": "ok",
+    "role": "ok",
+    "btj": "ok",
+    "keda": "ok",
+    "karp": "ok",
+    "ec2": "ok"
+   },
+   "learn": [
+    "Checkpoint là việc của app, không phải của Karpenter",
+    "Vì sao lỗi mãi không giữ máy chạy mãi"
+   ],
+   "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "btj"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Bị ngắt giữa chừng thì có mất công train không, và job lỗi mãi có giữ máy chạy mãi không?"
+    },
+    {
+     "t": "Pod chết giữa chừng",
+     "on": [
+      "btj",
+      "keda"
+     ],
+     "e": [
+      [
+       "keda",
+       "btj",
+       "ok"
+      ]
+     ],
+     "d": "Xoá Pod hoặc NodeClaim: worker nhận SIGTERM, ghi checkpoint, không xoá message. Hết visibility timeout thì message hiện lại, KEDA tạo Job mới, worker <code>resumed from step N</code>. Checkpoint là việc của app, không phải của Karpenter. <b>EKS 26/11:</b> B06 xoá Pod → resume từ step 39; B07 xoá NodeClaim (giả lập, không phải Spot interruption thật) → resume từ step 102; đúng 1 artifact."
+    },
+    {
+     "t": "Lỗi mãi → dead-letter queue",
+     "on": [
+      "keda",
+      "btj"
+     ],
+     "e": [
+      [
+       "keda",
+       "btj",
+       "fail"
+      ]
+     ],
+     "d": "Attempt 3 dùng <code>fail-always</code>: worker nhận message 3 lần (<code>RECEIVED-1,2,3</code>) rồi SQS chuyển message vào DLQ, không có <code>SUCCEEDED</code>. 15 phút sau đếm 0 NodeClaim: lỗi không giữ máy chạy mãi. <b>EKS 26/11:</b> B08 PASS, K4."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "Resume từ checkpoint (step 39 sau khi xoá Pod, step 102 sau khi xoá NodeClaim), đúng 1 artifact. Lỗi 3 lần thì message vào DLQ, 15 phút sau 0 NodeClaim. Xoá NodeClaim là giả lập, không phải Spot interruption thật.",
+     "ev": [
+      [
+       "Window L3 P6 (26/11)",
+       "../evidence/p6/P6-T4.2_L3_WINDOW_20261126.md"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "mode": "aws",
+   "proof": "aws",
+   "ev": [
+    [
+     "Window L3 P6 (26/11)",
+     "../evidence/p6/P6-T4.2_L3_WINDOW_20261126.md"
+    ],
+    [
+     "Audit P6",
+     "../evidence/p6/P6_ACCEPTANCE_AUDIT_20261127.md"
+    ],
+    [
+     "SPEC-P6",
+     "../../.agent/specs/SPEC-P6_BATCH_TRAINING_JOB.md"
+    ],
+    [
+     "Lab kind P6",
+     "../runbooks/P6_L2_KIND_KEDA.md"
+    ],
+    [
+     "Window L3 P6",
+     "../runbooks/P6_L3_WINDOW.md"
+    ],
+    [
+     "ADR-0009 (CPU thay GPU)",
+     "../../.agent/adr/ADR-0009_P6_CPU_BATCH_UNDER_GPU_QUOTA_DENIAL.md"
+    ]
+   ],
+   "name": "16. P6 · Dọn dẹp · Teardown đúng thứ tự (EKS)",
+   "group": "P6 · Batch training",
+   "init": {
+    "vpc": "ok",
+    "iam": "ok",
+    "s3": "ok",
+    "sa": "ok",
+    "req": "ok",
+    "pcfg": "ok",
+    "kyv": "ok",
+    "quota": "ok",
+    "netpol": "ok",
+    "role": "ok",
+    "btj": "ok",
+    "keda": "ok",
+    "karp": "ok",
+    "ec2": "ok"
+   },
+   "learn": [
+    "Vì sao máy Karpenter phải về 0 trên AWS trước terraform destroy"
+   ],
+   "steps": [
+    {
+     "t": "Bối cảnh",
+     "tl": "bối cảnh",
+     "on": [
+      "tf",
+      "ec2"
+     ],
+     "d": "<b>Câu hỏi của kịch bản:</b> Gỡ sai thứ tự thì vì sao vẫn bị tính tiền?"
     },
     {
      "t": "Dọn đúng thứ tự",
@@ -3145,10 +4089,26 @@
       [
        "tf",
        "vpc",
-       "plan"
+       "ok"
       ]
      ],
-     "d": "Dừng sync của root, xoá NodePool, đợi 0 NodeClaim <b>và</b> 0 instance có tag Karpenter trên AWS (cả hai lệnh phải đọc được; đếm cả máy <code>stopped</code>), rồi mới gỡ Karpenter và chạy <code>terraform destroy</code>. Máy Karpenter không nằm trong state: destroy trước thì máy vẫn chạy và tính tiền."
+     "d": "Dừng sync của root, xoá NodePool, đợi 0 NodeClaim <b>và</b> 0 instance có tag Karpenter trên AWS (cả hai lệnh phải đọc được; đếm cả máy <code>stopped</code>), rồi mới gỡ Karpenter và chạy <code>terraform destroy</code>. Máy Karpenter không nằm trong state: destroy trước thì máy vẫn chạy và tính tiền. <b>EKS 26/11:</b> 0 NodeClaim, 0 instance, Kyverno còn 8 webhook mồ côi phải xoá theo nhãn; <code>96 destroyed</code>; inventory sạch 16:20Z và 27/11."
+    },
+    {
+     "t": "Kết quả và bằng chứng",
+     "tl": "kết quả",
+     "on": [],
+     "d": "0 NodeClaim, 0 instance Karpenter, <code>96 destroyed</code>, inventory sạch ngay sau và ngày hôm sau. Máy Karpenter không nằm trong Terraform state nên phải đếm trên AWS.",
+     "ev": [
+      [
+       "Window L3 P6 (26/11)",
+       "../evidence/p6/P6-T4.2_L3_WINDOW_20261126.md"
+      ],
+      [
+       "Audit P6",
+       "../evidence/p6/P6_ACCEPTANCE_AUDIT_20261127.md"
+      ]
+     ]
     }
    ]
   }
@@ -3598,7 +4558,7 @@
    "Drift / remediation",
    "Ai đó tự ý dời bàn, bếp trưởng kê lại",
    "Thực tế lệch khai báo → controller đưa về",
-   "P8: Security Group",
+   "Security Group (P8, H4)",
    ""
   ],
   [
@@ -3718,7 +4678,7 @@
    "SQS queue",
    "Bảng ghi đơn ở quầy",
    "Hàng đợi message của AWS. Message được nhận thì tạm ẩn, bị xoá mới mất hẳn",
-   "zero-drift-batch (P6, kế hoạch)",
+   "zero-drift-batch (P6)",
    "aws sqs get-queue-attributes"
   ],
   [
@@ -3781,8 +4741,8 @@
    4,
    "Scale-to-zero",
    "Hết khách thì tắt đèn, trả bàn",
-   "Không có việc thì 0 Pod (KEDA) và 0 node batch (Karpenter). Đây là nguồn tiết kiệm chính của H5",
-   "idle window 30 phút của baseline",
+   "Không có việc thì 0 Pod (KEDA) và 0 node batch (Karpenter). Trong H5, phần lớn mức giảm đến từ việc không có thời gian chờ rỗi",
+   "H5: máy đối chứng chờ rỗi 1.800 giây",
    "—"
   ]
  ],
@@ -3878,10 +4838,14 @@
   [
    "Vì sao phải đếm 0 instance Karpenter trên AWS trước khi terraform destroy?",
    "Máy do Karpenter tạo không nằm trong Terraform state. Destroy trước thì cluster mất nhưng máy vẫn chạy và vẫn tính tiền."
+  ],
+  [
+   "Run tenant-b chạy On-Demand. Vì sao không được tính là Spot?",
+   "Capacity chỉ lấy từ nhãn karpenter.sh/capacity-type của Node thật sự chạy Pod. Node đó là on-demand (Spot pool bị đặt limit 0), nên ghi on-demand. Không đọc được nhãn thì không claim gì."
   ]
  ],
  "overview": {
-  "html": "<div class=\"card\">\n    <h2>Dự án trong 1 trang</h2>\n    <p><b>Một câu:</b> Internal Developer Platform trên AWS. AI developer gửi <b>1 file YAML ngắn qua Pull Request</b>; nền tảng tự kiểm tra policy, tự dựng hạ tầng, báo trạng thái và tự thu hồi khi xong.</p>\n    <p><b>Vấn đề giải quyết:</b> xin môi trường từ đội vận hành thì chậm, cấu hình mỗi lần một kiểu, quyền quá rộng, tài nguyên bị bỏ quên và tốn tiền.</p>\n    <p class=\"muted\">Cách học: xem tab <b>Bản đồ &amp; quy trình</b>, chọn kịch bản \"Luồng đúng\", bấm <b>Tiếp</b> từng bước. Bấm vào khối bất kỳ để đọc thẻ giải thích.</p>\n  </div>\n  <div class=\"grid2\">\n    <div class=\"card\">\n      <h3>Hai golden path (2 \"món\" người dùng gọi được)</h3>\n      <div class=\"tablewrap\"><table>\n        <tr><th>Golden path</th><th>Gồm gì</th><th>Phase</th></tr>\n        <tr><td><code>RAGSandbox</code></td><td>App RAG (Pod) + S3 + schema riêng trên RDS PostgreSQL/pgvector dùng chung</td><td>P4</td></tr>\n        <tr><td><code>BatchTrainingJob</code></td><td>Job huấn luyện theo lô, node bật theo nhu cầu, checkpoint vào S3 (CPU, theo ADR-0009)</td><td>P6</td></tr>\n      </table></div>\n    </div>\n    <div class=\"card\">\n      <h3>Giả thuyết phải đo (ví dụ)</h3>\n      <p><b>H1:</b> RAGSandbox p95 ≤ 5 phút, từ lúc Argo thấy commit đến khi app qua readiness check.</p>\n      <p><b>H5:</b> KEDA + Karpenter + Spot giảm ≥ 40% chi phí compute biến đổi so với On-Demand luôn bật.</p>\n      <p class=\"muted\">Kết quả không đạt vẫn được giữ (trial lỗi không bị xoá).</p>\n    </div>\n  </div>",
+  "html": "<div class=\"card\">\n    <h2>Dự án trong 1 trang</h2>\n    <p><b>Một câu:</b> Internal Developer Platform trên AWS. AI developer gửi <b>1 file YAML ngắn qua Pull Request</b>; nền tảng tự kiểm tra policy, tự dựng hạ tầng, báo trạng thái và tự thu hồi khi xong.</p>\n    <p><b>Vấn đề giải quyết:</b> xin môi trường từ đội vận hành thì chậm, cấu hình mỗi lần một kiểu, quyền quá rộng, tài nguyên bị bỏ quên và tốn tiền.</p>\n    <p class=\"muted\">Cách học: xem tab <b>Bản đồ &amp; quy trình</b>, chọn kịch bản \"Luồng đúng\", bấm <b>Tiếp</b> từng bước. Bấm vào khối bất kỳ để đọc thẻ giải thích.</p>\n  </div>\n  <div class=\"grid2\">\n    <div class=\"card\">\n      <h3>Hai golden path (2 \"món\" người dùng gọi được)</h3>\n      <div class=\"tablewrap\"><table>\n        <tr><th>Golden path</th><th>Gồm gì</th><th>Phase</th></tr>\n        <tr><td><code>RAGSandbox</code></td><td>App RAG (Pod) + S3 + schema riêng trên RDS PostgreSQL/pgvector dùng chung</td><td>P4</td></tr>\n        <tr><td><code>BatchTrainingJob</code></td><td>Job huấn luyện theo lô, node bật theo nhu cầu, checkpoint vào S3 (CPU, theo ADR-0009)</td><td>P6</td></tr>\n      </table></div>\n    </div>\n    <div class=\"card\">\n      <h3>Sáu giả thuyết và kết quả</h3>\n      <div class=\"tablewrap\"><table>\n        <tr><th></th><th>Tiêu chí</th><th>Kết quả</th></tr>\n        <tr><td><b>H1</b></td><td>RAGSandbox sẵn sàng, p95 ≤ 300 giây</td><td>66,2 giây (20 lần)</td></tr>\n        <tr><td><b>H2</b></td><td>BatchTrainingJob bắt đầu chạy, p95 ≤ 900 giây</td><td>82,2 giây (20 lần)</td></tr>\n        <tr><td><b>H3</b></td><td>Tỷ lệ thành công ≥ 90 %</td><td>20/20 cho mỗi golden path</td></tr>\n        <tr><td><b>H4</b></td><td>Tự sửa luật đã khai báo, p95 ≤ 120 giây</td><td>60,6 giây (20 lần)</td></tr>\n        <tr><td><b>H5</b></td><td>Giảm ≥ 40 % chi phí tính toán biến đổi</td><td>giảm 91,6 % (5 cặp)</td></tr>\n        <tr><td><b>H6</b></td><td>Khôi phục RDS đạt ≥ 4/5 lần</td><td>5/5 lần</td></tr>\n      </table></div>\n      <p class=\"muted\">H5 so với máy On-Demand chờ rỗi 1.800 giây sau khi chạy xong, theo kịch bản chốt trước; đây không phải mức giảm của hóa đơn AWS. H4 chỉ áp dụng cho luật đã khai báo.</p>\n    </div>\n  </div>",
   "tools": [
    "tf",
    "argo",
@@ -4664,5 +5628,10 @@
    }
   ]
  },
- "proofLabels": {}
+ "proofLabels": {
+  "doc": [
+   "📄 Thiết kế đã review (tài liệu, chưa phải runtime)",
+   ""
+  ]
+ }
 }
